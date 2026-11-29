@@ -35,5 +35,14 @@
     </aside>
   </main>
   <script type="module" src="js/app.js"></script>
+  <script>
+    // If the program itself did not load, say so instead of a Start button that does nothing.
+    setTimeout(function () {
+      if (window.gsmrLoaded) return;
+      var w = document.getElementById('warn');
+      w.hidden = false;
+      w.textContent = 'Programmet kunne ikke indlæses. Genindlæs siden (Ctrl+F5 på PC, træk ned på iPad/telefon).';
+    }, 5000);
+  </script>
 </body>
 </html>

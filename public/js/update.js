@@ -3,7 +3,8 @@
 // itself (only when no call is going on) and starts again with the same settings.
 
 const m = /\/v\/([^/]+)\/js\//.exec(import.meta.url);
-export const VERSION = m ? m[1] : 'dev';
+// Not in v/<version>/ on the website = an old cached index.html: update straight away.
+export const VERSION = m ? m[1] : location.hostname.endsWith('github.io') ? 'gammel' : 'dev';
 const AUTOSTART = 'gsmr-autostart';
 
 export function wantsAutostart() {
@@ -25,5 +26,6 @@ export function watchForUpdates(isBusy, running) {
     } catch {}
   };
   setInterval(check, 60000);
+  setTimeout(check, VERSION === 'gammel' ? 0 : 5000);
   document.addEventListener('visibilitychange', () => document.visibilityState === 'visible' && check());
 }

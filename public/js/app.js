@@ -8,6 +8,7 @@ import { unlockAudio } from './tones.js';
 import { VERSION, watchForUpdates, wantsAutostart } from './update.js';
 
 const $ = (s) => document.querySelector(s);
+window.gsmrLoaded = true;
 const params = new URLSearchParams(location.search);
 const testTone = params.has('testtone');
 const KEY = 'gsmr-setup';

@@ -27,8 +27,10 @@ const vdir = path.join(out, 'v', v);
 fs.mkdirSync(vdir, { recursive: true });
 fs.cpSync(path.join(ROOT, 'public', 'js'), path.join(vdir, 'js'), { recursive: true });
 fs.copyFileSync(path.join(ROOT, 'public', 'style.css'), path.join(vdir, 'style.css'));
+// Everything also at the old place (js/, style.css): browsers may still have an old cached
+// index.html that loads js/app.js – it must keep working and then switch to the new version.
 for (const f of fs.readdirSync(path.join(ROOT, 'public'))) {
-  if (f === 'js' || f === 'style.css' || f === 'index.html') continue;
+  if (f === 'index.html') continue;
   fs.cpSync(path.join(ROOT, 'public', f), path.join(out, f), { recursive: true });
 }
 const html = fs.readFileSync(path.join(ROOT, 'public', 'index.html'), 'utf8')
