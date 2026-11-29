@@ -2,6 +2,9 @@
 // States: idle -> dialling -> active, or idle -> ringing -> active; back to idle on end.
 
 const ICE = [{ urls: 'stun:stun.l.google.com:19302' }, { urls: 'stun:stun.cloudflare.com:3478' }];
+import { Relay } from './relay.js';
+
+const DIRECT_WAIT = 7000; // ms to wait for a direct (WebRTC) connection before using the relay
 export const RING_TIMEOUT = 15000; // BR 101 manual p.205: ringing call auto-rejected after 15 s
 
 let micPromise = null;
@@ -51,8 +54,8 @@ export class Phone extends EventTarget {
     pc.ontrack = (e) => { this.audio.srcObject = e.streams[0]; this.audio.play().catch(() => {}); };
     pc.onconnectionstatechange = () => {
       if (pc !== this.call?.pc) return;
-      if (pc.connectionState === 'connected') { this.call.connected = true; this.set(this.state, { connected: true }); }
-      if (pc.connectionState === 'failed') this.end('failed', true);
+      if (pc.connectionState === 'connected' && !this.opts.forceRelay && !this.call.relay) { this.call.connected = true; this.set(this.state, { connected: true }); }
+      if (pc.connectionState === 'failed') { if (this.state === 'active') this.startRelay(true); else this.end('failed', true); }
     };
     return pc;
   }
@@ -84,6 +87,7 @@ export class Phone extends EventTarget {
     const c = this.call;
     clearTimeout(c.autoReject);
     this.set('active');
+    this.watch();
     try {
       const pc = this.newPc();
       c.pc = pc;
@@ -99,6 +103,25 @@ export class Phone extends EventTarget {
     }
   }
 
+  // If no direct connection comes up, switch both sides to the relay.
+  watch() {
+    const c = this.call;
+    c.watchdog = setTimeout(() => { if (this.call === c && !c.connected) this.startRelay(true); }, this.opts.forceRelay ? 1500 : DIRECT_WAIT);
+  }
+
+  async startRelay(notify) {
+    const c = this.call;
+    if (!c || c.relay || c.relayStarting) return;
+    c.relayStarting = true;
+    const mic = await getMic(this.opts);
+    if (this.call !== c) return;
+    try { c.pc?.close(); } catch {}
+    c.relay = new Relay(this.net, c.peer, c.id, mic, this.audio.volume);
+    c.connected = true;
+    if (notify) this.net.send(c.peer, 'relay', { call: c.id });
+    this.set(this.state, { connected: true, relay: true });
+  }
+
   reject() { if (this.state === 'ringing') this.end('rejected-by-me', true); }
 
   hangup() { if (this.state !== 'idle') this.end('hangup-by-me', true); }
@@ -107,7 +130,8 @@ export class Phone extends EventTarget {
     const c = this.call;
     if (!c) return;
     if (notify) this.net.send(c.peer, 'end', { call: c.id, reason });
-    clearTimeout(c.autoReject); clearTimeout(c.giveUp);
+    clearTimeout(c.autoReject); clearTimeout(c.giveUp); clearTimeout(c.watchdog);
+    c.relay?.stop();
     try { c.pc?.close(); } catch {}
     this.audio.srcObject = null;
     this.call = null;
@@ -125,8 +149,14 @@ export class Phone extends EventTarget {
     if (!this.call || m.call !== this.call.id) return;
     if (m.type === 'answer' && this.state === 'dialling') {
       clearTimeout(this.call.giveUp);
-      await this.call.pc.setRemoteDescription({ type: 'answer', sdp: m.sdp });
       this.set('active');
+      this.watch();
+      await this.call.pc.setRemoteDescription({ type: 'answer', sdp: m.sdp });
+    } else if (m.type === 'relay') {
+      this.startRelay(false);
+    } else if (m.type === 'au') {
+      if (!this.call.relay) await this.startRelay(false);
+      this.call?.relay?.play(m);
     } else if (m.type === 'end') {
       this.end(m.reason === 'rejected-by-me' ? 'rejected' : m.reason === 'hangup-by-me' ? 'hangup' : m.reason, false);
     }

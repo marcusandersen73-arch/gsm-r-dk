@@ -56,7 +56,7 @@ $('#setup').addEventListener('submit', async (e) => {
   if (role === 'LKF') Object.assign(me, { train: '', fc: '01', registered: false, evu: cfg.evu });
   const net = new Net(cfg.code, me);
   await net.start();
-  const phone = new Phone(net, () => ({ number: numberOf(me), role: me.role, name: me.name, train: me.train, zone: me.zone }), { testTone });
+  const phone = new Phone(net, () => ({ number: numberOf(me), role: me.role, name: me.name, train: me.train, zone: me.zone }), { testTone, forceRelay: params.has('forcerelay') });
 
   $('#setup').hidden = true;
   $('#app').hidden = false;

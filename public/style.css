@@ -66,3 +66,11 @@ main { display: flex; flex-wrap: wrap; gap: 16px; padding: 16px; justify-content
 .m-no, .m-state { color: var(--muted); }
 .m-actions { display: flex; gap: 40px; margin-top: 120px; }
 .m-actions button { border: 0; border-radius: 30px; padding: 16px 22px; font-size: 16px; font-weight: 600; min-width: 100px; }
+
+/* Big plain buttons under the radio (not part of the real radio) */
+.cab-wrap { display: grid; gap: 10px; width: min(100%, 880px); }
+.easy { display: flex; flex-wrap: wrap; gap: 10px; align-items: center; }
+.easy button { border: 0; border-radius: 8px; padding: 14px 20px; font-size: 17px; font-weight: 600; background: #3a4047; color: #fff; }
+.easy button.green { background: var(--green); }
+.easy button.red { background: var(--red); }
+.easy span { color: var(--muted); font-size: 14px; }

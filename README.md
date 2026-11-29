@@ -16,21 +16,26 @@ Programmet er ikke koblet til noget spil. Det bruges bare ved siden af.
 
 ### LKF – radioen
 
+**Det nemme:** brug de store knapper under radioen: **📞 Ring til DFL**, **Svar**, **Afvis**, **Læg på** og **Zone – skift**. Findes der ingen DFL i din zone, ringer knappen til den DFL, der er online. Er der flere, vælger du én fra en liste.
+
+De rigtige radiotaster virker også:
+
 | Tast | Funktion |
 |---|---|
 | **]2[** | Ring til DFL'en i din zone (kortnummer 1300) |
 | **9 (TD)** | Togdata: **1** Tognummer, **2** Funktionskode, **5** Tilmeld, **7** Afmeld, **9** Kontrollér |
 | **0 (Menu)** | Andet → **1 Zone**: skriv zonenummeret og tryk E |
 | **5** | Opkaldsmenu → *5 Indtast nummer*, *3 Sidst kaldte*, *4 Indgående opkald* |
-| **6 / 9** ved opkald | Svar / Afvis |
-| **0** under opkald | Læg på |
+| **6** eller **E** ved opkald | Svar |
+| **9** eller **R** ved opkald | Afvis |
+| **0** eller **R** under opkald | Læg på |
 | **11** | Lydstyrke (▲/▼, E) |
 | **12** | Invertér skærmen |
 | **R** | Tilbage til grundbilledet |
 
 På PC kan du også bruge tasterne 0–9, piletasterne, Enter, Backspace og Esc.
 
-Toget skal være tilmeldt (*Tilmeld*), før DFL kan ringe til det. Toget kan ringes op på **2 + tognummer + 01**, fx `20037301`.
+DFL kan altid ringe til dig fra sin liste. Tilmelder du toget, kan du også ringes op på **2 + tognummer + 01**, fx `20037301`.
 
 ### DFL – telefonen
 
@@ -42,7 +47,8 @@ Toget skal være tilmeldt (*Tilmeld*), før DFL kan ringe til det. Toget kan rin
 
 - Hver PC kører programmet selv. Browseren må kun bruge mikrofonen på `localhost` eller på en HTTPS-adresse.
 - **Mødesteder:** tre gratis, offentlige MQTT-servere (EMQX, HiveMQ og Mosquitto). Programmet bruger dem alle tre på én gang, så det virker videre, hvis én er nede. Alt, der sendes gennem dem, er krypteret med gruppekoden.
-- **Talen** går direkte mellem de to enheder (WebRTC) og ikke gennem mødestederne.
+- **Talen** går direkte mellem de to enheder (WebRTC), når det kan lade sig gøre.
+- **Reserve:** kommer der ikke en direkte forbindelse inden for 7 sekunder, sendes talen gennem mødestederne i stedet. Lyden er så i telefonkvalitet (8 kHz), og der står "via mødested". Brug gerne headset, så der ikke kommer ekko.
 
 ## Kilder
 
@@ -63,8 +69,6 @@ Radioens udseende og funktioner er lavet efter *Train Sim World 4 – DB BR 101 
 - Zub, højttaler og intercom
 - Telefonbog
 - Rangierfunk
-
-Hvis to enheder ikke kan få direkte forbindelse (det sker ved nogle internetforbindelser), virker opkaldet ikke endnu. Det er planen, at den deltager med bedst forbindelse så skal sende lyden videre.
 
 **Tablet og telefon:** kræver at siden ligger på en HTTPS-adresse (fx GitHub Pages). Det er ikke sat op endnu.
 

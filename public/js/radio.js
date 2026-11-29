@@ -59,7 +59,20 @@ export class CabRadio {
           <button data-k="down" title="Ned">▼</button>
           <button data-k="enter" title="Enter">E</button>
         </div>
-      </div>`;
+      </div>
+      <div class="easy"></div>`;
+    this.easy = root.querySelector('.easy');
+    this.easy.addEventListener('click', (e) => {
+      const a = e.target.closest('button')?.dataset.a;
+      if (a === 'call') this.key('sc');
+      if (a === 'accept') this.phone.accept();
+      if (a === 'reject') this.phone.reject();
+      if (a === 'hangup') this.phone.hangup();
+      if (a === 'zone') {
+        const v = prompt('Hvilken zone er du i? (et tal, fx 1)', String(Number(this.me.zone)));
+        if (v && /^\d{1,5}$/.test(v.trim())) { this.net.setMe({ zone: pad5(v.trim()) }); this.onZone?.(); this.flash(`Zone ${pad5(v.trim())} valgt`); }
+      }
+    });
     this.cv = root.querySelector('canvas');
     this.g = this.cv.getContext('2d');
     root.querySelectorAll('button[data-k]').forEach((b) => b.addEventListener('pointerdown', (e) => { e.preventDefault(); this.key(b.dataset.k); }));
@@ -81,7 +94,7 @@ export class CabRadio {
     setTimeout(() => { if (this.msg?.text === text) this.msg = null; then?.(); this.draw(); }, ms);
     this.draw();
   }
-  applyVolume() { this.phone.audio.volume = [0.2, 0.4, 0.6, 0.8, 1][this.volume - 1]; }
+  applyVolume() { const v = [0.2, 0.4, 0.6, 0.8, 1][this.volume - 1]; this.phone.audio.volume = v; this.phone.call?.relay?.setVolume(v); }
 
   // ---------- keys ----------
   key(k) {
@@ -98,9 +111,10 @@ export class CabRadio {
     if (k === 'reset') { this.home(); return; }
 
     // Call screens (pp.205–206)
-    if (st === 'dialling') { if (k === 's0') this.phone.hangup(); else this.sidebar(k) || warnTone(); return; }
-    if (st === 'ringing') { if (k === 's6') this.phone.accept(); else if (k === 's9') this.phone.reject(); else this.sidebar(k) || warnTone(); return; }
-    if (st === 'active') { if (k === 's0') this.phone.hangup(); else this.sidebar(k) || warnTone(); return; }
+    // Besides the softkeys from the manual, E answers and R rejects/hangs up (simpler to use).
+    if (st === 'dialling') { if (k === 's0' || k === 'reset') this.phone.hangup(); else this.sidebar(k) || warnTone(); return; }
+    if (st === 'ringing') { if (k === 's6' || k === 'enter') this.phone.accept(); else if (k === 's9' || k === 'reset') this.phone.reject(); else this.sidebar(k) || warnTone(); return; }
+    if (st === 'active') { if (k === 's0' || k === 'reset') this.phone.hangup(); else this.sidebar(k) || warnTone(); return; }
 
     if (k === 'sc') return this.dial('1300'); // ]2[ hardkey: secondary controller (p.181, p.209)
     if (['emg', 'zub', 'pa', 'ic'].includes(k)) return warnTone(); // not implemented yet
@@ -225,7 +239,16 @@ export class CabRadio {
   // ---------- calls ----------
   dial(number) {
     this.hist.dialled = [number, ...this.hist.dialled.filter((n) => n !== number)].slice(0, 10); // p.200
-    const peer = resolve(number, this.me, this.net.list());
+    let peer = resolve(number, this.me, this.net.list());
+    if (!peer && /^13\d\d$/.test(number)) {
+      // No DFL in my zone: if only one DFL is online, call that one; if several, let the driver pick.
+      const dfls = this.net.list().filter((p) => p.role === 'DFL');
+      if (dfls.length === 1) peer = dfls[0];
+      else if (dfls.length > 1) {
+        return this.push({ kind: 'list', title: 'Vælg DFL', items: dfls.map((d) => `${d.name} (zone ${pad5(d.zone)})`), sel: 0,
+          onEnter: (i) => { this.home(); this.phone.dial(dfls[i], numberOf(dfls[i])); } });
+      }
+    }
     if (!peer) { warnTone(); this.flash(`${number} kan ikke nås`, 2500); this.log(`Ingen svarer på ${number}`); return; }
     this.home();
     this.phone.dial(peer, number);
@@ -247,8 +270,23 @@ export class CabRadio {
     this.draw();
   }
 
+  // Big plain buttons under the radio (not part of the real radio).
+  drawEasy() {
+    const st = this.phone.state;
+    const dfl = this.net.list().filter((p) => p.role === 'DFL');
+    const html = {
+      idle: `<button data-a="call" class="green">📞 Ring til DFL</button><button data-a="zone">Zone ${pad5(this.me.zone)} – skift</button>
+             <span>${dfl.length ? `DFL online: ${dfl.map((d) => `${d.name} (zone ${Number(d.zone)})`).join(', ')}` : 'Ingen DFL online endnu'}</span>`,
+      dialling: '<span>Ringer op…</span><button data-a="hangup" class="red">Læg på</button>',
+      ringing: '<button data-a="accept" class="green">📞 Svar</button><button data-a="reject" class="red">Afvis</button>',
+      active: `<span>${this.phone.call?.connected ? 'I samtale' : 'Forbinder…'}${this.phone.call?.relay ? ' (via mødested)' : ''}</span><button data-a="hangup" class="red">Læg på</button>`,
+    }[st];
+    if (html !== this.easyHtml) { this.easyHtml = html; this.easy.innerHTML = html; }
+  }
+
   // ---------- drawing ----------
   draw() {
+    this.drawEasy();
     const g = this.g;
     const bg = this.invert ? '#e8e8e0' : '#0c0c0c';
     const fg = this.invert ? '#0c0c0c' : '#e8e8e0';

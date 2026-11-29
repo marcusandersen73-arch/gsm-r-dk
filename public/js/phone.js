@@ -51,8 +51,8 @@ export class DflPhone {
     const mine = lkf.filter((p) => pad5(p.zone) === pad5(this.me.zone));
     const row = (p) => {
       const n = numberOf(p);
-      return `<li><div><b>${p.registered ? 'Tog ' + esc(p.train) : 'Ikke tilmeldt'}</b><small>${esc(p.name)}${n ? ' · ' + esc(n) : ''} · zone ${esc(pad5(p.zone))}</small></div>
-        <button class="call" data-peer="${esc(p.id)}" ${n ? '' : 'disabled'}>Ring</button></li>`;
+      return `<li><div><b>${p.registered ? 'Tog ' + esc(p.train) : 'LKF ' + esc(p.name)}</b><small>${esc(p.name)}${n ? ' · ' + esc(n) : ''} · zone ${esc(pad5(p.zone))}</small></div>
+        <button class="call" data-peer="${esc(p.id)}">Ring</button></li>`;
     };
     const others = lkf.filter((p) => !mine.includes(p));
     this.body.innerHTML = `
@@ -66,7 +66,7 @@ export class DflPhone {
       <p class="m-hint">Tog ringes op på 2 + tognummer + 01, fx 20037301.</p>`;
     this.body.querySelectorAll('button.call').forEach((b) => b.onclick = () => {
       const p = this.net.peers.get(b.dataset.peer);
-      if (p) this.phone.dial(p, numberOf(p));
+      if (p) this.phone.dial(p, numberOf(p) ?? p.name);
     });
     this.body.querySelectorAll('.m-keys button').forEach((b) => b.onclick = () => this.pressKey(b.dataset.key));
   }
