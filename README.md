@@ -9,7 +9,7 @@ Programmet er ikke koblet til noget spil. Det bruges bare ved siden af.
 
 ## Sådan kommer du i gang
 
-1. Pak zip-filen ud og dobbeltklik **Start GSM-R.bat**. Browseren åbner `http://localhost:8090/`.
+1. Åbn **https://marcusandersen73-arch.github.io/gsm-r/**. Det virker på PC, telefon og iPad, og der skal ikke installeres noget. På iPad kan du gemme siden via Safari > Del > Føj til hjemmeskærm.
 2. Skriv en **gruppekode**. Alle der skal kunne ringe til hinanden, skal bruge den samme kode.
 3. Skriv dit navn og vælg **LKF** eller **DFL**. DFL vælger sin **zone** (et tal, fx 1) her. LKF vælger zonen inde i radioen.
 4. Tryk **Start** og tillad mikrofonen.
@@ -70,7 +70,6 @@ Radioens udseende og funktioner er lavet efter *Train Sim World 4 – DB BR 101 
 - Telefonbog
 - Rangierfunk
 
-**Tablet og telefon:** kræver at siden ligger på en HTTPS-adresse (fx GitHub Pages). Det er ikke sat op endnu.
 
 ## Fejlfinding
 
@@ -79,3 +78,14 @@ Radioens udseende og funktioner er lavet efter *Train Sim World 4 – DB BR 101 
 | „Mødesteder: 0 af 3" | Tjek internetforbindelsen. Nogle firma- og skolenet blokerer port 8084, 8884 og 8081. |
 | Ingen lyd | Tjek at browseren har lov til at bruge mikrofonen (ikonet i adresselinjen). |
 | Kan ikke se hinanden | I skal have præcis den samme gruppekode. |
+
+## Til udvikleren (Marcus)
+
+- Ret koden i `public/`, commit, og kør:
+
+  ```powershell
+  node tools/publish.mjs
+  ```
+
+  Så får alle den nye udgave på linket efter ca. 1 minut (genindlæs siden).
+- Uden internetadgang til GitHub kan programmet stadig køres lokalt med **Start GSM-R.bat** (`http://localhost:8090/`).
