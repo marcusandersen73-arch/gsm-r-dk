@@ -19,9 +19,9 @@
       <label class="radio"><input type="radio" name="role" value="LKF" checked> LKF – lokomotivfører (GSM-R-radio i førerrummet)</label>
       <label class="radio"><input type="radio" name="role" value="DFL"> DFL – telefon</label>
     </fieldset>
-    <label>Zone <small>(nummer, fx 1 – LKF'ens ]2[-knap ringer til DFL'en i samme zone)</small>
+    <label id="zone-row">Zone <small>(nummer, fx 1 – LKF'er der vælger samme zone i radioen, ringer til dig)</small>
       <input id="zone" inputmode="numeric" pattern="\d{1,5}" maxlength="5" value="1" required></label>
-    <label id="evu-row">EVU <small>(togselskab vist på radioen)</small> <input id="evu" maxlength="14" value="Sonstige"></label>
+    <label id="evu-row">Togselskab <small>(vises på radioen)</small> <input id="evu" maxlength="14" value="Andet"></label>
     <button type="submit">Start</button>
     <p id="status" class="status"></p>
   </form>

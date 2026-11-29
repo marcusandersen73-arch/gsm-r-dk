@@ -11,7 +11,7 @@ Programmet er ikke koblet til noget spil. Det bruges bare ved siden af.
 
 1. Pak zip-filen ud og dobbeltklik **Start GSM-R.bat**. Browseren åbner `http://localhost:8090/`.
 2. Skriv en **gruppekode**. Alle der skal kunne ringe til hinanden, skal bruge den samme kode.
-3. Skriv dit navn, vælg **LKF** eller **DFL** og vælg en **zone** (et tal, fx 1).
+3. Skriv dit navn og vælg **LKF** eller **DFL**. DFL vælger sin **zone** (et tal, fx 1) her. LKF vælger zonen inde i radioen.
 4. Tryk **Start** og tillad mikrofonen.
 
 ### LKF – radioen
@@ -19,9 +19,10 @@ Programmet er ikke koblet til noget spil. Det bruges bare ved siden af.
 | Tast | Funktion |
 |---|---|
 | **]2[** | Ring til DFL'en i din zone (kortnummer 1300) |
-| **9 (ZD)** | Zugdaten: **1** Zugnummer, **2** Fahrzeugstellung, **5** Anmelden, **7** Abmelden, **9** Abgleichen |
-| **5** | Wahl-Menü → *5 Rufnummerneingabe* (ring et nummer op), *3 Wahlwiederholung*, *4 Eingegangene Rufe* |
-| **6 / 9** ved opkald | Annehmen / Abweisen |
+| **9 (TD)** | Togdata: **1** Tognummer, **2** Funktionskode, **5** Tilmeld, **7** Afmeld, **9** Kontrollér |
+| **0 (Menu)** | Andet → **1 Zone**: skriv zonenummeret og tryk E |
+| **5** | Opkaldsmenu → *5 Indtast nummer*, *3 Sidst kaldte*, *4 Indgående opkald* |
+| **6 / 9** ved opkald | Svar / Afvis |
 | **0** under opkald | Læg på |
 | **11** | Lydstyrke (▲/▼, E) |
 | **12** | Invertér skærmen |
@@ -29,7 +30,7 @@ Programmet er ikke koblet til noget spil. Det bruges bare ved siden af.
 
 På PC kan du også bruge tasterne 0–9, piletasterne, Enter, Backspace og Esc.
 
-Toget skal være tilmeldt (*Anmelden*), før DFL kan ringe til det. Toget kan ringes op på **2 + tognummer + 01**, fx `20037301`.
+Toget skal være tilmeldt (*Tilmeld*), før DFL kan ringe til det. Toget kan ringes op på **2 + tognummer + 01**, fx `20037301`.
 
 ### DFL – telefonen
 
@@ -45,12 +46,12 @@ Toget skal være tilmeldt (*Anmelden*), før DFL kan ringe til det. Toget kan ri
 
 ## Kilder
 
-Radioens udseende og funktioner er lavet efter *Train Sim World 4 – DB BR 101 Expert Driver's Manual*, s. 180–213. Det er den tyske Funkwerk MESA 23-radio, og derfor står teksterne på tysk, som på den rigtige radio. Numrene følger EIRENE SRS 16.1.0, kapitel 9.
+Radioens udseende og funktioner er lavet efter *Train Sim World 4 – DB BR 101 Expert Driver's Manual*, s. 180–213. Det er den tyske Funkwerk MESA 23-radio. Teksterne er oversat til dansk af mig. Det er ikke ordene fra en dansk radio. Numrene følger EIRENE SRS 16.1.0, kapitel 9.
 
 **Ikke fra kilden:**
 
-- Zone-feltet på startsiden. På den rigtige radio sker det automatisk ud fra hvor toget er.
-- Teksterne *„nicht erreichbar"*, *„Teilnehmer besetzt"*, *„Keine Antwort"* osv.
+- Zone-valget i radioen (Menu → 1 Zone, i stedet for *Netzwahl manuell*). På den rigtige radio sker det automatisk ud fra hvor toget er.
+- Teksterne *„kan ikke nås"*, *„Optaget"*, *„Intet svar"* osv.
 - Lydene.
 - DFL-telefonens udseende.
 - Ikonerne er tegnet efter manualens billeder, men er ikke præcise kopier.

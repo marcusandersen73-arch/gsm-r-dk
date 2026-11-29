@@ -1,6 +1,6 @@
 // LKF cab radio, modelled on the Funkwerk MESA 23 / MMIS cab unit as described in the
 // Train Sim World 4 "DB BR 101 Expert Driver's Manual" pp.180–213 (page numbers below refer to it).
-// 360 x 128 pixel 1-bit display (p.182). Texts are German as on the real unit.
+// 360 x 128 pixel 1-bit display (p.182). Texts translated to Danish (own translation, not from a Danish source).
 import { keyClick, warnTone, ringback, ringing, beep } from './tones.js';
 import { resolve, pad5, numberOf } from './numbers.js';
 
@@ -12,10 +12,14 @@ const FONT = 'bold 11px Arial, sans-serif';
 const SMALL = 'bold 9px Arial, sans-serif';
 
 const FC_LIST = ['01', '02', '03', '04', '05']; // p.191: Tf1..Tf5
-const FC_NAME = { '01': 'Tf1', '02': 'Tf2', '03': 'Tf3', '04': 'Tf4', '05': 'Tf5' };
+const FC_NAME = { '01': 'Lkf1', '02': 'Lkf2', '03': 'Lkf3', '04': 'Lkf4', '05': 'Lkf5' };
 
-const WAHL_MENU = ['Zielwahl', 'Telefonbuch', 'Wahlwiederholung', 'Eingegangene Rufe', 'Rufnummerneingabe',
-  'Tf-Konferenz', 'VGC aktivieren', 'EF-SDN', 'VBC aktivieren', 'VGC wählen', 'VBC wählen']; // p.198
+const WAHL_MENU = ['Dynamisk telefonbog', 'Telefonbog', 'Sidst kaldte', 'Indgående opkald', 'Indtast nummer',
+  'Lkf-konference', 'Aktivér VGC', 'EF-SDN', 'Aktivér VBC', 'Ring til VGC', 'Ring til VBC']; // p.198 (Wahl-Menü)
+// p.188 (Sonstige). Item 1 "Zone" is NOT from the source: it replaces "Netzwahl manuell" (manual network
+// selection), because zones stand in for the radio cells that pick the controller on the real network.
+const ANDET_MENU = ['Zone', 'Sprog', 'Læs beskeder', 'Send beskeder', 'Køretøjsovervågning', 'Selvtest', 'Service',
+  'Indstil ur', 'Automatisk netvalg', 'CB-beskeder'];
 
 export class CabRadio {
   constructor(root, { net, phone, me, onLog }) {
@@ -39,10 +43,10 @@ export class CabRadio {
     root.innerHTML = `
       <div class="cab">
         <div class="hard left">
-          <button data-k="emg" class="emg" title="Notruf (Emergency)">🚨</button>
-          <button data-k="sc" title="]2[ – Fahrdienstleiter (1300)">]2[</button>
-          <button data-k="zub" title="Zub – Zugbegleiter">Zub</button>
-          <button data-k="pa" title="Public Address">🔊</button>
+          <button data-k="emg" class="emg" title="Nødopkald">🚨</button>
+          <button data-k="sc" title="]2[ – ring til DFL (1300)">]2[</button>
+          <button data-k="zub" title="Togpersonale">Tog</button>
+          <button data-k="pa" title="Højttaler">🔊</button>
           <button data-k="ic" title="Intercom">(–)</button>
         </div>
         <div class="soft side">${[11, 12, 13, 14].map((n) => `<button data-k="s${n}">${n}</button>`).join('')}</div>
@@ -118,13 +122,14 @@ export class CabRadio {
   keyMain(k) { // p.187
     if (this.sidebar(k)) return;
     if (k === 's1') return this.dial('1200');
-    if (k === 's5') return this.push({ kind: 'list', title: 'Wahl-Menü', items: WAHL_MENU, sel: 0, onEnter: (i) => this.wahlMenu(i) });
-    if (k === 's9') return this.push({ kind: 'zd', title: 'Zugdaten' });
+    if (k === 's0') return this.push({ kind: 'list', title: 'Andet', items: ANDET_MENU, sel: 0, onEnter: (i) => this.andetMenu(i) });
+    if (k === 's5') return this.push({ kind: 'list', title: 'Opkaldsmenu', items: WAHL_MENU, sel: 0, onEnter: (i) => this.wahlMenu(i) });
+    if (k === 's9') return this.push({ kind: 'zd', title: 'Togdata' });
     warnTone();
   }
 
   wahlMenu(i) {
-    if (i === 4) return this.push({ kind: 'entry', title: 'Rufnummer', label: 'Rufnummer :', value: '', max: 20, onEnter: (v) => v && this.dial(v) });
+    if (i === 4) return this.push({ kind: 'entry', title: 'Indtast nummer', label: 'Nummer :', value: '', max: 20, onEnter: (v) => v && this.dial(v) });
     if (i === 2 || i === 3) {
       const items = i === 2 ? this.hist.dialled : this.hist.rung;
       return this.push({ kind: 'list', title: WAHL_MENU[i], items, sel: 0, onEnter: (j) => items[j] && this.dial(items[j]) });
@@ -132,12 +137,18 @@ export class CabRadio {
     warnTone();
   }
 
+  andetMenu(i) {
+    if (i === 0) return this.push({ kind: 'entry', title: 'Zone', label: 'Zone (1–99999) :', value: '', max: 5,
+      onEnter: (v) => { if (!v) return; this.net.setMe({ zone: pad5(v) }); this.onZone?.(); this.flash(`Zone ${pad5(v)} valgt`); } });
+    warnTone();
+  }
+
   keyZd(k) { // pp.189–193
     if (k === 's11') return this.pop();
     const hasTn = !!this.me.train;
-    if (k === 's1') return this.push({ kind: 'entry', title: 'Zugdaten', label: 'Zugnummer :', value: '', max: 8, onEnter: (v) => this.setTrain(v) });
-    if (k === 's2') return this.push({ kind: 'list', title: 'Fahrzeugstellung', items: FC_LIST.map((f) => `FC ${f} (${FC_NAME[f]})`), sel: FC_LIST.indexOf(this.me.fc), onEnter: (i) => this.setFc(FC_LIST[i]) });
-    if (k === 's3') return this.push({ kind: 'list', title: 'EVU', items: [this.me.evu], sel: 0, onEnter: () => {} });
+    if (k === 's1') return this.push({ kind: 'entry', title: 'Togdata', label: 'Tognummer :', value: '', max: 8, onEnter: (v) => this.setTrain(v) });
+    if (k === 's2') return this.push({ kind: 'list', title: 'Funktionskode', items: FC_LIST.map((f) => `FK ${f} (${FC_NAME[f]})`), sel: FC_LIST.indexOf(this.me.fc), onEnter: (i) => this.setFc(FC_LIST[i]) });
+    if (k === 's3') return this.push({ kind: 'list', title: 'Selskab', items: [this.me.evu], sel: 0, onEnter: () => {} });
     if (k === 's5' && hasTn && !this.registered) return this.register();
     if (k === 's7' && this.registered) return this.deregister();
     if (k === 's9' && hasTn) return this.interrogate();
@@ -183,39 +194,39 @@ export class CabRadio {
 
   register() { // p.192
     const taken = this.net.list().find((p) => p.role === 'LKF' && p.registered && p.train === this.me.train && p.fc === this.me.fc);
-    this.flash('Zugdaten werden angemeldet...', 1200, () => {
+    this.flash('Togdata tilmeldes...', 1200, () => {
       if (taken) {
-        this.push({ kind: 'list', title: 'ZN vergeben', items: ['ZD korrigieren', 'Anruf zu vergebener Nr.', 'Anmeldung wiederholen'], sel: 0,
+        this.push({ kind: 'list', title: 'Tognummer optaget', items: ['Ret togdata', 'Ring til optaget nummer', 'Gentag tilmelding'], sel: 0,
           onEnter: (i) => {
-            if (i === 0) this.push({ kind: 'zd', title: 'Zugdaten' });
+            if (i === 0) this.push({ kind: 'zd', title: 'Togdata' });
             else if (i === 1) this.dial(numberOf(taken));
-            else { this.net.send(taken.id, 'force-dereg', {}); this.net.setMe({ registered: true }); this.flash('Anmeldung ist erfolgt!'); }
+            else { this.net.send(taken.id, 'force-dereg', {}); this.net.setMe({ registered: true }); this.flash('Tilmelding gennemført!'); }
           } });
         return;
       }
       this.net.setMe({ registered: true });
-      this.flash('Anmeldung ist erfolgt!');
+      this.flash('Tilmelding gennemført!');
     });
   }
 
   deregister() { // p.193
-    this.flash('Zugdaten werden abgemeldet...', 1200, () => this.net.setMe({ registered: false }));
+    this.flash('Togdata afmeldes...', 1200, () => this.net.setMe({ registered: false }));
   }
 
   interrogate() { // p.193
-    this.flash('Zugdaten werden abgeglichen...', 1200, () => this.flash(this.registered ? 'Gültige Registrierung!' : 'Keine Registrierung!'));
+    this.flash('Togdata kontrolleres...', 1200, () => this.flash(this.registered ? 'Gyldig registrering!' : 'Ingen registrering!'));
   }
 
   forcedOff() { // p.192–193: force deregistered by someone else, confirm with Enter
     this.net.setMe({ registered: false });
-    this.push({ kind: 'list', title: 'Zugdaten', items: ['Zugdaten abgemeldet!'], sel: 0, onEnter: () => {} });
+    this.push({ kind: 'list', title: 'Togdata', items: ['Togdata afmeldt!'], sel: 0, onEnter: () => {} });
   }
 
   // ---------- calls ----------
   dial(number) {
     this.hist.dialled = [number, ...this.hist.dialled.filter((n) => n !== number)].slice(0, 10); // p.200
     const peer = resolve(number, this.me, this.net.list());
-    if (!peer) { warnTone(); this.flash(`${number}: nicht erreichbar`, 2500); this.log(`Ingen svarer på ${number}`); return; }
+    if (!peer) { warnTone(); this.flash(`${number} kan ikke nås`, 2500); this.log(`Ingen svarer på ${number}`); return; }
     this.home();
     this.phone.dial(peer, number);
   }
@@ -230,7 +241,7 @@ export class CabRadio {
     }
     if (state === 'active' && !call?.connectedBeep) { call.connectedBeep = true; beep(1000, 80, 0.1); }
     if (state === 'idle' && ended) {
-      const t = { busy: 'Teilnehmer besetzt', rejected: 'Ruf abgewiesen', noanswer: 'Keine Antwort', hangup: 'Gespräch beendet', failed: 'Verbindung verloren', error: 'Fehler' }[reason];
+      const t = { busy: 'Optaget', rejected: 'Opkald afvist', noanswer: 'Intet svar', hangup: 'Samtale afsluttet', failed: 'Forbindelse tabt', error: 'Fejl' }[reason];
       if (t) this.flash(t, 2500);
     }
     this.draw();
@@ -273,10 +284,11 @@ export class CabRadio {
     g.textAlign = 'right';
     if (show) {
       if (this.me.train) g.fillText(this.me.train, W - 3, 1);
-      g.fillText(`FC ${this.me.fc} (${FC_NAME[this.me.fc]})`, W - 3, 13);
+      g.fillText(`FK ${this.me.fc} (${FC_NAME[this.me.fc]})`, W - 3, 13);
     }
     g.fillText(this.me.evu, W - 3, 25);
     this.line(RX + 4, 36.5, W - 3, 36.5);
+    g.fillText(`Zone ${pad5(this.me.zone)}`, W - 3, 38); // not from the source
     this.line(RX, 50.5, W, 50.5);
 
     // connectivity (p.184): mast + up to 4 bars = number of brokers reachable
@@ -333,7 +345,7 @@ export class CabRadio {
     const sub = !inCall && s.kind !== 'main';
     if (sub) { // "zurück" on softkey 11 (pp.182–183)
       g.font = SMALL; g.textAlign = 'center';
-      g.fillText('zu-', SIDE / 2, 4); g.fillText('rück', SIDE / 2, 13);
+      g.fillText('til-', SIDE / 2, 4); g.fillText('bage', SIDE / 2, 13);
       if (s.kind === 'entry') { g.font = FONT; g.fillText('←', SIDE / 2, BAR + 7); }
       g.font = FONT; return;
     }
@@ -348,14 +360,14 @@ export class CabRadio {
   drawMain() { // p.187 softkey row
     this.softLabels([
       (x, y) => this.icon('ctrl', x, y, 0.42, '1'),
-      'Tf',
+      'Lkf',
       (x, y) => this.icon('ctrl', x, y, 0.42, 'ϟ'),
-      'TP', '123', '→☎', 'RF', 'SYS', 'ZD', 'Menü']);
+      'TP', '123', '→☎', 'Rang', 'SYS', 'TD', 'Menu']);
   }
 
   drawZd() { // pp.189–190
     const hasTn = !!this.me.train;
-    this.softLabels(['ZN', 'FzSt', 'EVU', '', hasTn && !this.registered ? 'Anm.' : '', '', this.registered ? 'Abm.' : '', '', hasTn ? 'Abgl.' : '', '']);
+    this.softLabels(['TN', 'FK', 'Selsk', '', hasTn && !this.registered ? 'Tilm.' : '', '', this.registered ? 'Afm.' : '', '', hasTn ? 'Kontr.' : '', '']);
   }
 
   drawEntry(s, blink) { // p.182, p.190
@@ -370,7 +382,7 @@ export class CabRadio {
 
   drawList(s) { // p.183
     const g = this.g;
-    if (!s.items.length) { g.fillText('Liste leer', SIDE + 4, 15); this.softLabels([]); return; }
+    if (!s.items.length) { g.fillText('Listen er tom', SIDE + 4, 15); this.softLabels([]); return; }
     const rows = 6, top = Math.max(0, Math.min(s.sel - 2, s.items.length - rows));
     for (let i = top; i < Math.min(s.items.length, top + rows); i++) {
       const y = 14 + (i - top) * 15;
@@ -385,12 +397,12 @@ export class CabRadio {
   drawCall(st) { // pp.203–206
     const g = this.g; const c = this.phone.call ?? {};
     const remoteNo = c.outgoing ? c.dialled : (c.remote?.number ?? '?');
-    if (st === 'dialling') { g.fillText('Rufaufbau', SIDE + 4, 15); g.fillText(remoteNo, SIDE + 4, 28); }
-    if (st === 'ringing') { g.fillText('Ruf von', SIDE + 4, 15); g.fillText(remoteNo, SIDE + 4, 28); }
+    if (st === 'dialling') { g.fillText('Ringer op', SIDE + 4, 15); g.fillText(remoteNo, SIDE + 4, 28); }
+    if (st === 'ringing') { g.fillText('Opkald fra', SIDE + 4, 15); g.fillText(remoteNo, SIDE + 4, 28); }
     if (st === 'active') {
       g.fillText(remoteNo, SIDE + 4, 28);
       if (c.remote?.name) { g.font = SMALL; g.fillText(c.remote.name, SIDE + 4, 42); g.font = FONT; }
-      g.fillRect(SIDE + 3, 56, 78, 13); g.fillStyle = this.bg; g.fillText('Sprechen Sie!', SIDE + 5, 57); g.fillStyle = this.fg;
+      g.fillRect(SIDE + 3, 56, 48, 13); g.fillStyle = this.bg; g.fillText('Tal nu!', SIDE + 5, 57); g.fillStyle = this.fg;
     }
     // big icon: caller function (DFL = secondary controller ]2[, p.203) or call state (p.204)
     const blink = Math.floor(Date.now() / 500) % 2 === 0;
@@ -403,7 +415,7 @@ export class CabRadio {
       else this.icon(kind, ix, iy, 1);
       g.fillStyle = this.fg; g.strokeStyle = this.fg;
     }
-    if (st === 'ringing') this.softLabels(['', '', '', '', '', 'Ann', '', '', 'Abw', '']);
+    if (st === 'ringing') this.softLabels(['', '', '', '', '', 'Svar', '', '', 'Afvis', '']);
     else this.softLabels(['', '', '', st === 'active' ? 'DTMF' : '', '', '', '', '', '', (x, y) => this.icon('hook', x, y, 0.5)]);
   }
 

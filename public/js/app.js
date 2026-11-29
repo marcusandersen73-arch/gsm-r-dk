@@ -15,13 +15,19 @@ function load() { try { return JSON.parse(localStorage.getItem(KEY)) ?? {}; } ca
 function save(v) { try { localStorage.setItem(KEY, JSON.stringify(v)); } catch {} }
 
 const saved = load();
+if (saved.evu === 'Sonstige') delete saved.evu; // old German default
 for (const f of ['code', 'name', 'zone', 'evu']) if (saved[f]) $(`#${f}`).value = saved[f];
 if (saved.role) $(`input[name=role][value=${saved.role}]`).checked = true;
 // URL can prefill (handy for testing several tabs): ?role=DFL&name=Ole&zone=1&code=abc
 for (const f of ['code', 'name', 'zone']) if (params.get(f)) $(`#${f}`).value = params.get(f);
 if (params.get('role')) $(`input[name=role][value=${params.get('role')}]`).checked = true;
 
-const showRole = () => { $('#evu-row').hidden = $('input[name=role]:checked').value !== 'LKF'; };
+// LKF choose their zone inside the radio (Menu > Zone); only DFL set it here.
+const showRole = () => {
+  const lkf = $('input[name=role]:checked').value === 'LKF';
+  $('#evu-row').hidden = !lkf;
+  $('#zone-row').hidden = lkf;
+};
 document.querySelectorAll('input[name=role]').forEach((r) => r.addEventListener('change', showRole));
 showRole();
 
@@ -34,9 +40,11 @@ $('#setup').addEventListener('submit', async (e) => {
   e.preventDefault();
   unlockAudio();
   const role = $('input[name=role]:checked').value;
-  const cfg = { code: $('#code').value.trim(), name: $('#name').value.trim(), zone: pad5($('#zone').value), evu: $('#evu').value.trim() || 'Sonstige', role };
+  const prev = load();
+  const cfg = { code: $('#code').value.trim(), name: $('#name').value.trim(), zone: pad5($('#zone').value), evu: $('#evu').value.trim() || 'Andet', role, lkfZone: prev.lkfZone };
   if (cfg.code.length < 4) { alert('Gruppekoden skal være mindst 4 tegn.'); return; }
   save(cfg);
+  if (role === 'LKF') cfg.zone = pad5(params.get('zone') ?? cfg.lkfZone ?? '1');
 
   $('#status').textContent = 'Beder om adgang til mikrofonen…';
   try { await getMic({ testTone }); } catch (err) {
@@ -52,8 +60,10 @@ $('#setup').addEventListener('submit', async (e) => {
 
   $('#setup').hidden = true;
   $('#app').hidden = false;
-  $('#who').textContent = `${role} · ${me.name} · zone ${me.zone}`;
+  const who = () => { $('#who').textContent = `${role} · ${me.name} · zone ${me.zone}`; };
+  who();
   const ui = role === 'LKF' ? new CabRadio($('#device'), { net, phone, me }) : new DflPhone($('#device'), { net, phone, me });
+  ui.onZone = () => { save({ ...load(), lkfZone: me.zone }); who(); };
 
   net.addEventListener('message', (e) => { if (e.detail.type === 'force-dereg' && ui.forcedOff) ui.forcedOff(); });
   const peers = () => {
