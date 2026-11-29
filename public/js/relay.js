@@ -45,7 +45,7 @@ export class Relay {
     let pos = 0;
     this.proc.onaudioprocess = (e) => {
       e.outputBuffer.getChannelData(0).fill(0);
-      if (this.paused) return;
+      if (this.paused || this.muted) return;
       const inp = e.inputBuffer.getChannelData(0);
       // simple decimation with averaging
       for (; pos < inp.length; pos += step) {

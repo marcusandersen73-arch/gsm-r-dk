@@ -49,9 +49,15 @@ DFL kan altid ringe til dig fra sin liste. Har du tastet et tognummer, kan du og
 
 ### DFL – telefonen
 
-- Telefonen viser de LKF'er, der er i din zone. Tryk **Ring** for at ringe til en af dem.
-- Du kan også taste et nummer, fx `20037301`.
-- DFL'ens eget nummer er **7 + zone (5 cifre) + 02**, fx `70000702`.
+DFL har en moderne smartphone med en telefon-app. Den har altid samme størrelse og bliver kun gjort mindre, hvis vinduet er for lille.
+
+- **Kontakter:** lokomotivførerne i din zone og i andre zoner. Tryk på den grønne knap for at ringe.
+- **Seneste:** udgående, indgående og ubesvarede opkald. Ubesvarede står med rødt. Tryk for at ringe tilbage.
+- **Tastatur:** tast et nummer, fx  (2 + tognummer + 01).
+- **Indgående opkald:** *Besvar* eller *Afvis*.
+- **Under en samtale:** *Lyd fra*, *Tastatur* og den røde knap for at lægge på.
+- **Nødopkald:** rød skærm med *Afslut nødopkald*.
+- DFL'ens eget nummer er **7 + zone (5 cifre) + 02**, fx .
 
 ## Sådan virker det
 
@@ -70,7 +76,7 @@ Radioens **udseende** er lavet efter dit billede af den danske GSM-R-radio. **Fu
 - Zonen findes ikke på den rigtige radio. Der sker det automatisk ud fra hvor toget er.
 - Teksterne *„kan ikke nås"*, *„Optaget"*, *„Intet svar"* osv.
 - Lydene. Undtagelsen er opringningslyden, når LKF ringer til DFL: den er din egen optagelse (sounds/ringback-lkf.wav).
-- DFL-telefonens udseende.
+- DFL-telefonens udseende: en almindelig smartphone, ikke en kopi af et bestemt mærke.
 - Ikonerne er tegnet efter manualens billeder, men er ikke præcise kopier.
 
 ## Endnu ikke lavet

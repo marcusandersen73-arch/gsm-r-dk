@@ -139,10 +139,21 @@ export class Phone extends EventTarget {
     const c = this.call;
     if (!c?.held) return;
     c.held = false;
-    (c.heldTracks ?? []).forEach(([s, t]) => s.replaceTrack(t).catch(() => {}));
+    (c.heldTracks ?? []).forEach(([s, t]) => s.replaceTrack(c.muted ? null : t).catch(() => {}));
     this.audio.muted = false;
     if (c.relay) c.relay.paused = false;
     this.set(this.state, { held: false });
+  }
+
+  // Mute my microphone in the running call (the other side still hears nothing from me).
+  setMuted(on) {
+    const c = this.call;
+    if (!c) return;
+    c.muted = on;
+    c.micTracks ??= (c.pc?.getSenders() ?? []).map((s) => [s, s.track]);
+    if (!c.held) c.micTracks.forEach(([s, t]) => s.replaceTrack(on ? null : t).catch(() => {}));
+    if (c.relay) c.relay.muted = on;
+    this.set(this.state, { muted: on });
   }
 
   reject() { if (this.state === 'ringing') this.end('rejected-by-me', true); }
