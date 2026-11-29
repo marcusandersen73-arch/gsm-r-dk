@@ -20,34 +20,66 @@ main { display: flex; flex-wrap: wrap; gap: 16px; padding: 16px; justify-content
 .info { min-width: 220px; max-width: 320px; font-size: 13px; }
 .info ul { padding-left: 18px; color: var(--muted); }
 
-/* ---------- Cab radio: 1222 x 847 board after the user's photo, scaled to fit (radio.js) ---------- */
-.cab-fit { position: relative; width: 100%; height: 100%; overflow: hidden; }
-.cab { position: absolute; left: 50%; top: 50%; transform-origin: center center; user-select: none; -webkit-user-select: none; touch-action: manipulation;
-  background: #1d1e20; border-radius: 26px; box-shadow: inset 0 0 0 3px #3b3d41, inset 0 0 0 30px #18191b, inset 0 0 0 32px #34363a, 0 10px 30px #000c; }
-.cab .key { position: absolute; padding: 0; display: grid; place-items: center; cursor: pointer;
-  background: #121212; color: #f4f4f4; border: 3.5px solid #d9d9d9; border-radius: 8px;
-  font: 700 34px Arial, Helvetica, sans-serif; line-height: 1; box-shadow: 0 2px 0 #000, inset 0 0 0 2px #000; -webkit-tap-highlight-color: transparent; }
+/* ---------- Cab radio: fills the whole window. Landscape = photo layout, portrait = display on top. ---------- */
+.cab { position: fixed; inset: 0; display: grid; user-select: none; -webkit-user-select: none; touch-action: manipulation;
+  --k: clamp(36px, min(9.5vh, 6.6vw), 96px); --gap: clamp(6px, 1.6vmin, 22px);
+  grid-template-columns: auto minmax(0, 1fr) auto; grid-template-rows: auto minmax(0, 1fr) auto;
+  grid-template-areas: "emg top r" "side screen arrows" ". bottom .";
+  gap: var(--gap) calc(var(--gap) * 1.6);
+  padding: max(var(--gap), env(safe-area-inset-top)) max(calc(var(--gap) * 1.6), env(safe-area-inset-right)) max(var(--gap), env(safe-area-inset-bottom)) max(calc(var(--gap) * 1.6), env(safe-area-inset-left));
+  background: #1d1e20; box-shadow: inset 0 0 0 3px #3b3d41, inset 0 0 0 14px #18191b, inset 0 0 0 16px #303236; }
+.cab .key { width: var(--k); height: var(--k); padding: 0; display: grid; place-items: center; cursor: pointer;
+  background: #121212; color: #f4f4f4; border: calc(var(--k) * 0.058) solid #d9d9d9; border-radius: calc(var(--k) * 0.13);
+  font: 700 calc(var(--k) * 0.56) Arial, Helvetica, sans-serif; line-height: 1; box-shadow: 0 2px 0 #000, inset 0 0 0 2px #000; -webkit-tap-highlight-color: transparent; }
 .cab .key:active { background: #383a3e; transform: translateY(1px); }
-.cab .key.icon { padding: 7px 6px; }
+.cab .key.icon { padding: calc(var(--k) * 0.1); }
 .cab .key svg { width: 100%; height: 100%; display: block; }
-.cab .key.emg { border-radius: 50%; border: 6px solid #4a4b4e; background: radial-gradient(circle, #2a0a0a 0%, #120404 70%); color: #ff2b2b; padding: 16px;
+.cab .c-emg { grid-area: emg; display: grid; place-items: center; }
+.cab .key.emg { width: calc(var(--k) * 1.7); height: calc(var(--k) * 1.7); border-radius: 50%; border: calc(var(--k) * 0.1) solid #4a4b4e; background: radial-gradient(circle, #2a0a0a 0%, #120404 70%); color: #ff2b2b; padding: calc(var(--k) * 0.26);
   box-shadow: 0 0 0 3px #111, 0 0 22px #ff1e1e55, inset 0 0 14px #000; }
 .cab .key.emg svg { filter: drop-shadow(0 0 4px #ff2b2b); }
-.cab .c-screen { position: absolute; background: #0d0e10; border-radius: 10px; box-shadow: inset 0 0 0 4px #2c2e32, inset 0 0 20px #000; padding: 16px 11px 34px 26px; }
-.cab canvas { display: block; width: 100%; height: 100%; }
+.cab .c-top { grid-area: top; display: flex; gap: calc(var(--k) * 0.3); justify-content: center; align-items: center; }
+.cab .c-top .key { width: calc(var(--k) * 1.03); }
+.cab .c-r { grid-area: r; display: grid; place-items: start center; }
+/* 11–14 line up with the icon cells of the display (rows measured on the photo: 23 / 16 / 16 / 16 / 14 / 15 %) */
+.cab .c-side { grid-area: side; display: grid; grid-template-rows: 23.4fr 15.7fr 16.1fr 16.1fr 14.1fr 14.6fr; justify-items: center; align-items: center; }
+.cab .c-screen { grid-area: screen; min-width: 0; min-height: 0; background: #0d0e10; border-radius: 10px; padding: calc(var(--gap) * 0.8); box-shadow: inset 0 0 0 4px #2c2e32, inset 0 0 20px #000; position: relative; }
+.cab .c-screen .inner { position: absolute; inset: calc(var(--gap) * 0.8); }
+.cab canvas { position: absolute; inset: 0; min-width: 0; min-height: 0; width: 100%; height: 100%; display: block; }
+.cab .c-arrows { grid-area: arrows; display: flex; flex-direction: column; justify-content: center; gap: calc(var(--k) * 0.3); }
+.cab .c-bottom { grid-area: bottom; display: grid; grid-template-columns: repeat(10, 1fr); justify-items: center; padding: 0 calc(var(--gap) * 0.8); }
+
+/* Phone/tablet on its side: keys a bit smaller so everything fits */
+@media (orientation: landscape) and (max-height: 500px) {
+  .cab { --k: clamp(28px, 11vh, 60px); --gap: 5px; }
+  .cab .key.emg { width: calc(var(--k) * 1.15); height: calc(var(--k) * 1.15); }
+}
+/* Portrait: display on top across the full width, big keys below */
+@media (orientation: portrait) {
+  .cab { --k: clamp(40px, min(15vw, 8.5vh), 96px);
+    grid-template-columns: auto minmax(0, 1fr) auto; grid-template-rows: auto auto auto minmax(0, 1fr);
+    grid-template-areas: "emg top r" "screen screen screen" "side side arrows" "bottom bottom bottom"; }
+  .cab .key.emg { width: calc(var(--k) * 1.2); height: calc(var(--k) * 1.2); }
+  .cab .c-top { gap: calc(var(--k) * 0.15); }
+  .cab .c-top .key, .cab .c-r .key { width: calc(var(--k) * 0.85); height: calc(var(--k) * 0.85); }
+  .cab .c-r { place-items: center; }
+  .cab .c-screen { aspect-ratio: 1.45; }
+  .cab .c-side { grid-template-rows: none; grid-auto-flow: column; justify-content: space-evenly; }
+  .cab .c-side i { display: none; }
+  .cab .c-arrows { flex-direction: row; }
+  .cab .c-bottom { grid-template-columns: repeat(5, 1fr); align-content: space-evenly; row-gap: var(--gap); }
+}
 
 /* ---------- Full screen while running ---------- */
 body.running { overflow: hidden; background: #000; }
 body.running main#app { position: fixed; inset: 0; padding: 0; display: block; }
-body.running #device { position: absolute; inset: 0; display: grid; place-items: center; overflow: auto; }
-body.running .info { position: fixed; top: 48px; right: 8px; z-index: 10; background: #1e2125f2; border: 1px solid #444; border-radius: 10px; padding: 10px 14px; max-width: min(320px, 90vw); display: none; }
+body.running #device { position: absolute; inset: 0; }
+body.running.dfl #device { display: grid; place-items: center; overflow: auto; }
+body.running .info { position: fixed; bottom: 52px; right: 8px; z-index: 10; background: #1e2125f2; border: 1px solid #444; border-radius: 10px; padding: 10px 14px; max-width: min(320px, 90vw); display: none; }
 body.running .info.open { display: block; }
-.toolbar { position: fixed; top: 8px; right: 8px; z-index: 11; display: flex; gap: 6px; }
-.toolbar button { width: 34px; height: 34px; border-radius: 8px; border: 1px solid #555; background: #222a; color: #ddd; font-size: 17px; line-height: 1; padding: 0; }
+.toolbar { position: fixed; bottom: 8px; right: 8px; z-index: 11; display: flex; gap: 6px; opacity: 0.6; }
+.toolbar button { width: 34px; height: 34px; border-radius: 8px; border: 1px solid #555; background: #222; color: #ddd; font-size: 17px; line-height: 1; padding: 0; }
 .rotate-hint { display: none; }
-@media (orientation: portrait) and (max-width: 700px) {
-  body.running.lkf .rotate-hint { display: block; position: fixed; bottom: 10px; left: 0; right: 0; text-align: center; color: #9aa3ab; font-size: 13px; }
-}
 
 /* ---------- DFL phone ---------- */
 .mobile { width: 340px; max-width: 100%; min-height: 600px; background: #0f1113; border: 10px solid #2b2f33; border-radius: 34px; padding: 14px 14px 20px; display: flex; flex-direction: column; gap: 8px; box-shadow: 0 6px 18px #0008; }

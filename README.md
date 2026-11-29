@@ -16,7 +16,7 @@ Programmet er ikke koblet til noget spil. Det bruges bare ved siden af.
 
 ### LKF – radioen
 
-Radioen ser ud som den danske GSM-R-radio i førerrummet. Knappernes placering og størrelse er målt på dit foto. Den fylder hele skærmen og tilpasser sig, når telefonen eller tabletten drejes. På tværs giver de største knapper.
+Radioen ser ud som den danske GSM-R-radio i førerrummet (efter dit foto). Den fylder hele skærmen. Liggende ser den ud som på fotoet. På højkant står skærmen øverst og store knapper nedenunder. Den skifter selv, når telefonen drejes.
 
 - **⛶** øverst til højre giver fuld skærm. På iPhone gør du i stedet sådan: Safari > Del > Føj til hjemmeskærm.
 - **☰** viser info, hvem der er online, og *Skift rolle*.
@@ -32,7 +32,7 @@ Radioen ser ud som den danske GSM-R-radio i førerrummet. Knappernes placering o
 | **X (11)** | Tilbage, slet et ciffer. Afviser også et opkald og lægger på. |
 | **▲ / ▼** | Lydstyrke (vises med kilen til højre på skærmen) |
 | **12** (kile) | Lydstyrke: tryk, brug ▲/▼, og tryk ✓ |
-| **13** (sol) | Lysstyrke: tryk, brug ▲/▼, og tryk ✓ |
+| **13** (sol) | Skift mellem lys og mørk skærm |
 | **R** | Tilbage til grundbilledet, eller læg på |
 
 På PC kan du også bruge tasterne 0–9, piletasterne, Enter (✓) og Backspace/Esc (X).
@@ -58,7 +58,7 @@ Radioens **udseende** er lavet efter dit billede af den danske GSM-R-radio. **Fu
 
 **Ikke fra kilden:**
 
-- Hvad tasterne gør. 1, 4, 0, )1(, ▲▼ og solen er sat efter dit ønske. At X betyder tilbage/læg på, ✓ betyder OK, og kilen lydstyrke, er mit gæt ud fra symbolerne.
+- Hvad tasterne gør. 1, 4, 0, )1(, ▲▼ og solen (lys/mørk) er sat efter dit ønske. At X betyder tilbage/læg på, ✓ betyder OK, og kilen lydstyrke, er mit gæt ud fra symbolerne.
 - Zonen findes ikke på den rigtige radio. Der sker det automatisk ud fra hvor toget er.
 - Teksterne *„kan ikke nås"*, *„Optaget"*, *„Intet svar"* osv.
 - Lydene.
