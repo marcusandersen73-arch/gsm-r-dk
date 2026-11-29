@@ -39,6 +39,10 @@ På PC kan du også bruge tasterne 0–9, piletasterne, Enter (✓) og Backspace
 
 DFL kan altid ringe til dig fra sin liste. Har du tastet et tognummer, kan du også ringes op på **2 + tognummer + 01**, fx `20037301`.
 
+### DFL har forrang
+
+Ringer DFL til en LKF, der taler med en anden LKF, står der ikke *optaget*. DFL-opkaldet kommer igennem, og LKF-samtalen sættes på hold. Den anden LKF ser *Sat på hold*. Når DFL-opkaldet er slut, fortsætter LKF-samtalen af sig selv (*Samtale genoptaget*). Mens samtalen er på hold, står der *1 opkald på hold* på radioen. Det svarer til GSM-R-prioriteterne (eMLPP), hvor driftsopkald går foran.
+
 ### Nødopkald (den røde knap øverst til venstre)
 
 - Der startes et gruppeopkald (gruppe 299) til **alle LKF og DFL i samme zone**. Alle hører nødlyden (sounds/emergency.mp4 fra din video).

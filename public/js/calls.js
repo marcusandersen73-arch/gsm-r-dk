@@ -51,7 +51,12 @@ export class Phone extends EventTarget {
 
   newPc() {
     const pc = new RTCPeerConnection({ iceServers: ICE });
-    pc.ontrack = (e) => { this.audio.srcObject = e.streams[0]; this.audio.play().catch(() => {}); };
+    const call = this.call;
+    // Remember the stream per call, so a call on hold gets its sound back when resumed.
+    pc.ontrack = (e) => {
+      call.stream = e.streams[0];
+      if (this.call === call && !call.held) { this.audio.srcObject = call.stream; this.audio.play().catch(() => {}); }
+    };
     pc.onconnectionstatechange = () => {
       if (pc !== this.call?.pc) return;
       if (pc.connectionState === 'connected' && !this.opts.forceRelay && !this.call.relay) { this.call.connected = true; this.set(this.state, { connected: true }); }
@@ -123,16 +128,16 @@ export class Phone extends EventTarget {
     this.set(this.state, { connected: true, relay: true });
   }
 
-  // Emergency group call: the running call is put on hold (no sound either way) and resumed after.
-  hold() {
-    const c = this.call;
+  // Hold (emergency call, or a DFL call taking priority): no sound either way; the other side is told.
+  hold(c = this.call, quiet = false) {
     if (!c || c.held) return;
     c.held = true;
     c.heldTracks = (c.pc?.getSenders() ?? []).map((s) => [s, s.track]);
     c.heldTracks.forEach(([s]) => s.replaceTrack(null).catch(() => {}));
-    this.audio.muted = true;
+    if (this.audio.srcObject === c.stream) this.audio.srcObject = null;
     if (c.relay) c.relay.paused = true;
-    this.set(this.state, { held: true });
+    this.net.send(c.peer, 'hold', { call: c.id, on: true });
+    if (!quiet) this.set(this.state, { held: true });
   }
 
   resume() {
@@ -140,9 +145,20 @@ export class Phone extends EventTarget {
     if (!c?.held) return;
     c.held = false;
     (c.heldTracks ?? []).forEach(([s, t]) => s.replaceTrack(c.muted ? null : t).catch(() => {}));
-    this.audio.muted = false;
+    if (c.stream) { this.audio.srcObject = c.stream; this.audio.play().catch(() => {}); }
     if (c.relay) c.relay.paused = false;
+    this.net.send(c.peer, 'hold', { call: c.id, on: false });
     this.set(this.state, { held: false });
+  }
+
+  // DFL has priority (railway operation, EIRENE eMLPP): the running LKF call is put on hold and
+  // the DFL call comes through instead of "busy". It is resumed when the DFL call ends.
+  preemptFor(ring) {
+    const c = this.call;
+    if (this.state === 'active') { this.hold(c, true); this.heldCall = c; }
+    else if (this.state === 'dialling') this.end('preempted', true);
+    else if (this.state === 'ringing') this.end('rejected-by-me', true);
+    this.call = null; this.state = 'idle';
   }
 
   // Mute my microphone in the running call (the other side still hears nothing from me).
@@ -169,19 +185,48 @@ export class Phone extends EventTarget {
     try { c.pc?.close(); } catch {}
     this.audio.srcObject = null;
     this.call = null;
+    // A call that was put on hold for this one comes back.
+    if (this.heldCall) {
+      this.call = this.heldCall; this.heldCall = null;
+      this.state = 'active';
+      this.resume();
+      this.set('active', { ended: c, reason, detail, resumed: true });
+      return;
+    }
     this.set('idle', { ended: c, reason, detail });
+  }
+
+  // The other side of a call on hold hung up.
+  dropHeld(reason) {
+    const h = this.heldCall;
+    if (!h) return;
+    clearTimeout(h.watchdog); h.relay?.stop();
+    try { h.pc?.close(); } catch {}
+    this.heldCall = null;
+    this.set(this.state, { heldEnded: h, reason });
   }
 
   async onMsg(m) {
     if (m.type === 'ring') {
-      if (this.state !== 'idle' || this.isBusy?.()) return this.net.send(m.from, 'end', { call: m.call, reason: 'busy' });
+      const fromDfl = m.caller?.role === 'DFL';
+      const preempt = fromDfl && !this.isBusy?.() && !this.heldCall && this.state !== 'idle' && this.call?.remote?.role !== 'DFL';
+      if (preempt) this.preemptFor(m);
+      else if (this.state !== 'idle' || this.isBusy?.()) return this.net.send(m.from, 'end', { call: m.call, reason: 'busy' });
       this.call = { id: m.call, peer: m.from, remote: m.caller, sdp: m.sdp, outgoing: false };
       this.call.autoReject = setTimeout(() => this.call?.id === m.call && this.end('noanswer', true), RING_TIMEOUT);
       this.set('ringing');
       return;
     }
+    if (this.heldCall && m.call === this.heldCall.id) {
+      if (m.type === 'end') this.dropHeld(m.reason === 'hangup-by-me' ? 'hangup' : m.reason);
+      if (m.type === 'hold') this.heldCall.remoteHeld = m.on;
+      return;
+    }
     if (!this.call || m.call !== this.call.id) return;
-    if (m.type === 'answer' && this.state === 'dialling') {
+    if (m.type === 'hold') {
+      this.call.remoteHeld = m.on;
+      this.set(this.state, { remoteHeld: m.on });
+    } else if (m.type === 'answer' && this.state === 'dialling') {
       clearTimeout(this.call.giveUp);
       this.set('active');
       this.watch();

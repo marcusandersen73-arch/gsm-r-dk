@@ -293,7 +293,7 @@ export class CabRadio {
     this.phone.dial(peer, number);
   }
 
-  onCall({ state, call, ended, reason }) {
+  onCall({ state, call, ended, reason, resumed, heldEnded, remoteHeld }) {
     this.stopTone?.(); this.stopTone = null;
     if (state === 'dialling') this.stopTone = ringbackLkf(this.phone.audio.volume); // user's recording
     if (state === 'ringing') {
@@ -302,10 +302,13 @@ export class CabRadio {
       if (n) this.hist.rung = [n, ...this.hist.rung.filter((x) => x !== n)].slice(0, 10);
     }
     if (state === 'active' && !call?.connectedBeep) { call.connectedBeep = true; beep(1000, 80, 0.1); }
-    if (state === 'idle' && ended) {
-      const t = { busy: 'Optaget', rejected: 'Opkald afvist', noanswer: 'Intet svar', hangup: 'Samtale afsluttet', failed: 'Forbindelse tabt', error: 'Fejl' }[reason];
-      if (t) this.flash(t, 2500);
+    if (ended) {
+      const t = { busy: 'Optaget', rejected: 'Opkald afvist', noanswer: 'Intet svar', hangup: 'Samtale afsluttet', failed: 'Forbindelse tabt', error: 'Fejl', preempted: 'Afbrudt af DFL' }[reason];
+      if (resumed) this.flash('Samtale genoptaget', 2500);
+      else if (t) this.flash(t, 2500);
     }
+    if (heldEnded) this.flash('Opkald på hold afsluttet', 2500);
+    if (remoteHeld === true) this.flash('Sat på hold af DFL-opkald', 2500);
     this.draw();
   }
 
@@ -496,7 +499,7 @@ export class CabRadio {
     if (st === 'ringing') g.fillText('Opkald fra', SIDE + 6, TOP + 8);
     g.font = BIG; g.fillText(remoteNo ?? '', SIDE + 6, TOP + 30);
     g.font = FONT;
-    const sub = [c.remote?.name, c.relay ? 'via mødested' : ''].filter(Boolean).join(' · ');
+    const sub = [c.remote?.name, c.relay ? 'via mødested' : '', c.remoteHeld ? 'PÅ HOLD' : '', this.phone.heldCall ? '1 opkald på hold' : ''].filter(Boolean).join(' · ');
     if (sub) g.fillText(sub, SIDE + 6, TOP + 56);
     if (st === 'active') { g.fillRect(SIDE + 5, TOP + 84, 66, 22); g.fillStyle = this.bg; g.fillText('Tal nu!', SIDE + 10, TOP + 88); g.fillStyle = this.fg; }
     // big icon: caller function (DFL = )2(, p.203) or call state (p.204)

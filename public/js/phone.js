@@ -95,13 +95,13 @@ export class DflPhone {
     if (state === 'ringing') this.stopTone = ringing();
     if (state === 'dialling') this.stopTone = ringback();
     if (state === 'active' && call && call.connected && !call.t0) { call.t0 = Date.now(); beep(1000, 80, 0.1); }
-    if (state === 'idle' && ended) {
+    if (ended) {
       this.addRecent(ended, reason);
       this.showKeys = false;
       this.toast({ busy: 'Optaget', rejected: 'Afvist', noanswer: 'Intet svar', hangup: 'Opkaldet er afsluttet', failed: 'Forbindelsen blev afbrudt', error: 'Fejl: ' + (detail ?? '') }[reason]);
     }
     // Redraw when the kind of screen changes; otherwise only update timer/buttons.
-    if (state !== this.shown) this.render();
+    if (state !== this.shown || this.phone.call !== this.shownCall) this.render();
     else this.updateCall();
   }
 
@@ -115,7 +115,7 @@ export class DflPhone {
 
   render() {
     this.status();
-    this.shown = this.phone.state;
+    this.shown = this.phone.state; this.shownCall = this.phone.call;
     const v = this.view();
     if (v === 'emergency') return this.renderEmergency();
     if (v === 'call') return this.renderCall();
