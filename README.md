@@ -11,20 +11,16 @@ Programmet er ikke koblet til noget spil. Det bruges bare ved siden af.
 
 1. Åbn **https://marcusandersen73-arch.github.io/gsm-r/**. Det virker på PC, telefon og iPad, og der skal ikke installeres noget. På iPad kan du gemme siden via Safari > Del > Føj til hjemmeskærm.
 2. Skriv en **gruppekode**. Alle der skal kunne ringe til hinanden, skal bruge den samme kode.
-3. Skriv dit navn og vælg **LKF** eller **DFL**. DFL vælger sin **zone** (et tal, fx 1) her. LKF vælger zonen inde i radioen.
+3. Skriv dit navn og vælg **LKF** eller **DFL**. DFL vælger sin **zone** (2 cifre, fx 01) her. LKF vælger zonen inde i radioen med tast **0**.
 4. Tryk **Start** og tillad mikrofonen.
 
 ### LKF – radioen
 
-**Det nemme:** brug de store knapper under radioen: **📞 Ring til DFL**, **Svar**, **Afvis**, **Læg på** og **Zone – skift**. Findes der ingen DFL i din zone, ringer knappen til den DFL, der er online. Er der flere, vælger du én fra en liste.
-
-De rigtige radiotaster virker også:
-
 | Tast | Funktion |
 |---|---|
-| **]2[** | Ring til DFL'en i din zone (kortnummer 1300) |
-| **9 (TD)** | Togdata: **1** Tognummer, **2** Funktionskode, **5** Tilmeld, **7** Afmeld, **9** Kontrollér |
-| **0 (Menu)** | Andet → **1 Zone**: skriv zonenummeret og tryk E |
+| **1** | Ring til DFL'en i din zone. Er der ingen DFL i zonen, ringes der til den DFL, der er online. Er der flere, vælger du én fra en liste. |
+| **9** | Indtast tognummer og tryk **E**. Toget tilmeldes med det samme. |
+| **0** | Skift zone: tast 2 cifre (fx 07) og tryk **E**. |
 | **5** | Opkaldsmenu → *5 Indtast nummer*, *3 Sidst kaldte*, *4 Indgående opkald* |
 | **6** eller **E** ved opkald | Svar |
 | **9** eller **R** ved opkald | Afvis |
@@ -35,7 +31,7 @@ De rigtige radiotaster virker også:
 
 På PC kan du også bruge tasterne 0–9, piletasterne, Enter, Backspace og Esc.
 
-DFL kan altid ringe til dig fra sin liste. Tilmelder du toget, kan du også ringes op på **2 + tognummer + 01**, fx `20037301`.
+DFL kan altid ringe til dig fra sin liste. Har du tastet et tognummer, kan du også ringes op på **2 + tognummer + 01**, fx `20037301`.
 
 ### DFL – telefonen
 
@@ -56,7 +52,7 @@ Radioens udseende og funktioner er lavet efter *Train Sim World 4 – DB BR 101 
 
 **Ikke fra kilden:**
 
-- Zone-valget i radioen (Menu → 1 Zone, i stedet for *Netzwahl manuell*). På den rigtige radio sker det automatisk ud fra hvor toget er.
+- Tasterne 1 (ring), 9 (tognummer) og 0 (zone) er lagt sådan efter dit ønske. I manualen er de 1 = primær fjernstyring, 9 = togdata og 0 = menu. Zonen findes heller ikke på den rigtige radio. På den rigtige radio sker det automatisk ud fra hvor toget er.
 - Teksterne *„kan ikke nås"*, *„Optaget"*, *„Intet svar"* osv.
 - Lydene.
 - DFL-telefonens udseende.

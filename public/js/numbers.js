@@ -4,19 +4,21 @@
 //   1300: short code "route to most appropriate secondary controller" -> DFL of the caller's zone.
 
 export const pad5 = (n) => String(n).replace(/\D/g, '').padStart(5, '0');
+// Zones are 2 digits (user's choice); as EIRENE location number they are padded to 5 digits.
+export const padZone = (n) => String(n).replace(/\D/g, '').slice(-2).padStart(2, '0');
 
 export function lkfNumber(p) {
   if (!p.registered || !p.train) return null;
   return '2' + p.train + p.fc;
 }
 
-export function dflNumber(p) { return '7' + pad5(p.zone) + '02'; }
+export function dflNumber(p) { return '7' + pad5(padZone(p.zone)) + '02'; }
 
 export function numberOf(p) { return p.role === 'DFL' ? dflNumber(p) : lkfNumber(p); }
 
 // Resolve a dialled number to a peer. `me` is the caller (its zone is used for short codes).
 export function resolve(dial, me, peers) {
   const d = String(dial).replace(/\D/g, '');
-  if (/^13\d\d$/.test(d)) return peers.find((p) => p.role === 'DFL' && pad5(p.zone) === pad5(me.zone)) ?? null;
+  if (/^13\d\d$/.test(d)) return peers.find((p) => p.role === 'DFL' && padZone(p.zone) === padZone(me.zone)) ?? null;
   return peers.find((p) => numberOf(p) === d) ?? null;
 }

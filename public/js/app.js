@@ -3,7 +3,7 @@ import { Net } from './net.js';
 import { Phone, getMic } from './calls.js';
 import { CabRadio } from './radio.js';
 import { DflPhone } from './phone.js';
-import { numberOf, pad5 } from './numbers.js';
+import { numberOf, padZone } from './numbers.js';
 import { unlockAudio } from './tones.js';
 
 const $ = (s) => document.querySelector(s);
@@ -41,10 +41,10 @@ $('#setup').addEventListener('submit', async (e) => {
   unlockAudio();
   const role = $('input[name=role]:checked').value;
   const prev = load();
-  const cfg = { code: $('#code').value.trim(), name: $('#name').value.trim(), zone: pad5($('#zone').value), evu: $('#evu').value.trim() || 'Andet', role, lkfZone: prev.lkfZone };
+  const cfg = { code: $('#code').value.trim(), name: $('#name').value.trim(), zone: padZone($('#zone').value), evu: $('#evu').value.trim() || 'Andet', role, lkfZone: prev.lkfZone };
   if (cfg.code.length < 4) { alert('Gruppekoden skal være mindst 4 tegn.'); return; }
   save(cfg);
-  if (role === 'LKF') cfg.zone = pad5(params.get('zone') ?? cfg.lkfZone ?? '1');
+  if (role === 'LKF') cfg.zone = padZone(params.get('zone') ?? cfg.lkfZone ?? '1');
 
   $('#status').textContent = 'Beder om adgang til mikrofonen…';
   try { await getMic({ testTone }); } catch (err) {

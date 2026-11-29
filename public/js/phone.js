@@ -1,7 +1,7 @@
 // DFL "just a phone": a plain mobile-phone style screen. No source needed for this – it is a
 // generic phone, not a railway device. Lists the LKF in the DFL's zone and can dial any number.
 import { ringing, ringback, beep, keyClick } from './tones.js';
-import { resolve, numberOf, dflNumber, pad5 } from './numbers.js';
+import { resolve, numberOf, dflNumber, padZone } from './numbers.js';
 
 const esc = (s) => String(s ?? '').replace(/[&<>"]/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]));
 
@@ -28,7 +28,7 @@ export class DflPhone {
     this.el('.m-clock').textContent = new Date().toTimeString().slice(0, 5);
     const { up, total } = this.net.brokerCount();
     this.el('.m-net').textContent = up ? `Net ${'▮'.repeat(up)}${'▯'.repeat(total - up)}` : 'Intet net';
-    this.el('.m-me').innerHTML = `<b>DFL ${esc(this.me.name)}</b> · zone ${esc(pad5(this.me.zone))} · nr. ${esc(dflNumber(this.me))}`;
+    this.el('.m-me').innerHTML = `<b>DFL ${esc(this.me.name)}</b> · zone ${esc(padZone(this.me.zone))} · nr. ${esc(dflNumber(this.me))}`;
   }
 
   onCall({ state, call, ended, reason, detail }) {
@@ -48,10 +48,10 @@ export class DflPhone {
     const st = this.phone.state, c = this.phone.call;
     if (st !== 'idle') return this.renderCall(st, c);
     const lkf = this.net.list().filter((p) => p.role === 'LKF');
-    const mine = lkf.filter((p) => pad5(p.zone) === pad5(this.me.zone));
+    const mine = lkf.filter((p) => padZone(p.zone) === padZone(this.me.zone));
     const row = (p) => {
       const n = numberOf(p);
-      return `<li><div><b>${p.registered ? 'Tog ' + esc(p.train) : 'LKF ' + esc(p.name)}</b><small>${esc(p.name)}${n ? ' · ' + esc(n) : ''} · zone ${esc(pad5(p.zone))}</small></div>
+      return `<li><div><b>${p.registered ? 'Tog ' + esc(p.train) : 'LKF ' + esc(p.name)}</b><small>${esc(p.name)}${n ? ' · ' + esc(n) : ''} · zone ${esc(padZone(p.zone))}</small></div>
         <button class="call" data-peer="${esc(p.id)}">Ring</button></li>`;
     };
     const others = lkf.filter((p) => !mine.includes(p));
