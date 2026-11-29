@@ -22,6 +22,7 @@ function save(v) { try { localStorage.setItem(KEY, JSON.stringify(v)); } catch {
 const saved = load();
 if (saved.evu === 'Sonstige') delete saved.evu; // old German default
 for (const f of ['code', 'name', 'zone', 'evu']) if (saved[f]) $(`#${f}`).value = saved[f];
+if (saved.zone) $('#zone').value = padZone(saved.zone); // older versions stored 5 digits
 if (saved.role) $(`input[name=role][value=${saved.role}]`).checked = true;
 // URL can prefill (handy for testing several tabs): ?role=DFL&name=Ole&zone=1&code=abc
 for (const f of ['code', 'name', 'zone']) if (params.get(f)) $(`#${f}`).value = params.get(f);
@@ -32,6 +33,7 @@ const showRole = () => {
   const lkf = $('input[name=role]:checked').value === 'LKF';
   $('#evu-row').hidden = !lkf;
   $('#zone-row').hidden = lkf;
+  $('#zone').disabled = lkf; // a hidden invalid field would block Start without any message
 };
 document.querySelectorAll('input[name=role]').forEach((r) => r.addEventListener('change', showRole));
 showRole();
