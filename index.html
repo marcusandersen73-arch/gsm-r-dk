@@ -1,0 +1,53 @@
+<!doctype html>
+<html lang="da">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+  <meta name="theme-color" content="#000000">
+  <meta name="apple-mobile-web-app-capable" content="yes">
+  <meta name="mobile-web-app-capable" content="yes">
+  <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+  <link rel="manifest" href="manifest.webmanifest">
+  <title>GSM-R</title>
+  <link rel="stylesheet" href="v/54015be/style.css">
+</head>
+<body>
+  <form id="setup" class="card">
+    <h1>GSM-R</h1>
+    <p class="lead">Opkald mellem lokomotivfører (LKF) og DFL – over internettet.</p>
+    <p id="warn" class="warn" hidden></p>
+    <label>Gruppekode <small>(den samme hos alle der skal kunne ringe til hinanden)</small>
+      <input id="code" required minlength="4" autocomplete="off" placeholder="fx togvenner42"></label>
+    <label>Dit navn <input id="name" maxlength="24" placeholder="fx Marcus"></label>
+    <fieldset><legend>Rolle</legend>
+      <label class="radio"><input type="radio" name="role" value="LKF" checked> LKF – lokomotivfører (GSM-R-radio i førerrummet)</label>
+      <label class="radio"><input type="radio" name="role" value="DFL"> DFL – telefon</label>
+    </fieldset>
+    <label id="zone-row">Zone <small>(2 cifre, fx 01 – LKF'er der vælger samme zone i radioen, ringer til dig)</small>
+      <input id="zone" inputmode="numeric" pattern="\d{1,2}" maxlength="2" value="01" required></label>
+    <label id="evu-row">Togselskab <small>(vises på radioen)</small> <input id="evu" maxlength="14" value="Andet"></label>
+    <button type="submit">Start</button>
+    <p id="status" class="status"></p>
+  </form>
+
+  <main id="app" hidden>
+    <div class="toolbar"><button id="btn-full" title="Fuld skærm">⛶</button><button id="btn-info" title="Info og skift rolle">☰</button></div>
+    <div id="device"></div>
+    <aside class="info">
+      <div><b id="who"></b> <button id="leave" class="link">Skift rolle</button></div>
+      <div id="brokers" class="muted"></div>
+      <ul id="peers"></ul>
+    </aside>
+  </main>
+  <script type="module" src="v/54015be/js/app.js"></script>
+  <script>
+    // If the program itself did not load, say so instead of a Start button that does nothing.
+    setTimeout(function () {
+      if (window.gsmrLoaded) return;
+      var w = document.getElementById('warn');
+      w.hidden = false;
+      w.textContent = 'Programmet kunne ikke indlæses. Genindlæs siden (Ctrl+F5 på PC, træk ned på iPad/telefon).';
+    }, 5000);
+  </script>
+</body>
+</html>

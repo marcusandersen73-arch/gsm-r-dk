@@ -1,0 +1,10 @@
+{
+  "name": "GSM-R",
+  "short_name": "GSM-R",
+  "start_url": "./",
+  "scope": "./",
+  "display": "fullscreen",
+  "orientation": "any",
+  "background_color": "#000000",
+  "theme_color": "#000000"
+}
