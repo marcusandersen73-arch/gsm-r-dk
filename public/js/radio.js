@@ -80,9 +80,10 @@ export class CabRadio {
     this.g = this.cv.getContext('2d');
     // The display takes all the room it gets: its logical width follows the box's shape.
     const fit = () => {
-      const r = this.cv.getBoundingClientRect();
-      if (!r.width || !r.height) return;
-      W = Math.round(Math.min(760, Math.max(330, (H * r.width) / r.height)));
+      // layout size (not getBoundingClientRect: that swaps width/height when the radio is rotated)
+      const w = this.cv.clientWidth, h = this.cv.clientHeight;
+      if (!w || !h) return;
+      W = Math.round(Math.min(760, Math.max(330, (H * w) / h)));
       RX = W - PANEL;
       if (this.cv.width !== W * RES) { this.cv.width = W * RES; this.cv.height = H * RES; }
       this.draw();

@@ -16,10 +16,11 @@ Programmet er ikke koblet til noget spil. Det bruges bare ved siden af.
 
 ### LKF – radioen
 
-Radioen ser ud som den danske GSM-R-radio i førerrummet (efter dit foto). Den fylder hele skærmen. Liggende ser den ud som på fotoet. På højkant står skærmen øverst og store knapper nedenunder. Den skifter selv, når telefonen drejes.
+Radioen ser ud som den danske GSM-R-radio i førerrummet (efter dit foto) og fylder hele skærmen.
 
-- **⛶** øverst til højre giver fuld skærm. På iPhone gør du i stedet sådan: Safari > Del > Føj til hjemmeskærm.
-- **☰** viser info, hvem der er online, og *Skift rolle*.
+**Telefon:** tryk **☰** og så **⟳ Drej radioen**. Så ligger radioen på langs af skærmen, mens du holder telefonen på højkant. Valget huskes til næste gang.
+
+- **☰** (i hjørnet) åbner menuen med *⟳ Drej radioen*, *⛶ Fuld skærm*, hvem der er online, og *Skift rolle*. På iPhone virker fuld skærm sådan: Safari > Del > Føj til hjemmeskærm.
 - Skærmen holdes tændt, mens radioen er åben.
 
 | Tast | Funktion |
