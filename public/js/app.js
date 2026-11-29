@@ -5,11 +5,15 @@ import { CabRadio } from './radio.js';
 import { DflPhone } from './phone.js';
 import { numberOf, padZone } from './numbers.js';
 import { unlockAudio } from './tones.js';
+import { VERSION, watchForUpdates, wantsAutostart } from './update.js';
 
 const $ = (s) => document.querySelector(s);
 const params = new URLSearchParams(location.search);
 const testTone = params.has('testtone');
 const KEY = 'gsmr-setup';
+const TRAIN_KEY = 'gsmr-train';
+const autostart = wantsAutostart();
+let phone = null;
 
 function load() { try { return JSON.parse(localStorage.getItem(KEY)) ?? {}; } catch { return {}; } }
 function save(v) { try { localStorage.setItem(KEY, JSON.stringify(v)); } catch {} }
@@ -53,10 +57,14 @@ $('#setup').addEventListener('submit', async (e) => {
   }
 
   const me = { id: crypto.randomUUID(), role, name: cfg.name || role, zone: cfg.zone };
-  if (role === 'LKF') Object.assign(me, { train: '', fc: '01', registered: false, evu: cfg.evu });
+  if (role === 'LKF') {
+    // Keep the train number; keep the registration only across an automatic update reload.
+    let t = {}; try { t = JSON.parse(localStorage.getItem(TRAIN_KEY)) ?? {}; } catch {}
+    Object.assign(me, { train: t.train ?? '', fc: t.fc ?? '01', registered: autostart && !!t.registered, evu: cfg.evu });
+  }
   const net = new Net(cfg.code, me);
   await net.start();
-  const phone = new Phone(net, () => ({ number: numberOf(me), role: me.role, name: me.name, train: me.train, zone: me.zone }), { testTone, forceRelay: params.has('forcerelay') });
+  phone = new Phone(net, () => ({ number: numberOf(me), role: me.role, name: me.name, train: me.train, zone: me.zone }), { testTone, forceRelay: params.has('forcerelay') });
 
   $('#setup').hidden = true;
   $('#app').hidden = false;
@@ -64,13 +72,17 @@ $('#setup').addEventListener('submit', async (e) => {
   who();
   const ui = role === 'LKF' ? new CabRadio($('#device'), { net, phone, me }) : new DflPhone($('#device'), { net, phone, me });
   ui.onZone = () => { save({ ...load(), lkfZone: me.zone }); who(); };
+  if (role === 'LKF') {
+    const setMe = net.setMe.bind(net);
+    net.setMe = (patch) => { setMe(patch); try { localStorage.setItem(TRAIN_KEY, JSON.stringify({ train: me.train, fc: me.fc, registered: me.registered })); } catch {} };
+  }
 
   net.addEventListener('message', (e) => { if (e.detail.type === 'force-dereg' && ui.forcedOff) ui.forcedOff(); });
   const peers = () => {
     const l = net.list();
     $('#peers').innerHTML = l.length ? l.map((p) => `<li>${p.role} ${p.name.replace(/</g, '&lt;')} · zone ${p.zone}${numberOf(p) ? ' · ' + numberOf(p) : ''}</li>`).join('') : '<li>Ingen andre online endnu</li>';
   };
-  const brokers = () => { const b = net.brokerCount(); $('#brokers').textContent = `Mødesteder: ${b.up} af ${b.total} forbundet`; };
+  const brokers = () => { const b = net.brokerCount(); $('#brokers').textContent = `Mødesteder: ${b.up} af ${b.total} forbundet · version ${VERSION}`; };
   net.addEventListener('peers', peers);
   net.addEventListener('brokers', brokers);
   peers(); brokers();
@@ -78,3 +90,6 @@ $('#setup').addEventListener('submit', async (e) => {
   $('#leave').onclick = () => { net.stop(); setTimeout(() => location.reload(), 400); };
   window.gsmr = { net, phone, ui }; // for debugging in the console
 });
+
+watchForUpdates(() => !!phone && phone.state !== 'idle', () => !!phone);
+if (autostart) $('#setup').requestSubmit();
