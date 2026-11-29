@@ -7,12 +7,28 @@
 import { keyClick, warnTone, ringback, ringing, beep } from './tones.js';
 import { resolve, pad5, padZone, numberOf } from './numbers.js';
 
-const W = 400, H = 260;
+// Display in logical units; proportions measured on the user's photo (display ≈ 1.61 : 1).
+const W = 400, H = 248;
+const RES = 3;     // canvas pixels per unit (sharp when scaled up to full screen)
 const SIDE = 38;   // left column with the icons for softkeys 11–14
-const TOP = 39;    // bottom of the title bar
-const BAR = 216;   // top of the bottom softkey row (1–0)
-const RX = 278;    // left edge of the right status panel
-const SIDE_ROWS = [[57, 97], [97, 137], [137, 177], [177, 216]]; // softkeys 11..14
+const TOP = 37;    // bottom of the title bar
+const BAR = 212;   // top of the bottom softkey row (1–0)
+const RX = 276;    // left edge of the right status panel
+const SIDE_ROWS = [[58, 97], [97, 137], [137, 177], [177, 212]]; // softkeys 11..14
+
+// Whole radio laid out on a 1222 x 847 board = pixel positions measured on the user's photo
+// (only the brand logo is left out). The board is scaled to fit the window.
+export const BOARD_W = 1222, BOARD_H = 847;
+const POS = {
+  emg: [58, 108, 104, 104],
+  pc: [449, 90, 62, 60], zub: [529, 90, 62, 60], pa: [609, 90, 62, 60], ic: [691, 90, 62, 60],
+  reset: [1048, 63, 56, 56],
+  s11: [108, 296, 62, 58], s12: [108, 375, 62, 58], s13: [108, 453, 62, 58], s14: [108, 531, 62, 58],
+  up: [1053, 326, 62, 62], down: [1053, 406, 62, 62],
+  screen: [196, 152, 820, 532],
+  ...Object.fromEntries([1, 2, 3, 4, 5, 6, 7, 8, 9, 0].map((n, i) => ['s' + n, [248 + i * 78, 700, 60, 60]])),
+};
+const at = (k) => { const [x, y, w, h] = POS[k]; return `left:${x}px;top:${y}px;width:${w}px;height:${h}px`; };
 const FONT = '15px Arial, sans-serif';
 const BIG = '19px Arial, sans-serif';
 const SMALL = '11px Arial, sans-serif';
@@ -25,13 +41,18 @@ const WAHL_MENU = ['Dynamisk telefonbog', 'Telefonbog', 'Sidst kaldte', 'Indgåe
 
 // Small inline SVGs for the hard keys above the screen (drawn after the photo).
 const SVG = {
-  ctrl1: '<svg viewBox="0 0 40 30"><path d="M6 3q8 12 0 24M34 3q-8 12 0 24" stroke="currentColor" stroke-width="3.5" fill="none"/><text x="20" y="21" font-size="15" font-family="Arial" font-weight="bold" text-anchor="middle" fill="currentColor">1</text></svg>',
-  horn: '<svg viewBox="0 0 40 30"><path d="M8 9h8l14-5v22l-14-5H8z" stroke="currentColor" stroke-width="2.5" fill="none"/></svg>',
-  speaker: '<svg viewBox="0 0 40 30"><path d="M9 11h6l8-7v22l-8-7H9z" fill="currentColor"/><path d="M27 10q4 5 0 10M30 7q6 8 0 16" stroke="currentColor" stroke-width="2" fill="none"/></svg>',
-  intercom: '<svg viewBox="0 0 40 30"><path d="M8 4q-5 11 0 22M32 4q5 11 0 22M8 15h24" stroke="currentColor" stroke-width="3" fill="none"/></svg>',
-  emg: '<svg viewBox="0 0 40 40"><rect x="12" y="11" width="16" height="17" rx="3" fill="none" stroke="currentColor" stroke-width="2.5"/><rect x="15" y="14" width="10" height="6" fill="currentColor"/><circle cx="16" cy="24" r="1.6" fill="currentColor"/><circle cx="24" cy="24" r="1.6" fill="currentColor"/><path d="M15 28l-2 4M25 28l2 4M20 3v5M9 7l3 4M31 7l-3 4M5 16h4M31 16h4" stroke="currentColor" stroke-width="2.2"/></svg>',
-  up: '<svg viewBox="0 0 30 30"><path d="M15 6L26 24H4z" stroke="currentColor" stroke-width="2" fill="none"/></svg>',
-  down: '<svg viewBox="0 0 30 30"><path d="M15 24L26 6H4z" stroke="currentColor" stroke-width="2" fill="none"/></svg>',
+  // )1( : two bold curved brackets around a "1"
+  ctrl1: '<svg viewBox="0 0 44 36"><path d="M7 4c7 4 9 9 9 14s-2 10-9 14M37 4c-7 4-9 9-9 14s2 10 9 14" stroke="currentColor" stroke-width="4" fill="none" stroke-linecap="square"/><text x="22" y="25" font-size="16" font-family="Arial" font-weight="bold" text-anchor="middle" fill="currentColor">1</text></svg>',
+  // horn: small mouthpiece on the left, flaring bell to the right (outline)
+  horn: '<svg viewBox="0 0 44 36"><path d="M5 12h7l26-7v26l-26-7H5z M12 12v12 M18 10.5v15" stroke="currentColor" stroke-width="2.6" fill="none" stroke-linejoin="round"/></svg>',
+  // loudspeaker filled, with three sound bars
+  speaker: '<svg viewBox="0 0 44 36"><path d="M5 13h7l11-9v28l-11-9H5z" fill="currentColor"/><path d="M28 13v10M32 10v16M36 7v22" stroke="currentColor" stroke-width="2.4"/></svg>',
+  // intercom: (|—|)
+  intercom: '<svg viewBox="0 0 44 36"><path d="M9 4c-5 6-5 22 0 28M35 4c5 6 5 22 0 28M15 18h14M15 11v14M29 11v14" stroke="currentColor" stroke-width="3" fill="none"/></svg>',
+  // emergency: front of a train with rays (lit red)
+  emg: '<svg viewBox="0 0 40 40"><rect x="12" y="12" width="16" height="17" rx="3" fill="none" stroke="currentColor" stroke-width="2.4"/><rect x="15" y="15" width="10" height="6" fill="currentColor"/><circle cx="16" cy="25" r="1.6" fill="currentColor"/><circle cx="24" cy="25" r="1.6" fill="currentColor"/><path d="M15 29l-2.5 4M25 29l2.5 4M20 4v5M11 6.5l2.5 4M29 6.5l-2.5 4M5.5 13l4 2M34.5 13l-4 2" stroke="currentColor" stroke-width="2.2"/></svg>',
+  up: '<svg viewBox="0 0 30 30"><path d="M15 6.5L25.5 23H4.5z" stroke="currentColor" stroke-width="2.2" fill="none" stroke-linejoin="round"/></svg>',
+  down: '<svg viewBox="0 0 30 30"><path d="M15 23.5L25.5 7H4.5z" stroke="currentColor" stroke-width="2.2" fill="none" stroke-linejoin="round"/></svg>',
 };
 
 export class CabRadio {
@@ -53,21 +74,32 @@ export class CabRadio {
 
   // ---------- DOM ----------
   build(root) {
-    const key = (k, inner, cls = '', title = '') => `<button data-k="${k}" class="${cls}" title="${title}">${inner}</button>`;
+    const key = (k, inner, cls = '', title = '') => `<button data-k="${k}" class="key ${cls}" style="${at(k)}" title="${title}">${inner}</button>`;
     root.innerHTML = `
-      <div class="cab">
-        <div class="c-emg">${key('emg', SVG.emg, 'emg', 'Nødopkald')}</div>
-        <div class="c-top">
-          ${key('pc', SVG.ctrl1, '', 'Ring til DFL')}${key('zub', SVG.horn, '', 'Togpersonale')}${key('pa', SVG.speaker, '', 'Højttaler')}${key('ic', SVG.intercom, '', 'Intercom')}
+      <div class="cab-fit">
+        <div class="cab" style="width:${BOARD_W}px;height:${BOARD_H}px">
+          ${key('emg', SVG.emg, 'emg', 'Nødopkald')}
+          ${key('pc', SVG.ctrl1, 'icon', 'Ring til DFL')}${key('zub', SVG.horn, 'icon', 'Togpersonale')}${key('pa', SVG.speaker, 'icon', 'Højttaler')}${key('ic', SVG.intercom, 'icon', 'Intercom')}
+          ${key('reset', 'R', '', 'R')}
+          ${[11, 12, 13, 14].map((n) => key('s' + n, n)).join('')}
+          <div class="c-screen" style="${at('screen')}"><canvas width="${W * RES}" height="${H * RES}"></canvas></div>
+          ${key('up', SVG.up, 'icon', 'Op')}${key('down', SVG.down, 'icon', 'Ned')}
+          ${[1, 2, 3, 4, 5, 6, 7, 8, 9, 0].map((n) => key('s' + n, n)).join('')}
         </div>
-        <div class="c-r">${key('reset', 'R', '', 'R')}</div>
-        <div class="c-side">${[11, 12, 13, 14].map((n) => key('s' + n, n)).join('')}</div>
-        <div class="c-screen"><canvas width="${W}" height="${H}"></canvas></div>
-        <div class="c-arrows">${key('up', SVG.up, '', 'Op')}${key('down', SVG.down, '', 'Ned')}</div>
-        <div class="c-bottom">${[1, 2, 3, 4, 5, 6, 7, 8, 9, 0].map((n) => key('s' + n, n)).join('')}</div>
       </div>`;
     this.cv = root.querySelector('canvas');
     this.g = this.cv.getContext('2d');
+    this.fitBox = root.querySelector('.cab-fit');
+    this.board = root.querySelector('.cab');
+    // Scale the board to the space available (follows window size and phone rotation).
+    const fit = () => {
+      const r = this.fitBox.getBoundingClientRect();
+      const sc = Math.min(r.width / BOARD_W, r.height / BOARD_H);
+      this.board.style.transform = `translate(-50%, -50%) scale(${sc})`;
+    };
+    new ResizeObserver(fit).observe(this.fitBox);
+    window.addEventListener('orientationchange', () => setTimeout(fit, 300));
+    fit();
     root.querySelectorAll('button[data-k]').forEach((b) => b.addEventListener('pointerdown', (e) => { e.preventDefault(); this.key(b.dataset.k); }));
     window.addEventListener('keydown', (e) => {
       if (e.target.tagName === 'INPUT') return;
@@ -273,6 +305,7 @@ export class CabRadio {
   // ---------- drawing ----------
   draw() {
     const g = this.g;
+    g.setTransform(RES, 0, 0, RES, 0, 0);
     const bg = '#050505';
     const fg = '#f2f2f2';
     this.fg = fg; this.bg = bg;

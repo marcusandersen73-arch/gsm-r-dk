@@ -71,6 +71,20 @@ $('#setup').addEventListener('submit', async (e) => {
 
   $('#setup').hidden = true;
   $('#app').hidden = false;
+  // Full-screen app: the radio/phone fills the window; info behind the ☰ button.
+  document.body.classList.add('running', role.toLowerCase());
+  $('#btn-info').onclick = () => $('.info').classList.toggle('open');
+  $('#btn-full').onclick = () => {
+    const d = document;
+    if (d.fullscreenElement || d.webkitFullscreenElement) (d.exitFullscreen || d.webkitExitFullscreen).call(d);
+    else { const el = d.documentElement; (el.requestFullscreen || el.webkitRequestFullscreen)?.call(el)?.catch?.(() => {}); }
+  };
+  if (!(document.documentElement.requestFullscreen || document.documentElement.webkitRequestFullscreen)) $('#btn-full').hidden = true; // iPhone: use Add to Home Screen
+  // Keep the screen on while the radio is shown.
+  let lock = null;
+  const wake = async () => { try { if (document.visibilityState === 'visible' && 'wakeLock' in navigator) lock = await navigator.wakeLock.request('screen'); } catch {} };
+  document.addEventListener('visibilitychange', wake);
+  wake();
   const who = () => { $('#who').textContent = `${role} · ${me.name} · zone ${me.zone}`; };
   who();
   const ui = role === 'LKF' ? new CabRadio($('#device'), { net, phone, me }) : new DflPhone($('#device'), { net, phone, me });

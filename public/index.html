@@ -3,7 +3,11 @@
 <head>
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
-  <meta name="theme-color" content="#1c1f22">
+  <meta name="theme-color" content="#000000">
+  <meta name="apple-mobile-web-app-capable" content="yes">
+  <meta name="mobile-web-app-capable" content="yes">
+  <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+  <link rel="manifest" href="manifest.webmanifest">
   <title>GSM-R</title>
   <link rel="stylesheet" href="style.css">
 </head>
@@ -27,7 +31,9 @@
   </form>
 
   <main id="app" hidden>
-    <div id="device" class="cab-wrap"></div>
+    <div class="toolbar"><button id="btn-full" title="Fuld skærm">⛶</button><button id="btn-info" title="Info og skift rolle">☰</button></div>
+    <div id="device"></div>
+    <div class="rotate-hint">Drej telefonen for større knapper</div>
     <aside class="info">
       <div><b id="who"></b> <button id="leave" class="link">Skift rolle</button></div>
       <div id="brokers" class="muted"></div>

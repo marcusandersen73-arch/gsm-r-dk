@@ -16,7 +16,11 @@ Programmet er ikke koblet til noget spil. Det bruges bare ved siden af.
 
 ### LKF – radioen
 
-Radioen ser ud som den danske GSM-R-radio i førerrummet (efter dit billede).
+Radioen ser ud som den danske GSM-R-radio i førerrummet. Knappernes placering og størrelse er målt på dit foto. Den fylder hele skærmen og tilpasser sig, når telefonen eller tabletten drejes. På tværs giver de største knapper.
+
+- **⛶** øverst til højre giver fuld skærm. På iPhone gør du i stedet sådan: Safari > Del > Føj til hjemmeskærm.
+- **☰** viser info, hvem der er online, og *Skift rolle*.
+- Skærmen holdes tændt, mens radioen er åben.
 
 | Tast | Funktion |
 |---|---|
