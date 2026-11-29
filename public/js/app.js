@@ -22,8 +22,15 @@ function save(v) { try { localStorage.setItem(KEY, JSON.stringify(v)); } catch {
 
 const saved = load();
 if (saved.evu === 'Sonstige') delete saved.evu; // old German default
-for (const f of ['code', 'name', 'zone', 'evu', 'num']) if (saved[f]) $(`#${f}`).value = saved[f];
-if (!$('#num').value) $('#num').value = String(100 + Math.floor(Math.random() * 900)); // suggestion
+for (const f of ['code', 'name', 'zone', 'evu']) if (saved[f]) $(`#${f}`).value = saved[f];
+// LKF radio number: 3 digits, made once on this device and kept (not chosen by the user).
+const NUM_KEY = 'gsmr-num';
+const newNum = () => String(100 + Math.floor(Math.random() * 900));
+function radioNumber() {
+  let n; try { n = localStorage.getItem(NUM_KEY); } catch {}
+  if (!/^\d{3}$/.test(n ?? '')) { n = newNum(); try { localStorage.setItem(NUM_KEY, n); } catch {} }
+  return n;
+}
 if (saved.zone) $('#zone').value = padZone(saved.zone); // older versions stored 5 digits
 if (saved.role) $(`input[name=role][value=${saved.role}]`).checked = true;
 // URL can prefill (handy for testing several tabs): ?role=DFL&name=Ole&zone=1&code=abc
@@ -34,8 +41,6 @@ if (params.get('role')) $(`input[name=role][value=${params.get('role')}]`).check
 const showRole = () => {
   const lkf = $('input[name=role]:checked').value === 'LKF';
   $('#evu-row').hidden = !lkf;
-  $('#num-row').hidden = !lkf;
-  $('#num').disabled = !lkf;
   $('#zone-row').hidden = lkf;
   $('#zone').disabled = lkf; // a hidden invalid field would block Start without any message
 };
@@ -52,7 +57,7 @@ $('#setup').addEventListener('submit', async (e) => {
   unlockAudio();
   const role = $('input[name=role]:checked').value;
   const prev = load();
-  const cfg = { code: $('#code').value.trim(), name: $('#name').value.trim(), zone: padZone($('#zone').value), evu: $('#evu').value.trim() || 'Andet', num: $('#num').value.trim(), role, lkfZone: prev.lkfZone };
+  const cfg = { code: $('#code').value.trim(), name: $('#name').value.trim(), zone: padZone($('#zone').value), evu: $('#evu').value.trim() || 'Andet', role, lkfZone: prev.lkfZone };
   if (cfg.code.length < 4) { alert('Gruppekoden skal være mindst 4 tegn.'); return; }
   save(cfg);
   if (role === 'LKF') cfg.zone = padZone(params.get('zone') ?? cfg.lkfZone ?? '1');
@@ -67,7 +72,7 @@ $('#setup').addEventListener('submit', async (e) => {
   if (role === 'LKF') {
     // Keep the train number; keep the registration only across an automatic update reload.
     let t = {}; try { t = JSON.parse(localStorage.getItem(TRAIN_KEY)) ?? {}; } catch {}
-    Object.assign(me, { num: cfg.num, train: t.train ?? '', fc: t.fc ?? '01', registered: autostart && !!t.registered, evu: cfg.evu });
+    Object.assign(me, { num: radioNumber(), train: t.train ?? '', fc: t.fc ?? '01', registered: autostart && !!t.registered, evu: cfg.evu });
   }
   const net = new Net(cfg.code, me);
   await net.start();
@@ -106,6 +111,15 @@ $('#setup').addEventListener('submit', async (e) => {
   };
   const brokers = () => { const b = net.brokerCount(); $('#brokers').textContent = `Mødesteder: ${b.up} af ${b.total} forbundet · version ${VERSION}`; };
   net.addEventListener('peers', peers);
+  // Two LKF with the same number (rare): the one with the larger id takes a new one.
+  if (role === 'LKF') net.addEventListener('peers', () => {
+    const clash = net.list().find((p) => p.role === 'LKF' && p.num === me.num && p.id < me.id);
+    if (!clash) return;
+    const taken = new Set(net.list().map((p) => p.num));
+    let n; do { n = newNum(); } while (taken.has(n));
+    try { localStorage.setItem(NUM_KEY, n); } catch {}
+    net.setMe({ num: n });
+  });
   net.addEventListener('brokers', brokers);
   peers(); brokers();
   window.addEventListener('beforeunload', () => net.stop());
