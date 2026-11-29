@@ -1,4 +1,4 @@
-// LKF cab radio. Look: the Danish GSM-R cab radio from the user's photo (blue LCD, keys around it).
+// LKF cab radio. Look: the Danish GSM-R cab radio from the user's photo (keys around the display; white on black at the user's request).
 // Functions: Funkwerk MESA 23 as described in the Train Sim World 4 "DB BR 101 Expert Driver's Manual"
 // pp.180–213 (page numbers below refer to it), adapted to the user's key layout:
 //   top key )1( and softkey 1 = call DFL, 9 = train number, 0 = zone, 11 (X) = back/cancel,
@@ -265,8 +265,8 @@ export class CabRadio {
   // ---------- drawing ----------
   draw() {
     const g = this.g;
-    const bg = this.invert ? '#8fbaff' : '#04070e';
-    const fg = this.invert ? '#04070e' : '#8fbaff';
+    const bg = this.invert ? '#f2f2f2' : '#050505';
+    const fg = this.invert ? '#050505' : '#f2f2f2';
     this.fg = fg; this.bg = bg;
     g.fillStyle = bg; g.fillRect(0, 0, W, H);
     g.strokeStyle = fg; g.fillStyle = fg; g.lineWidth = 1.5; g.textBaseline = 'top'; g.lineJoin = 'miter';
