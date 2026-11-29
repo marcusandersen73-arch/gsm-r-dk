@@ -1,8 +1,8 @@
 // LKF cab radio. Look: the Danish GSM-R cab radio from the user's photo (keys around the display; white on black at the user's request).
 // Functions: Funkwerk MESA 23 as described in the Train Sim World 4 "DB BR 101 Expert Driver's Manual"
 // pp.180–213 (page numbers below refer to it), adapted to the user's key layout:
-//   top key )1( and softkey 1 = call DFL, 9 = train number, 0 = zone, 11 (X) = back/cancel,
-//   12 (wedge) = volume, 13 (sun) = invert, 14 (✓) = OK.
+//   top key )1( and softkey 1 = call DFL, 4 = train number, 0 = zone, 11 (X) = back/cancel,
+//   12 (wedge) = volume, 13 (sun) = brightness (both with ▲▼), ▲▼ alone = volume, 14 (✓) = OK.
 // Texts are Danish (own translation, not from a Danish source).
 import { keyClick, warnTone, ringback, ringing, beep } from './tones.js';
 import { resolve, pad5, padZone, numberOf } from './numbers.js';
@@ -37,7 +37,7 @@ const SVG = {
 export class CabRadio {
   constructor(root, { net, phone, me, onLog }) {
     this.net = net; this.phone = phone; this.me = me; this.log = onLog ?? (() => {});
-    this.invert = false;
+    this.bright = 5; // 1..5, display brightness (sun key + arrows)
     this.volume = 3; // 1..5
     this.mode = null; // 'volume' while adjusting
     this.stack = [];
@@ -46,7 +46,7 @@ export class CabRadio {
     this.hist = { dialled: [], rung: [] };
     this.build(root);
     phone.addEventListener('state', (e) => this.onCall(e.detail));
-    this.applyVolume();
+    this.applyVolume(); this.applyBright();
     setInterval(() => this.draw(), 250);
     this.draw();
   }
@@ -87,6 +87,7 @@ export class CabRadio {
     setTimeout(() => { if (this.msg?.text === text) this.msg = null; then?.(); this.draw(); }, ms);
     this.draw();
   }
+  applyBright() { this.cv.style.filter = `brightness(${0.3 + 0.175 * (this.bright - 1)})`; }
   applyVolume() { const v = [0.2, 0.4, 0.6, 0.8, 1][this.volume - 1]; this.phone.audio.volume = v; this.phone.call?.relay?.setVolume(v); }
 
   // ---------- keys ----------
@@ -95,15 +96,22 @@ export class CabRadio {
     if (k === 'enter') k = 's14';
     const st = this.phone.state;
 
-    if (this.mode === 'volume') {
-      if (k === 'up') this.volume = Math.min(5, this.volume + 1);
-      else if (k === 'down') this.volume = Math.max(1, this.volume - 1);
-      else if (k === 's14' || k === 's12' || k === 's11') this.mode = null;
+    // Volume (wedge key 12) or brightness (sun key 13): change with ▲▼, confirm with ✓, X or the same key.
+    if (this.mode) {
+      const prop = this.mode === 'volume' ? 'volume' : 'bright';
+      if (k === 'up') this[prop] = Math.min(5, this[prop] + 1);
+      else if (k === 'down') this[prop] = Math.max(1, this[prop] - 1);
+      else if (['s14', 's11', 's12', 's13'].includes(k)) this.mode = null;
       else warnTone();
-      this.applyVolume(); return this.draw();
+      this.applyVolume(); this.applyBright(); return this.draw();
     }
     if (k === 's12') { this.mode = 'volume'; return this.draw(); }
-    if (k === 's13') { this.invert = !this.invert; return this.draw(); }
+    if (k === 's13') { this.mode = 'bright'; return this.draw(); }
+    // ▲▼ change the volume directly, except where they move through a list.
+    if ((k === 'up' || k === 'down') && !(st === 'idle' && this.screen.kind === 'list')) {
+      this.volume = k === 'up' ? Math.min(5, this.volume + 1) : Math.max(1, this.volume - 1);
+      this.applyVolume(); return this.draw();
+    }
 
     // Calls: ✓ (14) or 6 answers; X (11), 9 or R rejects; X (11), 0 or R hangs up.
     if (st === 'dialling') { if (['s11', 's0', 'reset'].includes(k)) this.phone.hangup(); else warnTone(); return; }
@@ -122,9 +130,9 @@ export class CabRadio {
   }
 
   keyMain(k) {
-    // User's layout: 1 = call DFL, 9 = enter train number, 0 = change zone, 5 = dial a number.
+    // User's layout: 1 = call DFL, 4 = enter train number, 0 = change zone, 5 = dial a number.
     if (k === 's1') return this.dial('1300');
-    if (k === 's9') return this.enterTrain();
+    if (k === 's4') return this.enterTrain();
     if (k === 's0') return this.enterZone();
     if (k === 's5') return this.wahlMenu(4);
     if (k === 's7') return this.push({ kind: 'list', title: 'Opkaldsmenu', items: WAHL_MENU, sel: 0, onEnter: (i) => this.wahlMenu(i) });
@@ -265,8 +273,8 @@ export class CabRadio {
   // ---------- drawing ----------
   draw() {
     const g = this.g;
-    const bg = this.invert ? '#f2f2f2' : '#050505';
-    const fg = this.invert ? '#050505' : '#f2f2f2';
+    const bg = '#050505';
+    const fg = '#f2f2f2';
     this.fg = fg; this.bg = bg;
     g.fillStyle = bg; g.fillRect(0, 0, W, H);
     g.strokeStyle = fg; g.fillStyle = fg; g.lineWidth = 1.5; g.textBaseline = 'top'; g.lineJoin = 'miter';
@@ -329,16 +337,24 @@ export class CabRadio {
     }
   }
 
+  // After the photo: speaker outline, a tall segmented scale at the right edge and a filled wedge
+  // next to it that grows with the volume.
   volumeIcon(blink) {
     const g = this.g;
+    g.beginPath(); g.moveTo(334, 156); g.lineTo(341, 156); g.lineTo(352, 145); g.lineTo(352, 183); g.lineTo(341, 172); g.lineTo(334, 172); g.closePath(); g.stroke();
     if (this.mode === 'volume' && !blink) return;
-    // speaker outline
-    g.beginPath(); g.moveTo(320, 140); g.lineTo(328, 140); g.lineTo(338, 130); g.lineTo(338, 166); g.lineTo(328, 156); g.lineTo(320, 156); g.closePath(); g.stroke();
-    // five bars, increasing height, right-aligned
-    for (let i = 0; i < 5; i++) {
-      const bx = 352 + i * 8, bh = 18 + i * 11, by = 176 - bh;
-      if (i < this.volume) g.fillRect(bx, by, 6, bh); else g.strokeRect(bx + 0.5, by + 0.5, 5, bh - 1);
-    }
+    const cx0 = 385, cx1 = 394, top = 92, bot = 208, n = 5, seg = (bot - top) / n;
+    const yLvl = bot - this.volume * seg;
+    // wedge: wide at the top, narrow at the bottom
+    g.beginPath(); g.moveTo(cx0, yLvl); g.lineTo(cx0 - 9 - (bot - yLvl) * 0.17, yLvl); g.lineTo(cx0 - 9, bot); g.lineTo(cx0, bot); g.closePath(); g.fill();
+    g.fillRect(cx0, yLvl, cx1 - cx0, bot - yLvl);
+    g.strokeRect(cx0 + 0.5, top + 0.5, cx1 - cx0 - 1, bot - top - 1);
+    g.save(); g.strokeStyle = this.bg; g.lineWidth = 1.5;
+    for (let i = 1; i < n; i++) { const y = bot - i * seg; if (y > yLvl) this.line(cx0 - 40, y, cx1 - 1, y); }
+    g.restore();
+    g.save(); g.lineWidth = 1;
+    for (let i = 1; i < n; i++) { const y = bot - i * seg; if (y <= yLvl) this.line(cx0, y, cx1, y); }
+    g.restore();
   }
 
   drawSide() { // fixed icons for 11 (X), 12 (wedge), 13 (sun), 14 (✓) – after the photo
@@ -351,8 +367,10 @@ export class CabRadio {
       g.beginPath(); g.moveTo(cx - 14, r12 + 14); g.lineTo(cx + 14, r12 + 14); g.lineTo(cx + 14, r12 - 14); g.closePath(); g.fill();
     }
     g.lineWidth = 2.5;
-    g.beginPath(); g.arc(cx, r13, 7, 0, Math.PI * 2); g.fill();
-    for (let a = 0; a < 8; a++) { const c = Math.cos(a * Math.PI / 4), si = Math.sin(a * Math.PI / 4); this.line(cx + c * 10, r13 + si * 10, cx + c * 15, r13 + si * 15); }
+    if (!(this.mode === 'bright' && Math.floor(Date.now() / 500) % 2)) {
+      g.beginPath(); g.arc(cx, r13, 7, 0, Math.PI * 2); g.fill();
+      for (let a = 0; a < 8; a++) { const c = Math.cos(a * Math.PI / 4), si = Math.sin(a * Math.PI / 4); this.line(cx + c * 10, r13 + si * 10, cx + c * 15, r13 + si * 15); }
+    }
     g.lineWidth = 5;
     g.beginPath(); g.moveTo(cx - 12, r14); g.lineTo(cx - 3, r14 + 9); g.lineTo(cx + 13, r14 - 11); g.stroke();
     g.restore();

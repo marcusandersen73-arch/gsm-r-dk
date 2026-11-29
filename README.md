@@ -21,13 +21,14 @@ Radioen ser ud som den danske GSM-R-radio i førerrummet (efter dit billede).
 | Tast | Funktion |
 |---|---|
 | **)1(** (øverst) eller **1** | Ring til DFL'en i din zone. Er der ingen DFL i zonen, ringes der til den DFL, der er online. Er der flere, vælger du én fra en liste. |
-| **9** | Indtast tognummer og tryk **✓ (14)**. Toget tilmeldes med det samme. |
+| **4** | Indtast tognummer og tryk **✓ (14)**. Toget tilmeldes med det samme. |
 | **0** | Skift zone: tast 2 cifre (fx 07) og tryk **✓ (14)**. |
 | **5** | Indtast et nummer og ring op |
 | **✓ (14)** | OK. Svarer også et opkald. |
 | **X (11)** | Tilbage, slet et ciffer. Afviser også et opkald og lægger på. |
-| **12** (kile) | Lydstyrke: ▲/▼ og så ✓ |
-| **13** (sol) | Invertér skærmen |
+| **▲ / ▼** | Lydstyrke (vises med kilen til højre på skærmen) |
+| **12** (kile) | Lydstyrke: tryk, brug ▲/▼, og tryk ✓ |
+| **13** (sol) | Lysstyrke: tryk, brug ▲/▼, og tryk ✓ |
 | **R** | Tilbage til grundbilledet, eller læg på |
 
 På PC kan du også bruge tasterne 0–9, piletasterne, Enter (✓) og Backspace/Esc (X).
@@ -53,7 +54,7 @@ Radioens **udseende** er lavet efter dit billede af den danske GSM-R-radio. **Fu
 
 **Ikke fra kilden:**
 
-- Hvad tasterne gør. 1, 9, 0 og )1( er sat efter dit ønske. At X betyder tilbage/læg på, ✓ betyder OK, kilen lydstyrke og solen invertering, er mit gæt ud fra symbolerne.
+- Hvad tasterne gør. 1, 4, 0, )1(, ▲▼ og solen er sat efter dit ønske. At X betyder tilbage/læg på, ✓ betyder OK, og kilen lydstyrke, er mit gæt ud fra symbolerne.
 - Zonen findes ikke på den rigtige radio. Der sker det automatisk ud fra hvor toget er.
 - Teksterne *„kan ikke nås"*, *„Optaget"*, *„Intet svar"* osv.
 - Lydene.
