@@ -83,5 +83,5 @@ Radioens udseende og funktioner er lavet efter *Train Sim World 4 – DB BR 101 
   node tools/publish.mjs
   ```
 
-  Så får alle den nye udgave på linket efter ca. 1 minut (genindlæs siden).
+  Så får alle den nye udgave på linket inden for et par minutter. Åbne sider opdaterer sig selv, dog aldrig midt i et opkald.
 - Uden internetadgang til GitHub kan programmet stadig køres lokalt med **Start GSM-R.bat** (`http://localhost:8090/`).
