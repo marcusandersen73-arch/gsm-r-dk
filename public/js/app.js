@@ -1,0 +1,70 @@
+// Start screen: group code, role and zone. Then shows the LKF cab radio or the DFL phone.
+import { Net } from './net.js';
+import { Phone, getMic } from './calls.js';
+import { CabRadio } from './radio.js';
+import { DflPhone } from './phone.js';
+import { numberOf, pad5 } from './numbers.js';
+import { unlockAudio } from './tones.js';
+
+const $ = (s) => document.querySelector(s);
+const params = new URLSearchParams(location.search);
+const testTone = params.has('testtone');
+const KEY = 'gsmr-setup';
+
+function load() { try { return JSON.parse(localStorage.getItem(KEY)) ?? {}; } catch { return {}; } }
+function save(v) { try { localStorage.setItem(KEY, JSON.stringify(v)); } catch {} }
+
+const saved = load();
+for (const f of ['code', 'name', 'zone', 'evu']) if (saved[f]) $(`#${f}`).value = saved[f];
+if (saved.role) $(`input[name=role][value=${saved.role}]`).checked = true;
+// URL can prefill (handy for testing several tabs): ?role=DFL&name=Ole&zone=1&code=abc
+for (const f of ['code', 'name', 'zone']) if (params.get(f)) $(`#${f}`).value = params.get(f);
+if (params.get('role')) $(`input[name=role][value=${params.get('role')}]`).checked = true;
+
+const showRole = () => { $('#evu-row').hidden = $('input[name=role]:checked').value !== 'LKF'; };
+document.querySelectorAll('input[name=role]').forEach((r) => r.addEventListener('change', showRole));
+showRole();
+
+if (!window.isSecureContext) {
+  $('#warn').hidden = false;
+  $('#warn').textContent = 'Denne side er ikke åbnet sikkert (https eller localhost) – browseren giver ikke adgang til mikrofonen. Åbn http://localhost:8090/ på PC\'en.';
+}
+
+$('#setup').addEventListener('submit', async (e) => {
+  e.preventDefault();
+  unlockAudio();
+  const role = $('input[name=role]:checked').value;
+  const cfg = { code: $('#code').value.trim(), name: $('#name').value.trim(), zone: pad5($('#zone').value), evu: $('#evu').value.trim() || 'Sonstige', role };
+  if (cfg.code.length < 4) { alert('Gruppekoden skal være mindst 4 tegn.'); return; }
+  save(cfg);
+
+  $('#status').textContent = 'Beder om adgang til mikrofonen…';
+  try { await getMic({ testTone }); } catch (err) {
+    $('#status').textContent = 'Ingen mikrofon: ' + (err.message ?? err) + '. Tillad mikrofonen i browseren og prøv igen.';
+    return;
+  }
+
+  const me = { id: crypto.randomUUID(), role, name: cfg.name || role, zone: cfg.zone };
+  if (role === 'LKF') Object.assign(me, { train: '', fc: '01', registered: false, evu: cfg.evu });
+  const net = new Net(cfg.code, me);
+  await net.start();
+  const phone = new Phone(net, () => ({ number: numberOf(me), role: me.role, name: me.name, train: me.train, zone: me.zone }), { testTone });
+
+  $('#setup').hidden = true;
+  $('#app').hidden = false;
+  $('#who').textContent = `${role} · ${me.name} · zone ${me.zone}`;
+  const ui = role === 'LKF' ? new CabRadio($('#device'), { net, phone, me }) : new DflPhone($('#device'), { net, phone, me });
+
+  net.addEventListener('message', (e) => { if (e.detail.type === 'force-dereg' && ui.forcedOff) ui.forcedOff(); });
+  const peers = () => {
+    const l = net.list();
+    $('#peers').innerHTML = l.length ? l.map((p) => `<li>${p.role} ${p.name.replace(/</g, '&lt;')} · zone ${p.zone}${numberOf(p) ? ' · ' + numberOf(p) : ''}</li>`).join('') : '<li>Ingen andre online endnu</li>';
+  };
+  const brokers = () => { const b = net.brokerCount(); $('#brokers').textContent = `Mødesteder: ${b.up} af ${b.total} forbundet`; };
+  net.addEventListener('peers', peers);
+  net.addEventListener('brokers', brokers);
+  peers(); brokers();
+  window.addEventListener('beforeunload', () => net.stop());
+  $('#leave').onclick = () => { net.stop(); setTimeout(() => location.reload(), 400); };
+  window.gsmr = { net, phone, ui }; // for debugging in the console
+});

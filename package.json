@@ -1,0 +1,12 @@
+{
+  "name": "gsm-r",
+  "version": "0.1.0",
+  "private": true,
+  "description": "GSM-R-opkald mellem lokomotivfører (LKF) og DFL over internettet",
+  "type": "module",
+  "engines": { "node": ">=22" },
+  "scripts": {
+    "start": "node src/server.js",
+    "release": "node tools/build-release.mjs"
+  }
+}

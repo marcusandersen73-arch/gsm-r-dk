@@ -1,0 +1,76 @@
+# GSM-R – opkald mellem LKF og DFL
+
+Et lille program til tale mellem rigtige mennesker på forskellige PC'er, også over internettet:
+
+- **LKF** (lokomotivfører) får en GSM-R-radio i førerrummet.
+- **DFL** får en almindelig telefon.
+
+Programmet er ikke koblet til noget spil. Det bruges bare ved siden af.
+
+## Sådan kommer du i gang
+
+1. Pak zip-filen ud og dobbeltklik **Start GSM-R.bat**. Browseren åbner `http://localhost:8090/`.
+2. Skriv en **gruppekode**. Alle der skal kunne ringe til hinanden, skal bruge den samme kode.
+3. Skriv dit navn, vælg **LKF** eller **DFL** og vælg en **zone** (et tal, fx 1).
+4. Tryk **Start** og tillad mikrofonen.
+
+### LKF – radioen
+
+| Tast | Funktion |
+|---|---|
+| **]2[** | Ring til DFL'en i din zone (kortnummer 1300) |
+| **9 (ZD)** | Zugdaten: **1** Zugnummer, **2** Fahrzeugstellung, **5** Anmelden, **7** Abmelden, **9** Abgleichen |
+| **5** | Wahl-Menü → *5 Rufnummerneingabe* (ring et nummer op), *3 Wahlwiederholung*, *4 Eingegangene Rufe* |
+| **6 / 9** ved opkald | Annehmen / Abweisen |
+| **0** under opkald | Læg på |
+| **11** | Lydstyrke (▲/▼, E) |
+| **12** | Invertér skærmen |
+| **R** | Tilbage til grundbilledet |
+
+På PC kan du også bruge tasterne 0–9, piletasterne, Enter, Backspace og Esc.
+
+Toget skal være tilmeldt (*Anmelden*), før DFL kan ringe til det. Toget kan ringes op på **2 + tognummer + 01**, fx `20037301`.
+
+### DFL – telefonen
+
+- Telefonen viser de LKF'er, der er i din zone. Tryk **Ring** for at ringe til en af dem.
+- Du kan også taste et nummer, fx `20037301`.
+- DFL'ens eget nummer er **7 + zone (5 cifre) + 02**, fx `70000702`.
+
+## Sådan virker det
+
+- Hver PC kører programmet selv. Browseren må kun bruge mikrofonen på `localhost` eller på en HTTPS-adresse.
+- **Mødesteder:** tre gratis, offentlige MQTT-servere (EMQX, HiveMQ og Mosquitto). Programmet bruger dem alle tre på én gang, så det virker videre, hvis én er nede. Alt, der sendes gennem dem, er krypteret med gruppekoden.
+- **Talen** går direkte mellem de to enheder (WebRTC) og ikke gennem mødestederne.
+
+## Kilder
+
+Radioens udseende og funktioner er lavet efter *Train Sim World 4 – DB BR 101 Expert Driver's Manual*, s. 180–213. Det er den tyske Funkwerk MESA 23-radio, og derfor står teksterne på tysk, som på den rigtige radio. Numrene følger EIRENE SRS 16.1.0, kapitel 9.
+
+**Ikke fra kilden:**
+
+- Zone-feltet på startsiden. På den rigtige radio sker det automatisk ud fra hvor toget er.
+- Teksterne *„nicht erreichbar"*, *„Teilnehmer besetzt"*, *„Keine Antwort"* osv.
+- Lydene.
+- DFL-telefonens udseende.
+- Ikonerne er tegnet efter manualens billeder, men er ikke præcise kopier.
+
+## Endnu ikke lavet
+
+- Nødopkald (299)
+- Gruppeopkald
+- Zub, højttaler og intercom
+- Telefonbog
+- Rangierfunk
+
+Hvis to enheder ikke kan få direkte forbindelse (det sker ved nogle internetforbindelser), virker opkaldet ikke endnu. Det er planen, at den deltager med bedst forbindelse så skal sende lyden videre.
+
+**Tablet og telefon:** kræver at siden ligger på en HTTPS-adresse (fx GitHub Pages). Det er ikke sat op endnu.
+
+## Fejlfinding
+
+| Problem | Løsning |
+|---|---|
+| „Mødesteder: 0 af 3" | Tjek internetforbindelsen. Nogle firma- og skolenet blokerer port 8084, 8884 og 8081. |
+| Ingen lyd | Tjek at browseren har lov til at bruge mikrofonen (ikonet i adresselinjen). |
+| Kan ikke se hinanden | I skal have præcis den samme gruppekode. |
