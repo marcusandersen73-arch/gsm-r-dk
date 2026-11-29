@@ -16,11 +16,10 @@ Programmet er ikke koblet til noget spil. Det bruges bare ved siden af.
 
 ### LKF – radioen
 
-Radioen ser ud som den danske GSM-R-radio i førerrummet (efter dit foto) og fylder hele skærmen.
+Radioen ser ud som den danske GSM-R-radio i førerrummet. Knappernes placering og størrelse er målt på dit foto. Den skaleres, så den passer i vinduet.
 
-**Telefon:** tryk **☰** og så **⟳ Drej radioen**. Så ligger radioen på langs af skærmen, mens du holder telefonen på højkant. Valget huskes til næste gang.
-
-- **☰** (i hjørnet) åbner menuen med *⟳ Drej radioen*, *⛶ Fuld skærm*, hvem der er online, og *Skift rolle*. På iPhone virker fuld skærm sådan: Safari > Del > Føj til hjemmeskærm.
+- **⛶** øverst til højre giver fuld skærm. På iPhone gør du i stedet sådan: Safari > Del > Føj til hjemmeskærm.
+- **☰** viser info, hvem der er online, og *Skift rolle*.
 - Skærmen holdes tændt, mens radioen er åben.
 
 | Tast | Funktion |
@@ -62,7 +61,7 @@ Radioens **udseende** er lavet efter dit billede af den danske GSM-R-radio. **Fu
 - Hvad tasterne gør. 1, 4, 0, )1(, ▲▼ og solen (lys/mørk) er sat efter dit ønske. At X betyder tilbage/læg på, ✓ betyder OK, og kilen lydstyrke, er mit gæt ud fra symbolerne.
 - Zonen findes ikke på den rigtige radio. Der sker det automatisk ud fra hvor toget er.
 - Teksterne *„kan ikke nås"*, *„Optaget"*, *„Intet svar"* osv.
-- Lydene.
+- Lydene. Undtagelsen er opringningslyden, når LKF ringer til DFL: den er din egen optagelse (sounds/ringback-lkf.wav).
 - DFL-telefonens udseende.
 - Ikonerne er tegnet efter manualens billeder, men er ikke præcise kopier.
 

@@ -74,12 +74,6 @@ $('#setup').addEventListener('submit', async (e) => {
   // Full-screen app: the radio/phone fills the window; info behind the ☰ button.
   document.body.classList.add('running', role.toLowerCase());
   $('#btn-info').onclick = () => $('.info').classList.toggle('open');
-  // ⟳ turns the radio 90° so it lies along the long side of a phone held upright (remembered).
-  if (role === 'LKF') {
-    const setRot = (on) => { document.body.classList.toggle('rotated', on); try { localStorage.setItem('gsmr-rotated', on ? '1' : '0'); } catch {} };
-    try { setRot(localStorage.getItem('gsmr-rotated') === '1'); } catch {}
-    $('#btn-rot').onclick = () => setRot(!document.body.classList.contains('rotated'));
-  } else $('#btn-rot').hidden = true;
   $('#btn-full').onclick = () => {
     const d = document;
     if (d.fullscreenElement || d.webkitFullscreenElement) (d.exitFullscreen || d.webkitExitFullscreen).call(d);

@@ -2,22 +2,33 @@
 // Functions: Funkwerk MESA 23 as described in the Train Sim World 4 "DB BR 101 Expert Driver's Manual"
 // pp.180–213 (page numbers below refer to it), adapted to the user's key layout:
 //   top key )1( and softkey 1 = call DFL, 4 = train number, 0 = zone, 11 (X) = back/cancel,
-//   12 (wedge) = volume (▲▼), 13 (sun) = light/dark display, ▲▼ alone = volume, 14 (✓) = OK.
+//   12 (wedge) = volume, 13 (sun) = light/dark display, ▲▼ alone = volume, 14 (✓) = OK.
 // Texts are Danish (own translation, not from a Danish source).
-import { keyClick, warnTone, ringback, ringing, beep } from './tones.js';
+import { keyClick, warnTone, ringback, ringbackLkf, ringing, beep } from './tones.js';
 import { resolve, pad5, padZone, numberOf } from './numbers.js';
 
-// Display in logical units. Height is fixed; the width follows the space on screen, so the
-// display always fills its area (the extra width goes to the main area). Rows measured on the photo.
-const H = 248;
-const RES = 3;     // canvas pixels per unit (sharp on big screens)
+// Display in logical units; proportions measured on the user's photo (display ≈ 1.61 : 1).
+const W = 400, H = 248;
+const RES = 3;     // canvas pixels per unit (sharp when scaled up to full screen)
 const SIDE = 38;   // left column with the icons for softkeys 11–14
 const TOP = 37;    // bottom of the title bar
 const BAR = 212;   // top of the bottom softkey row (1–0)
-const PANEL = 124; // width of the right status panel
-let W = 400;       // current display width (set from the canvas size)
-let RX = W - PANEL; // left edge of the right status panel
+const RX = 276;    // left edge of the right status panel
 const SIDE_ROWS = [[58, 97], [97, 137], [137, 177], [177, 212]]; // softkeys 11..14
+
+// Whole radio laid out on a 1222 x 847 board = pixel positions measured on the user's photo
+// (only the brand logo is left out). The board is scaled to fit the window.
+export const BOARD_W = 1222, BOARD_H = 847;
+const POS = {
+  emg: [58, 108, 104, 104],
+  pc: [449, 90, 62, 60], zub: [529, 90, 62, 60], pa: [609, 90, 62, 60], ic: [691, 90, 62, 60],
+  reset: [1048, 63, 56, 56],
+  s11: [108, 296, 62, 58], s12: [108, 375, 62, 58], s13: [108, 453, 62, 58], s14: [108, 531, 62, 58],
+  up: [1053, 326, 62, 62], down: [1053, 406, 62, 62],
+  screen: [196, 152, 820, 532],
+  ...Object.fromEntries([1, 2, 3, 4, 5, 6, 7, 8, 9, 0].map((n, i) => ['s' + n, [248 + i * 78, 700, 60, 60]])),
+};
+const at = (k) => { const [x, y, w, h] = POS[k]; return `left:${x}px;top:${y}px;width:${w}px;height:${h}px`; };
 const FONT = '15px Arial, sans-serif';
 const BIG = '19px Arial, sans-serif';
 const SMALL = '11px Arial, sans-serif';
@@ -63,32 +74,31 @@ export class CabRadio {
 
   // ---------- DOM ----------
   build(root) {
-    // Full-window layout (style.css): landscape like the photo, portrait with the display on top
-    // and big keys below. The keys keep the look from the photo.
-    const key = (k, inner, cls = '', title = '') => `<button data-k="${k}" class="key ${cls}" title="${title}">${inner}</button>`;
+    const key = (k, inner, cls = '', title = '') => `<button data-k="${k}" class="key ${cls}" style="${at(k)}" title="${title}">${inner}</button>`;
     root.innerHTML = `
-      <div class="cab">
-        <div class="c-emg">${key('emg', SVG.emg, 'emg', 'Nødopkald')}</div>
-        <div class="c-top">${key('pc', SVG.ctrl1, 'icon', 'Ring til DFL')}${key('zub', SVG.horn, 'icon', 'Togpersonale')}${key('pa', SVG.speaker, 'icon', 'Højttaler')}${key('ic', SVG.intercom, 'icon', 'Intercom')}</div>
-        <div class="c-r">${key('reset', 'R', '', 'R')}</div>
-        <div class="c-side"><i></i>${[11, 12, 13, 14].map((n) => key('s' + n, n)).join('')}<i></i></div>
-        <div class="c-screen"><div class="inner"><canvas></canvas></div></div>
-        <div class="c-arrows">${key('up', SVG.up, 'icon', 'Op')}${key('down', SVG.down, 'icon', 'Ned')}</div>
-        <div class="c-bottom">${[1, 2, 3, 4, 5, 6, 7, 8, 9, 0].map((n) => key('s' + n, n)).join('')}</div>
+      <div class="cab-fit">
+        <div class="cab" style="width:${BOARD_W}px;height:${BOARD_H}px">
+          ${key('emg', SVG.emg, 'emg', 'Nødopkald')}
+          ${key('pc', SVG.ctrl1, 'icon', 'Ring til DFL')}${key('zub', SVG.horn, 'icon', 'Togpersonale')}${key('pa', SVG.speaker, 'icon', 'Højttaler')}${key('ic', SVG.intercom, 'icon', 'Intercom')}
+          ${key('reset', 'R', '', 'R')}
+          ${[11, 12, 13, 14].map((n) => key('s' + n, n)).join('')}
+          <div class="c-screen" style="${at('screen')}"><canvas width="${W * RES}" height="${H * RES}"></canvas></div>
+          ${key('up', SVG.up, 'icon', 'Op')}${key('down', SVG.down, 'icon', 'Ned')}
+          ${[1, 2, 3, 4, 5, 6, 7, 8, 9, 0].map((n) => key('s' + n, n)).join('')}
+        </div>
       </div>`;
     this.cv = root.querySelector('canvas');
     this.g = this.cv.getContext('2d');
-    // The display takes all the room it gets: its logical width follows the box's shape.
+    this.fitBox = root.querySelector('.cab-fit');
+    this.board = root.querySelector('.cab');
+    // Scale the board to the space available (follows window size and phone rotation).
     const fit = () => {
-      // layout size (not getBoundingClientRect: that swaps width/height when the radio is rotated)
-      const w = this.cv.clientWidth, h = this.cv.clientHeight;
-      if (!w || !h) return;
-      W = Math.round(Math.min(760, Math.max(330, (H * w) / h)));
-      RX = W - PANEL;
-      if (this.cv.width !== W * RES) { this.cv.width = W * RES; this.cv.height = H * RES; }
-      this.draw();
+      const r = this.fitBox.getBoundingClientRect();
+      const sc = Math.min(r.width / BOARD_W, r.height / BOARD_H);
+      this.board.style.transform = `translate(-50%, -50%) scale(${sc})`;
     };
-    new ResizeObserver(fit).observe(this.cv);
+    new ResizeObserver(fit).observe(this.fitBox);
+    window.addEventListener('orientationchange', () => setTimeout(fit, 300));
     fit();
     root.querySelectorAll('button[data-k]').forEach((b) => b.addEventListener('pointerdown', (e) => { e.preventDefault(); this.key(b.dataset.k); }));
     window.addEventListener('keydown', (e) => {
@@ -280,7 +290,7 @@ export class CabRadio {
 
   onCall({ state, call, ended, reason }) {
     this.stopTone?.(); this.stopTone = null;
-    if (state === 'dialling') this.stopTone = ringback();
+    if (state === 'dialling') this.stopTone = ringbackLkf(this.phone.audio.volume); // user's recording
     if (state === 'ringing') {
       this.stopTone = ringing();
       const n = call.remote?.number;
@@ -322,7 +332,7 @@ export class CabRadio {
     g.font = BIG; g.textAlign = 'left';
     g.fillText(sub ? s.title : 'GSM-R DK', SIDE + 3, 12);
     const { up, total } = this.net.brokerCount();
-    this.signal(RX - 54, 13, up ? Math.max(1, Math.round((up / total) * 5)) : 0);
+    this.signal(222, 13, up ? Math.max(1, Math.round((up / total) * 5)) : 0);
 
     // right panel: train number (flashes while not registered, p.183), FC + company, zone
     g.font = FONT; g.textAlign = 'right';
@@ -366,10 +376,9 @@ export class CabRadio {
   // next to it that grows with the volume.
   volumeIcon(blink) {
     const g = this.g;
-    const sx = W - 66;
-    g.beginPath(); g.moveTo(sx, 156); g.lineTo(sx + 7, 156); g.lineTo(sx + 18, 145); g.lineTo(sx + 18, 183); g.lineTo(sx + 7, 172); g.lineTo(sx, 172); g.closePath(); g.stroke();
+    g.beginPath(); g.moveTo(334, 156); g.lineTo(341, 156); g.lineTo(352, 145); g.lineTo(352, 183); g.lineTo(341, 172); g.lineTo(334, 172); g.closePath(); g.stroke();
     if (this.mode === 'volume' && !blink) return;
-    const cx0 = W - 15, cx1 = W - 6, top = 92, bot = 208, n = 5, seg = (bot - top) / n;
+    const cx0 = 385, cx1 = 394, top = 92, bot = 208, n = 5, seg = (bot - top) / n;
     const yLvl = bot - this.volume * seg;
     // wedge: wide at the top, narrow at the bottom
     g.beginPath(); g.moveTo(cx0, yLvl); g.lineTo(cx0 - 9 - (bot - yLvl) * 0.17, yLvl); g.lineTo(cx0 - 9, bot); g.lineTo(cx0, bot); g.closePath(); g.fill();
@@ -393,7 +402,7 @@ export class CabRadio {
       g.beginPath(); g.moveTo(cx - 14, r12 + 14); g.lineTo(cx + 14, r12 + 14); g.lineTo(cx + 14, r12 - 14); g.closePath(); g.fill();
     }
     g.lineWidth = 2.5;
-    if (!(this.mode === 'bright' && Math.floor(Date.now() / 500) % 2)) {
+    {
       g.beginPath(); g.arc(cx, r13, 7, 0, Math.PI * 2); g.fill();
       for (let a = 0; a < 8; a++) { const c = Math.cos(a * Math.PI / 4), si = Math.sin(a * Math.PI / 4); this.line(cx + c * 10, r13 + si * 10, cx + c * 15, r13 + si * 15); }
     }
@@ -471,7 +480,7 @@ export class CabRadio {
     if (st === 'active') { g.fillRect(SIDE + 5, TOP + 84, 66, 22); g.fillStyle = this.bg; g.fillText('Tal nu!', SIDE + 10, TOP + 88); g.fillStyle = this.fg; }
     // big icon: caller function (DFL = )2(, p.203) or call state (p.204)
     const kind = st === 'dialling' ? 'dial' : st === 'ringing' ? 'ring' : 'est';
-    const ix = RX - 50, iy = 160;
+    const ix = 226, iy = 160;
     if (st !== 'ringing' || blink) {
       g.fillRect(ix - 34, iy - 34, 68, 68);
       g.fillStyle = this.bg; g.strokeStyle = this.bg;
