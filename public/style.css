@@ -59,9 +59,9 @@ main { display: flex; flex-wrap: wrap; gap: 16px; padding: 16px; justify-content
   .cab { --k: clamp(40px, min(15vw, 8.5vh), 96px);
     grid-template-columns: auto minmax(0, 1fr) auto; grid-template-rows: auto auto auto minmax(0, 1fr);
     grid-template-areas: "emg top r" "screen screen screen" "side side arrows" "bottom bottom bottom"; }
-  .cab .key.emg { width: calc(var(--k) * 1.2); height: calc(var(--k) * 1.2); }
-  .cab .c-top { gap: calc(var(--k) * 0.15); }
-  .cab .c-top .key, .cab .c-r .key { width: calc(var(--k) * 0.85); height: calc(var(--k) * 0.85); }
+  .cab .key.emg { width: var(--k); height: var(--k); padding: calc(var(--k) * 0.16); }
+  .cab .c-top { gap: calc(var(--k) * 0.12); }
+  .cab .c-top .key, .cab .c-r .key { flex-shrink: 0; width: calc(var(--k) * 0.75); height: calc(var(--k) * 0.75); }
   .cab .c-r { place-items: center; }
   .cab .c-screen { aspect-ratio: 1.45; }
   .cab .c-side { grid-template-rows: none; grid-auto-flow: column; justify-content: space-evenly; }
