@@ -143,7 +143,7 @@ export class DflPhone {
       const n = numberOf(p);
       const title = p.registered && p.train ? `Tog ${p.train}` : p.name;
       return `<li>${this.avatar(p.registered && p.train ? '🚆' : (p.name?.[0] ?? '?').toUpperCase())}
-        <div class="sp-who"><b>${esc(title)}</b><small>${esc(p.registered && p.train ? p.name : 'Lokomotivfører')}${n ? ' · ' + esc(n) : ''}</small></div>
+        <div class="sp-who"><b>${esc(title)}</b><small>${esc(p.registered && p.train ? p.name : 'Lokomotivfører')}${p.num ? ' · nr ' + esc(p.num) : ''}${n && n !== p.num ? ' · ' + esc(n) : ''}</small></div>
         <button class="sp-callbtn" data-peer="${esc(p.id)}" title="Ring">${ICON.phone}</button></li>`;
     };
     return `

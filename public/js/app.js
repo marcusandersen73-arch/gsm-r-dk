@@ -22,7 +22,8 @@ function save(v) { try { localStorage.setItem(KEY, JSON.stringify(v)); } catch {
 
 const saved = load();
 if (saved.evu === 'Sonstige') delete saved.evu; // old German default
-for (const f of ['code', 'name', 'zone', 'evu']) if (saved[f]) $(`#${f}`).value = saved[f];
+for (const f of ['code', 'name', 'zone', 'evu', 'num']) if (saved[f]) $(`#${f}`).value = saved[f];
+if (!$('#num').value) $('#num').value = String(100 + Math.floor(Math.random() * 900)); // suggestion
 if (saved.zone) $('#zone').value = padZone(saved.zone); // older versions stored 5 digits
 if (saved.role) $(`input[name=role][value=${saved.role}]`).checked = true;
 // URL can prefill (handy for testing several tabs): ?role=DFL&name=Ole&zone=1&code=abc
@@ -33,6 +34,8 @@ if (params.get('role')) $(`input[name=role][value=${params.get('role')}]`).check
 const showRole = () => {
   const lkf = $('input[name=role]:checked').value === 'LKF';
   $('#evu-row').hidden = !lkf;
+  $('#num-row').hidden = !lkf;
+  $('#num').disabled = !lkf;
   $('#zone-row').hidden = lkf;
   $('#zone').disabled = lkf; // a hidden invalid field would block Start without any message
 };
@@ -49,7 +52,7 @@ $('#setup').addEventListener('submit', async (e) => {
   unlockAudio();
   const role = $('input[name=role]:checked').value;
   const prev = load();
-  const cfg = { code: $('#code').value.trim(), name: $('#name').value.trim(), zone: padZone($('#zone').value), evu: $('#evu').value.trim() || 'Andet', role, lkfZone: prev.lkfZone };
+  const cfg = { code: $('#code').value.trim(), name: $('#name').value.trim(), zone: padZone($('#zone').value), evu: $('#evu').value.trim() || 'Andet', num: $('#num').value.trim(), role, lkfZone: prev.lkfZone };
   if (cfg.code.length < 4) { alert('Gruppekoden skal være mindst 4 tegn.'); return; }
   save(cfg);
   if (role === 'LKF') cfg.zone = padZone(params.get('zone') ?? cfg.lkfZone ?? '1');
@@ -64,7 +67,7 @@ $('#setup').addEventListener('submit', async (e) => {
   if (role === 'LKF') {
     // Keep the train number; keep the registration only across an automatic update reload.
     let t = {}; try { t = JSON.parse(localStorage.getItem(TRAIN_KEY)) ?? {}; } catch {}
-    Object.assign(me, { train: t.train ?? '', fc: t.fc ?? '01', registered: autostart && !!t.registered, evu: cfg.evu });
+    Object.assign(me, { num: cfg.num, train: t.train ?? '', fc: t.fc ?? '01', registered: autostart && !!t.registered, evu: cfg.evu });
   }
   const net = new Net(cfg.code, me);
   await net.start();

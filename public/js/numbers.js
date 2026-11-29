@@ -7,8 +7,9 @@ export const pad5 = (n) => String(n).replace(/\D/g, '').padStart(5, '0');
 // Zones are 2 digits (user's choice); as EIRENE location number they are padded to 5 digits.
 export const padZone = (n) => String(n).replace(/\D/g, '').slice(-2).padStart(2, '0');
 
+// LKF: the 3-digit radio number they chose; with a registered train also 2 + train number + FC.
 export function lkfNumber(p) {
-  if (!p.registered || !p.train) return null;
+  if (!p.registered || !p.train) return p.num ?? null;
   return '2' + p.train + p.fc;
 }
 
@@ -20,5 +21,5 @@ export function numberOf(p) { return p.role === 'DFL' ? dflNumber(p) : lkfNumber
 export function resolve(dial, me, peers) {
   const d = String(dial).replace(/\D/g, '');
   if (/^13\d\d$/.test(d)) return peers.find((p) => p.role === 'DFL' && padZone(p.zone) === padZone(me.zone)) ?? null;
-  return peers.find((p) => numberOf(p) === d) ?? null;
+  return peers.find((p) => numberOf(p) === d || (p.role === 'LKF' && p.num === d)) ?? null;
 }

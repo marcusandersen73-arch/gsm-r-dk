@@ -346,7 +346,7 @@ export class CabRadio {
     g.font = FONT; g.textAlign = 'right';
     if ((this.registered || blink) && this.me.train) g.fillText(this.me.train, W - 4, 7);
     g.fillText(`FK ${this.me.fc}  ${this.me.evu}`, W - 4, 33);
-    g.fillText(`Zone ${padZone(this.me.zone)}`, W - 4, 62); // zone: not on the real radio
+    g.fillText(`Nr ${this.me.num ?? '---'}  Zone ${padZone(this.me.zone)}`, W - 4, 62); // own number + zone: not on the real radio
 
     // volume: speaker + rising bars (after the photo)
     this.volumeIcon(blink);

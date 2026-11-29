@@ -37,6 +37,8 @@ Radioen ser ud som den danske GSM-R-radio i førerrummet. Knappernes placering o
 
 På PC kan du også bruge tasterne 0–9, piletasterne, Enter (✓) og Backspace/Esc (X).
 
+**Dit radionummer:** hver LKF har et 3-cifret nummer, som vælges på startsiden. Der foreslås et tilfældigt nummer. Det står på radioen som *Nr 482*, og andre kan ringe direkte til det. Vælg et nummer, som ingen andre i gruppen bruger.
+
 DFL kan altid ringe til dig fra sin liste. Har du tastet et tognummer, kan du også ringes op på **2 + tognummer + 01**, fx `20037301`.
 
 ### DFL har forrang
