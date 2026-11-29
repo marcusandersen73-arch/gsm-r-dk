@@ -53,11 +53,11 @@ DFL har en moderne smartphone med en telefon-app. Den har altid samme størrelse
 
 - **Kontakter:** lokomotivførerne i din zone og i andre zoner. Tryk på den grønne knap for at ringe.
 - **Seneste:** udgående, indgående og ubesvarede opkald. Ubesvarede står med rødt. Tryk for at ringe tilbage.
-- **Tastatur:** tast et nummer, fx  (2 + tognummer + 01).
+- **Tastatur:** tast et nummer, fx `20037301` (2 + tognummer + 01).
 - **Indgående opkald:** *Besvar* eller *Afvis*.
 - **Under en samtale:** *Lyd fra*, *Tastatur* og den røde knap for at lægge på.
 - **Nødopkald:** rød skærm med *Afslut nødopkald*.
-- DFL'ens eget nummer er **7 + zone (5 cifre) + 02**, fx .
+- DFL'ens eget nummer er **7 + zone (5 cifre) + 02**, fx `70000102`.
 
 ## Sådan virker det
 
