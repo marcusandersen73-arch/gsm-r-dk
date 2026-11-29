@@ -1,7 +1,7 @@
 // One-to-one voice calls with WebRTC. Signalling goes through Net (encrypted, via the brokers).
 // States: idle -> dialling -> active, or idle -> ringing -> active; back to idle on end.
 
-const ICE = [{ urls: 'stun:stun.l.google.com:19302' }, { urls: 'stun:stun.cloudflare.com:3478' }];
+export const ICE = [{ urls: 'stun:stun.l.google.com:19302' }, { urls: 'stun:stun.cloudflare.com:3478' }];
 import { Relay } from './relay.js';
 
 const DIRECT_WAIT = 7000; // ms to wait for a direct (WebRTC) connection before using the relay
@@ -22,7 +22,7 @@ export function getMic({ testTone = false } = {}) {
   return micPromise;
 }
 
-function iceDone(pc, ms = 2500) {
+export function iceDone(pc, ms = 2500) {
   if (pc.iceGatheringState === 'complete') return Promise.resolve();
   return new Promise((res) => {
     const t = setTimeout(res, ms);
@@ -118,8 +118,31 @@ export class Phone extends EventTarget {
     try { c.pc?.close(); } catch {}
     c.relay = new Relay(this.net, c.peer, c.id, mic, this.audio.volume);
     c.connected = true;
+    c.relay.paused = !!c.held;
     if (notify) this.net.send(c.peer, 'relay', { call: c.id });
     this.set(this.state, { connected: true, relay: true });
+  }
+
+  // Emergency group call: the running call is put on hold (no sound either way) and resumed after.
+  hold() {
+    const c = this.call;
+    if (!c || c.held) return;
+    c.held = true;
+    c.heldTracks = (c.pc?.getSenders() ?? []).map((s) => [s, s.track]);
+    c.heldTracks.forEach(([s]) => s.replaceTrack(null).catch(() => {}));
+    this.audio.muted = true;
+    if (c.relay) c.relay.paused = true;
+    this.set(this.state, { held: true });
+  }
+
+  resume() {
+    const c = this.call;
+    if (!c?.held) return;
+    c.held = false;
+    (c.heldTracks ?? []).forEach(([s, t]) => s.replaceTrack(t).catch(() => {}));
+    this.audio.muted = false;
+    if (c.relay) c.relay.paused = false;
+    this.set(this.state, { held: false });
   }
 
   reject() { if (this.state === 'ringing') this.end('rejected-by-me', true); }
@@ -140,7 +163,7 @@ export class Phone extends EventTarget {
 
   async onMsg(m) {
     if (m.type === 'ring') {
-      if (this.state !== 'idle') return this.net.send(m.from, 'end', { call: m.call, reason: 'busy' });
+      if (this.state !== 'idle' || this.isBusy?.()) return this.net.send(m.from, 'end', { call: m.call, reason: 'busy' });
       this.call = { id: m.call, peer: m.from, remote: m.caller, sdp: m.sdp, outgoing: false };
       this.call.autoReject = setTimeout(() => this.call?.id === m.call && this.end('noanswer', true), RING_TIMEOUT);
       this.set('ringing');

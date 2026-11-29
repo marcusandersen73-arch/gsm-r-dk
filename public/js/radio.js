@@ -56,8 +56,9 @@ const SVG = {
 };
 
 export class CabRadio {
-  constructor(root, { net, phone, me, onLog }) {
-    this.net = net; this.phone = phone; this.me = me; this.log = onLog ?? (() => {});
+  constructor(root, { net, phone, me, emergency, onLog }) {
+    this.net = net; this.phone = phone; this.me = me; this.emg = emergency; this.log = onLog ?? (() => {});
+    emergency?.addEventListener('state', () => { this.home(); this.draw(); });
     try { this.light = localStorage.getItem('gsmr-light') === '1'; } catch { this.light = false; } // sun key: light/dark
     this.volume = 3; // 1..5
     this.mode = null; // 'volume' while adjusting
@@ -119,7 +120,7 @@ export class CabRadio {
     setTimeout(() => { if (this.msg?.text === text) this.msg = null; then?.(); this.draw(); }, ms);
     this.draw();
   }
-  applyVolume() { const v = [0.2, 0.4, 0.6, 0.8, 1][this.volume - 1]; this.phone.audio.volume = v; this.phone.call?.relay?.setVolume(v); }
+  applyVolume() { const v = [0.2, 0.4, 0.6, 0.8, 1][this.volume - 1]; this.phone.audio.volume = v; this.phone.call?.relay?.setVolume(v); this.emg?.setVolume(v); }
 
   // ---------- keys ----------
   key(k) {
@@ -146,6 +147,10 @@ export class CabRadio {
       this.volume = k === 'up' ? Math.min(5, this.volume + 1) : Math.max(1, this.volume - 1);
       this.applyVolume(); return this.draw();
     }
+
+    // Emergency call (red key): cannot be left; only the one who started it ends it (0 or R).
+    if (this.emg?.active) { if (['s0', 'reset'].includes(k) && this.emg.canEnd) this.emg.end(); else warnTone(); return; }
+    if (k === 'emg') return this.emg?.start();
 
     // Calls: ✓ (14) or 6 answers; X (11), 9 or R rejects; X (11), 0 or R hangs up.
     if (st === 'dialling') { if (['s11', 's0', 'reset'].includes(k)) this.phone.hangup(); else warnTone(); return; }
@@ -345,7 +350,8 @@ export class CabRadio {
 
     this.drawSide();
     g.textAlign = 'left'; g.font = FONT;
-    if (inCall) this.drawCall(st, blink);
+    if (this.emg?.active) this.drawEmergency(blink);
+    else if (inCall) this.drawCall(st, blink);
     else if (s.kind === 'main') this.drawMain();
     else if (s.kind === 'zd') this.drawZd();
     else if (s.kind === 'entry') this.drawEntry(s, blink);
@@ -467,6 +473,21 @@ export class CabRadio {
     this.softRow(s.items.slice(0, 10).map((_, i) => String((i + 1) % 10)));
   }
 
+  // After the user's video of the emergency screen: text on the left, big emergency symbol (p.207).
+  drawEmergency(blink) {
+    const g = this.g; const e = this.emg.active;
+    const mine = e.initiator === this.me.id;
+    const from = mine ? 'Eget nødopkald' : (e.info?.train ? `Tog ${e.info.train}` : (e.info?.name ?? ''));
+    g.font = BIG; g.fillText('Nødopkald!', SIDE + 6, TOP + 6);
+    g.font = FONT;
+    g.fillText(`Gruppe 299 · zone ${padZone(e.zone)}`, SIDE + 6, TOP + 32);
+    g.fillText(from, SIDE + 6, TOP + 52);
+    if (this.emg.talker) { g.fillRect(SIDE + 5, TOP + 80, 66, 22); g.fillStyle = this.bg; g.fillText('Tal nu!', SIDE + 10, TOP + 84); g.fillStyle = this.fg; }
+    else g.fillText('Kun lyt', SIDE + 6, TOP + 84);
+    if (blink) this.icon('emg', RX - 50, 150, 1.3);
+    this.softRow(['', '', '', '', '', '', '', '', '', this.emg.canEnd ? (x, y) => this.icon('hook', x, y, 0.6) : '']);
+  }
+
   drawCall(st, blink) { // pp.203–206
     const g = this.g; const c = this.phone.call ?? {};
     const remoteNo = c.outgoing ? c.dialled : (c.remote?.number ?? '?');
@@ -502,7 +523,11 @@ export class CabRadio {
       g.font = `bold ${size}px Arial`; g.textAlign = 'center'; g.textBaseline = 'middle';
       rows.forEach((r, j) => [...r].forEach((ch, i) => ch !== ' ' && g.fillText(ch, x0 + i * step, y0 + j * step)));
     };
-    if (kind === 'ctrl') {
+    if (kind === 'emg') { // front of a train with rays (manual p.203)
+      g.lineWidth = 2.5; g.strokeRect(-12, -10, 24, 24); g.fillRect(-8, -6, 16, 8);
+      g.beginPath(); g.arc(-6, 8, 2, 0, 7); g.arc(6, 8, 2, 0, 7); g.fill();
+      g.lineWidth = 2.5; for (const [x1, y1, x2, y2] of [[0, -22, 0, -15], [-14, -19, -10, -14], [14, -19, 10, -14], [-22, -8, -16, -6], [22, -8, 16, -6], [-8, 14, -11, 20], [8, 14, 11, 20]]) this.line(x1, y1, x2, y2);
+    } else if (kind === 'ctrl') {
       bracketL(); bracketR();
       g.font = 'bold 22px Arial'; g.textAlign = 'center'; g.textBaseline = 'middle'; g.fillText(digit, 0, 1);
     } else if (kind === 'power') {

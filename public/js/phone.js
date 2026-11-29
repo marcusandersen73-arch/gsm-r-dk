@@ -6,8 +6,9 @@ import { resolve, numberOf, dflNumber, padZone } from './numbers.js';
 const esc = (s) => String(s ?? '').replace(/[&<>"]/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]));
 
 export class DflPhone {
-  constructor(root, { net, phone, me }) {
-    this.net = net; this.phone = phone; this.me = me;
+  constructor(root, { net, phone, me, emergency }) {
+    this.net = net; this.phone = phone; this.me = me; this.emg = emergency;
+    emergency?.addEventListener('state', () => this.render());
     this.dialled = '';
     root.innerHTML = `
       <div class="mobile">
@@ -45,6 +46,7 @@ export class DflPhone {
 
   render() {
     this.top();
+    if (this.emg?.active) return this.renderEmergency();
     const st = this.phone.state, c = this.phone.call;
     if (st !== 'idle') return this.renderCall(st, c);
     const lkf = this.net.list().filter((p) => p.role === 'LKF');
@@ -81,6 +83,23 @@ export class DflPhone {
       else this.phone.dial(p, this.dialled);
     } else if (this.dialled.length < 20) this.dialled += k;
     this.render();
+  }
+
+  // Emergency group call in my zone: DFL can always talk and can end it.
+  renderEmergency() {
+    const e = this.emg.active;
+    const from = e.info?.train ? `Tog ${e.info.train}` : (e.info?.name ?? 'LKF');
+    const held = this.phone.call?.held ? `<div class="m-no">Samtalen med ${esc(this.phone.call.remote?.name ?? '')} er sat på hold</div>` : '';
+    this.body.innerHTML = `
+      <div class="m-call emergency">
+        <div class="m-avatar">🚨</div>
+        <div class="m-who">NØDOPKALD</div>
+        <div class="m-no">${esc(from)}${e.info?.name && e.info?.train ? ' · ' + esc(e.info.name) : ''} · zone ${esc(padZone(e.zone))}</div>
+        <div class="m-state">Gruppe 299 · du kan tale</div>
+        ${held}
+        <div class="m-actions"><button class="red" data-a="end">Afslut nødopkald</button></div>
+      </div>`;
+    this.body.querySelector('[data-a=end]').onclick = () => this.emg.end();
   }
 
   renderCall(st, c) {

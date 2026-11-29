@@ -3,6 +3,7 @@ import { Net } from './net.js';
 import { Phone, getMic } from './calls.js';
 import { CabRadio } from './radio.js';
 import { DflPhone } from './phone.js';
+import { Emergency } from './emergency.js';
 import { numberOf, padZone } from './numbers.js';
 import { unlockAudio } from './tones.js';
 import { VERSION, watchForUpdates, wantsAutostart } from './update.js';
@@ -87,7 +88,8 @@ $('#setup').addEventListener('submit', async (e) => {
   wake();
   const who = () => { $('#who').textContent = `${role} · ${me.name} · zone ${me.zone}`; };
   who();
-  const ui = role === 'LKF' ? new CabRadio($('#device'), { net, phone, me }) : new DflPhone($('#device'), { net, phone, me });
+  const emergency = new Emergency(net, phone, me, { testTone, forceRelay: params.has('forcerelay') });
+  const ui = role === 'LKF' ? new CabRadio($('#device'), { net, phone, me, emergency }) : new DflPhone($('#device'), { net, phone, me, emergency });
   ui.onZone = () => { save({ ...load(), lkfZone: me.zone }); who(); };
   if (role === 'LKF') {
     const setMe = net.setMe.bind(net);
@@ -105,7 +107,7 @@ $('#setup').addEventListener('submit', async (e) => {
   peers(); brokers();
   window.addEventListener('beforeunload', () => net.stop());
   $('#leave').onclick = () => { net.stop(); setTimeout(() => location.reload(), 400); };
-  window.gsmr = { net, phone, ui }; // for debugging in the console
+  window.gsmr = { net, phone, ui, emergency }; // for debugging in the console
 });
 
 watchForUpdates(() => !!phone && phone.state !== 'idle', () => !!phone);

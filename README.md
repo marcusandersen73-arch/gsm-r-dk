@@ -39,6 +39,14 @@ På PC kan du også bruge tasterne 0–9, piletasterne, Enter (✓) og Backspace
 
 DFL kan altid ringe til dig fra sin liste. Har du tastet et tognummer, kan du også ringes op på **2 + tognummer + 01**, fx `20037301`.
 
+### Nødopkald (den røde knap øverst til venstre)
+
+- Der startes et gruppeopkald (gruppe 299) til **alle LKF og DFL i samme zone**. Alle hører nødlyden (sounds/emergency.mp4 fra din video).
+- **Kun den, der trykkede, og DFL kan tale.** Alle andre kan kun lytte. Der står *Kun lyt* på deres radio.
+- Samtaler i zonen, der er i gang, **sættes på hold**, og deltagerne kommer med i nødopkaldet. Bagefter fortsætter samtalen af sig selv.
+- Man kan ikke forlade et nødopkald, man modtager. Det afsluttes af den, der startede det (**0** eller **R**), eller af DFL (*Afslut nødopkald*). Det står i manualen s. 207.
+- Skærmen er lavet efter din video: *Nødopkald!*, gruppe og zone, hvem det er fra, og det store nødsymbol.
+
 ### DFL – telefonen
 
 - Telefonen viser de LKF'er, der er i din zone. Tryk **Ring** for at ringe til en af dem.

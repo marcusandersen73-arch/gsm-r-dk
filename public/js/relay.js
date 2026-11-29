@@ -27,8 +27,10 @@ const b64 = (bytes) => btoa(String.fromCharCode(...bytes));
 const unb64 = (s) => Uint8Array.from(atob(s), (c) => c.charCodeAt(0));
 
 export class Relay {
-  constructor(net, peer, callId, mic, volume) {
+  // send = false: only play what arrives (listeners in an emergency group call)
+  constructor(net, peer, callId, mic, volume, { send = true } = {}) {
     this.net = net; this.peer = peer; this.callId = callId;
+    this.paused = false; // call on hold: neither send nor play
     this.ac = new AudioContext();
     this.out = this.ac.createGain();
     this.out.gain.value = volume;
@@ -36,11 +38,14 @@ export class Relay {
     this.next = 0;
     this.seq = 0;
     this.buf = [];
+    if (!send || !mic) return;
     const src = this.ac.createMediaStreamSource(mic);
     this.proc = this.ac.createScriptProcessor(2048, 1, 1);
     const step = this.ac.sampleRate / RATE;
     let pos = 0;
     this.proc.onaudioprocess = (e) => {
+      e.outputBuffer.getChannelData(0).fill(0);
+      if (this.paused) return;
       const inp = e.inputBuffer.getChannelData(0);
       // simple decimation with averaging
       for (; pos < inp.length; pos += step) {
@@ -62,6 +67,7 @@ export class Relay {
   }
 
   play(msg) {
+    if (this.paused) return;
     const bytes = unb64(msg.d);
     const ab = this.ac.createBuffer(1, bytes.length, RATE);
     const ch = ab.getChannelData(0);
@@ -78,7 +84,7 @@ export class Relay {
   setVolume(v) { this.out.gain.value = v; }
 
   stop() {
-    try { this.proc.disconnect(); } catch {}
+    try { this.proc?.disconnect(); } catch {}
     this.ac.close().catch(() => {});
   }
 }
