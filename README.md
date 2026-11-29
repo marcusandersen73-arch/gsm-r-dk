@@ -16,20 +16,21 @@ Programmet er ikke koblet til noget spil. Det bruges bare ved siden af.
 
 ### LKF – radioen
 
+Radioen ser ud som den danske GSM-R-radio i førerrummet (efter dit billede).
+
 | Tast | Funktion |
 |---|---|
-| **1** | Ring til DFL'en i din zone. Er der ingen DFL i zonen, ringes der til den DFL, der er online. Er der flere, vælger du én fra en liste. |
-| **9** | Indtast tognummer og tryk **E**. Toget tilmeldes med det samme. |
-| **0** | Skift zone: tast 2 cifre (fx 07) og tryk **E**. |
-| **5** | Opkaldsmenu → *5 Indtast nummer*, *3 Sidst kaldte*, *4 Indgående opkald* |
-| **6** eller **E** ved opkald | Svar |
-| **9** eller **R** ved opkald | Afvis |
-| **0** eller **R** under opkald | Læg på |
-| **11** | Lydstyrke (▲/▼, E) |
-| **12** | Invertér skærmen |
-| **R** | Tilbage til grundbilledet |
+| **)1(** (øverst) eller **1** | Ring til DFL'en i din zone. Er der ingen DFL i zonen, ringes der til den DFL, der er online. Er der flere, vælger du én fra en liste. |
+| **9** | Indtast tognummer og tryk **✓ (14)**. Toget tilmeldes med det samme. |
+| **0** | Skift zone: tast 2 cifre (fx 07) og tryk **✓ (14)**. |
+| **5** | Indtast et nummer og ring op |
+| **✓ (14)** | OK. Svarer også et opkald. |
+| **X (11)** | Tilbage, slet et ciffer. Afviser også et opkald og lægger på. |
+| **12** (kile) | Lydstyrke: ▲/▼ og så ✓ |
+| **13** (sol) | Invertér skærmen |
+| **R** | Tilbage til grundbilledet, eller læg på |
 
-På PC kan du også bruge tasterne 0–9, piletasterne, Enter, Backspace og Esc.
+På PC kan du også bruge tasterne 0–9, piletasterne, Enter (✓) og Backspace/Esc (X).
 
 DFL kan altid ringe til dig fra sin liste. Har du tastet et tognummer, kan du også ringes op på **2 + tognummer + 01**, fx `20037301`.
 
@@ -48,11 +49,12 @@ DFL kan altid ringe til dig fra sin liste. Har du tastet et tognummer, kan du og
 
 ## Kilder
 
-Radioens udseende og funktioner er lavet efter *Train Sim World 4 – DB BR 101 Expert Driver's Manual*, s. 180–213. Det er den tyske Funkwerk MESA 23-radio. Teksterne er oversat til dansk af mig. Det er ikke ordene fra en dansk radio. Numrene følger EIRENE SRS 16.1.0, kapitel 9.
+Radioens **udseende** er lavet efter dit billede af den danske GSM-R-radio. **Funktionerne** er lavet efter *Train Sim World 4 – DB BR 101 Expert Driver's Manual*, s. 180–213 (Funkwerk MESA 23). Teksterne er oversat til dansk af mig. Det er ikke ordene fra en dansk radio. Numrene følger EIRENE SRS 16.1.0, kapitel 9.
 
 **Ikke fra kilden:**
 
-- Tasterne 1 (ring), 9 (tognummer) og 0 (zone) er lagt sådan efter dit ønske. I manualen er de 1 = primær fjernstyring, 9 = togdata og 0 = menu. Zonen findes heller ikke på den rigtige radio. På den rigtige radio sker det automatisk ud fra hvor toget er.
+- Hvad tasterne gør. 1, 9, 0 og )1( er sat efter dit ønske. At X betyder tilbage/læg på, ✓ betyder OK, kilen lydstyrke og solen invertering, er mit gæt ud fra symbolerne.
+- Zonen findes ikke på den rigtige radio. Der sker det automatisk ud fra hvor toget er.
 - Teksterne *„kan ikke nås"*, *„Optaget"*, *„Intet svar"* osv.
 - Lydene.
 - DFL-telefonens udseende.

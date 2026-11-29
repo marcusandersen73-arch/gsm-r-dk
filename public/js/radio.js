@@ -1,31 +1,44 @@
-// LKF cab radio, modelled on the Funkwerk MESA 23 / MMIS cab unit as described in the
-// Train Sim World 4 "DB BR 101 Expert Driver's Manual" pp.180–213 (page numbers below refer to it).
-// 360 x 128 pixel 1-bit display (p.182). Texts translated to Danish (own translation, not from a Danish source).
+// LKF cab radio. Look: the Danish GSM-R cab radio from the user's photo (blue LCD, keys around it).
+// Functions: Funkwerk MESA 23 as described in the Train Sim World 4 "DB BR 101 Expert Driver's Manual"
+// pp.180–213 (page numbers below refer to it), adapted to the user's key layout:
+//   top key )1( and softkey 1 = call DFL, 9 = train number, 0 = zone, 11 (X) = back/cancel,
+//   12 (wedge) = volume, 13 (sun) = invert, 14 (✓) = OK.
+// Texts are Danish (own translation, not from a Danish source).
 import { keyClick, warnTone, ringback, ringing, beep } from './tones.js';
 import { resolve, pad5, padZone, numberOf } from './numbers.js';
 
-const W = 360, H = 128;
-const SIDE = 23;          // left softkey column (softkeys 11–14)
-const BAR = 104;          // top of bottom softkey bar (softkeys 1–0)
-const RX = 250;           // left edge of right status panel
-const FONT = 'bold 11px Arial, sans-serif';
-const SMALL = 'bold 9px Arial, sans-serif';
+const W = 400, H = 260;
+const SIDE = 38;   // left column with the icons for softkeys 11–14
+const TOP = 39;    // bottom of the title bar
+const BAR = 216;   // top of the bottom softkey row (1–0)
+const RX = 278;    // left edge of the right status panel
+const SIDE_ROWS = [[57, 97], [97, 137], [137, 177], [177, 216]]; // softkeys 11..14
+const FONT = '15px Arial, sans-serif';
+const BIG = '19px Arial, sans-serif';
+const SMALL = '11px Arial, sans-serif';
 
 const FC_LIST = ['01', '02', '03', '04', '05']; // p.191: Tf1..Tf5
 const FC_NAME = { '01': 'Lkf1', '02': 'Lkf2', '03': 'Lkf3', '04': 'Lkf4', '05': 'Lkf5' };
 
 const WAHL_MENU = ['Dynamisk telefonbog', 'Telefonbog', 'Sidst kaldte', 'Indgående opkald', 'Indtast nummer',
-  'Lkf-konference', 'Aktivér VGC', 'EF-SDN', 'Aktivér VBC', 'Ring til VGC', 'Ring til VBC']; // p.198 (Wahl-Menü)
-// p.188 (Sonstige). Item 1 "Zone" is NOT from the source: it replaces "Netzwahl manuell" (manual network
-// selection), because zones stand in for the radio cells that pick the controller on the real network.
-const ANDET_MENU = ['Zone', 'Sprog', 'Læs beskeder', 'Send beskeder', 'Køretøjsovervågning', 'Selvtest', 'Service',
-  'Indstil ur', 'Automatisk netvalg', 'CB-beskeder'];
+  'Lkf-konference', 'Aktivér VGC', 'EF-SDN', 'Aktivér VBC', 'Ring til VGC', 'Ring til VBC']; // p.198
+
+// Small inline SVGs for the hard keys above the screen (drawn after the photo).
+const SVG = {
+  ctrl1: '<svg viewBox="0 0 40 30"><path d="M6 3q8 12 0 24M34 3q-8 12 0 24" stroke="currentColor" stroke-width="3.5" fill="none"/><text x="20" y="21" font-size="15" font-family="Arial" font-weight="bold" text-anchor="middle" fill="currentColor">1</text></svg>',
+  horn: '<svg viewBox="0 0 40 30"><path d="M8 9h8l14-5v22l-14-5H8z" stroke="currentColor" stroke-width="2.5" fill="none"/></svg>',
+  speaker: '<svg viewBox="0 0 40 30"><path d="M9 11h6l8-7v22l-8-7H9z" fill="currentColor"/><path d="M27 10q4 5 0 10M30 7q6 8 0 16" stroke="currentColor" stroke-width="2" fill="none"/></svg>',
+  intercom: '<svg viewBox="0 0 40 30"><path d="M8 4q-5 11 0 22M32 4q5 11 0 22M8 15h24" stroke="currentColor" stroke-width="3" fill="none"/></svg>',
+  emg: '<svg viewBox="0 0 40 40"><rect x="12" y="11" width="16" height="17" rx="3" fill="none" stroke="currentColor" stroke-width="2.5"/><rect x="15" y="14" width="10" height="6" fill="currentColor"/><circle cx="16" cy="24" r="1.6" fill="currentColor"/><circle cx="24" cy="24" r="1.6" fill="currentColor"/><path d="M15 28l-2 4M25 28l2 4M20 3v5M9 7l3 4M31 7l-3 4M5 16h4M31 16h4" stroke="currentColor" stroke-width="2.2"/></svg>',
+  up: '<svg viewBox="0 0 30 30"><path d="M15 6L26 24H4z" stroke="currentColor" stroke-width="2" fill="none"/></svg>',
+  down: '<svg viewBox="0 0 30 30"><path d="M15 24L26 6H4z" stroke="currentColor" stroke-width="2" fill="none"/></svg>',
+};
 
 export class CabRadio {
   constructor(root, { net, phone, me, onLog }) {
     this.net = net; this.phone = phone; this.me = me; this.log = onLog ?? (() => {});
     this.invert = false;
-    this.volume = 3; // 1..5 (p.184: five sections)
+    this.volume = 3; // 1..5
     this.mode = null; // 'volume' while adjusting
     this.stack = [];
     this.screen = { kind: 'main' };
@@ -40,32 +53,25 @@ export class CabRadio {
 
   // ---------- DOM ----------
   build(root) {
+    const key = (k, inner, cls = '', title = '') => `<button data-k="${k}" class="${cls}" title="${title}">${inner}</button>`;
     root.innerHTML = `
       <div class="cab">
-        <div class="hard left">
-          <button data-k="emg" class="emg" title="Nødopkald">🚨</button>
-          <button data-k="sc" title="]2[ – ring til DFL (1300)">]2[</button>
-          <button data-k="zub" title="Togpersonale">Tog</button>
-          <button data-k="pa" title="Højttaler">🔊</button>
-          <button data-k="ic" title="Intercom">(–)</button>
+        <div class="c-emg">${key('emg', SVG.emg, 'emg', 'Nødopkald')}</div>
+        <div class="c-top">
+          ${key('pc', SVG.ctrl1, '', 'Ring til DFL')}${key('zub', SVG.horn, '', 'Togpersonale')}${key('pa', SVG.speaker, '', 'Højttaler')}${key('ic', SVG.intercom, '', 'Intercom')}
         </div>
-        <div class="soft side">${[11, 12, 13, 14].map((n) => `<button data-k="s${n}">${n}</button>`).join('')}</div>
-        <div class="screen"><canvas width="${W}" height="${H}"></canvas>
-          <div class="soft bottom">${[1, 2, 3, 4, 5, 6, 7, 8, 9, 0].map((n) => `<button data-k="s${n}">${n}</button>`).join('')}</div>
-        </div>
-        <div class="hard right">
-          <button data-k="reset" title="Reset">R</button>
-          <button data-k="up" title="Op">▲</button>
-          <button data-k="down" title="Ned">▼</button>
-          <button data-k="enter" title="Enter">E</button>
-        </div>
+        <div class="c-r">${key('reset', 'R', '', 'R')}</div>
+        <div class="c-side">${[11, 12, 13, 14].map((n) => key('s' + n, n)).join('')}</div>
+        <div class="c-screen"><canvas width="${W}" height="${H}"></canvas></div>
+        <div class="c-arrows">${key('up', SVG.up, '', 'Op')}${key('down', SVG.down, '', 'Ned')}</div>
+        <div class="c-bottom">${[1, 2, 3, 4, 5, 6, 7, 8, 9, 0].map((n) => key('s' + n, n)).join('')}</div>
       </div>`;
     this.cv = root.querySelector('canvas');
     this.g = this.cv.getContext('2d');
     root.querySelectorAll('button[data-k]').forEach((b) => b.addEventListener('pointerdown', (e) => { e.preventDefault(); this.key(b.dataset.k); }));
     window.addEventListener('keydown', (e) => {
       if (e.target.tagName === 'INPUT') return;
-      const map = { ArrowUp: 'up', ArrowDown: 'down', Enter: 'enter', Backspace: 's14', Escape: 's11' };
+      const map = { ArrowUp: 'up', ArrowDown: 'down', Enter: 's14', Backspace: 's11', Escape: 's11' };
       const k = /^[0-9]$/.test(e.key) ? 's' + e.key : map[e.key];
       if (k) { e.preventDefault(); this.key(k); }
     });
@@ -86,24 +92,26 @@ export class CabRadio {
   // ---------- keys ----------
   key(k) {
     keyClick();
+    if (k === 'enter') k = 's14';
     const st = this.phone.state;
 
-    if (this.mode === 'volume') { // p.185
+    if (this.mode === 'volume') {
       if (k === 'up') this.volume = Math.min(5, this.volume + 1);
       else if (k === 'down') this.volume = Math.max(1, this.volume - 1);
-      else if (k === 'enter' || k === 's11') this.mode = null;
+      else if (k === 's14' || k === 's12' || k === 's11') this.mode = null;
       else warnTone();
       this.applyVolume(); return this.draw();
     }
+    if (k === 's12') { this.mode = 'volume'; return this.draw(); }
+    if (k === 's13') { this.invert = !this.invert; return this.draw(); }
+
+    // Calls: ✓ (14) or 6 answers; X (11), 9 or R rejects; X (11), 0 or R hangs up.
+    if (st === 'dialling') { if (['s11', 's0', 'reset'].includes(k)) this.phone.hangup(); else warnTone(); return; }
+    if (st === 'ringing') { if (k === 's14' || k === 's6') this.phone.accept(); else if (['s11', 's9', 'reset'].includes(k)) this.phone.reject(); else warnTone(); return; }
+    if (st === 'active') { if (['s11', 's0', 'reset'].includes(k)) this.phone.hangup(); else warnTone(); return; }
+
     if (k === 'reset') { this.home(); return; }
-
-    // Call screens (pp.205–206)
-    // Besides the softkeys from the manual, E answers and R rejects/hangs up (simpler to use).
-    if (st === 'dialling') { if (k === 's0' || k === 'reset') this.phone.hangup(); else this.sidebar(k) || warnTone(); return; }
-    if (st === 'ringing') { if (k === 's6' || k === 'enter') this.phone.accept(); else if (k === 's9' || k === 'reset') this.phone.reject(); else this.sidebar(k) || warnTone(); return; }
-    if (st === 'active') { if (k === 's0' || k === 'reset') this.phone.hangup(); else this.sidebar(k) || warnTone(); return; }
-
-    if (k === 'sc') return this.dial('1300'); // ]2[ hardkey: secondary controller (p.181, p.209)
+    if (k === 'pc') return this.dial('1300');
     if (['emg', 'zub', 'pa', 'ic'].includes(k)) return warnTone(); // not implemented yet
 
     const s = this.screen;
@@ -113,26 +121,19 @@ export class CabRadio {
     if (s.kind === 'list') return this.keyList(k);
   }
 
-  // Sidebar softkeys 11–13 when not used by the page (p.184)
-  sidebar(k) {
-    if (k === 's11') { this.mode = 'volume'; this.draw(); return true; }
-    if (k === 's12') { this.invert = !this.invert; this.draw(); return true; }
-    return false;
-  }
-
-  keyMain(k) { // p.187
-    if (this.sidebar(k)) return;
-    // User's layout: 1 = call DFL, 9 = enter train number, 0 = change zone.
+  keyMain(k) {
+    // User's layout: 1 = call DFL, 9 = enter train number, 0 = change zone, 5 = dial a number.
     if (k === 's1') return this.dial('1300');
     if (k === 's9') return this.enterTrain();
     if (k === 's0') return this.enterZone();
-    if (k === 's5') return this.push({ kind: 'list', title: 'Opkaldsmenu', items: WAHL_MENU, sel: 0, onEnter: (i) => this.wahlMenu(i) });
+    if (k === 's5') return this.wahlMenu(4);
+    if (k === 's7') return this.push({ kind: 'list', title: 'Opkaldsmenu', items: WAHL_MENU, sel: 0, onEnter: (i) => this.wahlMenu(i) });
     warnTone();
   }
 
-  // Train number entry; Enter registers the train straight away.
+  // Train number entry; ✓ registers the train straight away.
   enterTrain() {
-    this.push({ kind: 'entry', title: 'Togdata', label: 'Tognummer :', value: '', max: 8, onEnter: (v) => {
+    this.push({ kind: 'entry', title: 'Togdata', label: 'Tognummer:', value: '', max: 8, onEnter: (v) => {
       if (!v) return;
       this.net.setMe({ train: v.length < 5 ? pad5(v) : v, registered: false });
       this.register();
@@ -140,14 +141,14 @@ export class CabRadio {
   }
 
   enterZone() {
-    this.push({ kind: 'entry', title: 'Zone', label: 'Zone (2 cifre) :', value: '', max: 2, onEnter: (v) => {
+    this.push({ kind: 'entry', title: 'Zone', label: 'Zone (2 cifre):', value: '', max: 2, onEnter: (v) => {
       if (!v) return;
       this.net.setMe({ zone: padZone(v) }); this.onZone?.(); this.flash(`Zone ${padZone(v)} valgt`);
     } });
   }
 
   wahlMenu(i) {
-    if (i === 4) return this.push({ kind: 'entry', title: 'Indtast nummer', label: 'Nummer :', value: '', max: 20, onEnter: (v) => v && this.dial(v) });
+    if (i === 4) return this.push({ kind: 'entry', title: 'Indtast nummer', label: 'Nummer:', value: '', max: 20, onEnter: (v) => v && this.dial(v) });
     if (i === 2 || i === 3) {
       const items = i === 2 ? this.hist.dialled : this.hist.rung;
       return this.push({ kind: 'list', title: WAHL_MENU[i], items, sel: 0, onEnter: (j) => items[j] && this.dial(items[j]) });
@@ -155,30 +156,22 @@ export class CabRadio {
     warnTone();
   }
 
-  andetMenu(i) {
-    if (i === 0) return this.enterZone();
-    warnTone();
-  }
-
   keyZd(k) { // pp.189–193
     if (k === 's11') return this.pop();
     const hasTn = !!this.me.train;
-    if (k === 's1') return this.push({ kind: 'entry', title: 'Togdata', label: 'Tognummer :', value: '', max: 8, onEnter: (v) => this.setTrain(v) });
+    if (k === 's1') return this.push({ kind: 'entry', title: 'Togdata', label: 'Tognummer:', value: '', max: 8, onEnter: (v) => this.setTrain(v) });
     if (k === 's2') return this.push({ kind: 'list', title: 'Funktionskode', items: FC_LIST.map((f) => `FK ${f} (${FC_NAME[f]})`), sel: FC_LIST.indexOf(this.me.fc), onEnter: (i) => this.setFc(FC_LIST[i]) });
-    if (k === 's3') return this.push({ kind: 'list', title: 'Selskab', items: [this.me.evu], sel: 0, onEnter: () => {} });
     if (k === 's5' && hasTn && !this.registered) return this.register();
     if (k === 's7' && this.registered) return this.deregister();
-    if (k === 's9' && hasTn) return this.interrogate();
     warnTone();
   }
 
-  keyEntry(k) { // p.182: digits via softkeys, 14 = backspace, Enter accepts
+  keyEntry(k) { // digits via softkeys 1–0, X deletes (or goes back when empty), ✓ accepts
     const s = this.screen;
-    if (k === 's11') return this.pop();
-    if (k === 's14') { s.value = s.value.slice(0, -1); return this.draw(); }
+    if (k === 's11') { if (s.value) { s.value = s.value.slice(0, -1); return this.draw(); } return this.pop(); }
     const m = /^s(\d)$/.exec(k);
     if (m) { if (s.value.length < s.max) s.value += m[1]; return this.draw(); }
-    if (k === 'enter') { const v = s.value; this.pop(); s.onEnter(v); return; }
+    if (k === 's14') { const v = s.value; this.pop(); s.onEnter(v); return; }
     warnTone();
   }
 
@@ -189,7 +182,7 @@ export class CabRadio {
     if (k === 'up') s.sel = (s.sel - 1 + s.items.length) % s.items.length;
     else if (k === 'down') s.sel = (s.sel + 1) % s.items.length;
     else if (/^s\d$/.test(k)) { const n = Number(k.slice(1)) || 10; if (n <= s.items.length) s.sel = n - 1; else warnTone(); }
-    else if (k === 'enter') { const i = s.sel; this.pop(); s.onEnter(i); return; }
+    else if (k === 's14') { const i = s.sel; this.pop(); s.onEnter(i); return; }
     else warnTone();
     this.draw();
   }
@@ -215,7 +208,7 @@ export class CabRadio {
       if (taken) {
         this.push({ kind: 'list', title: 'Tognummer optaget', items: ['Ret togdata', 'Ring til optaget nummer', 'Gentag tilmelding'], sel: 0,
           onEnter: (i) => {
-            if (i === 0) this.push({ kind: 'zd', title: 'Togdata' });
+            if (i === 0) this.enterTrain();
             else if (i === 1) this.dial(numberOf(taken));
             else { this.net.send(taken.id, 'force-dereg', {}); this.net.setMe({ registered: true }); this.flash('Tilmelding gennemført!'); }
           } });
@@ -230,11 +223,7 @@ export class CabRadio {
     this.flash('Togdata afmeldes...', 1200, () => this.net.setMe({ registered: false }));
   }
 
-  interrogate() { // p.193
-    this.flash('Togdata kontrolleres...', 1200, () => this.flash(this.registered ? 'Gyldig registrering!' : 'Ingen registrering!'));
-  }
-
-  forcedOff() { // p.192–193: force deregistered by someone else, confirm with Enter
+  forcedOff() { // p.192–193: force deregistered by someone else
     this.net.setMe({ registered: false });
     this.push({ kind: 'list', title: 'Togdata', items: ['Togdata afmeldt!'], sel: 0, onEnter: () => {} });
   }
@@ -276,184 +265,229 @@ export class CabRadio {
   // ---------- drawing ----------
   draw() {
     const g = this.g;
-    const bg = this.invert ? '#e8e8e0' : '#0c0c0c';
-    const fg = this.invert ? '#0c0c0c' : '#e8e8e0';
+    const bg = this.invert ? '#8fbaff' : '#04070e';
+    const fg = this.invert ? '#04070e' : '#8fbaff';
     this.fg = fg; this.bg = bg;
     g.fillStyle = bg; g.fillRect(0, 0, W, H);
-    g.strokeStyle = fg; g.fillStyle = fg; g.lineWidth = 1; g.textBaseline = 'top';
+    g.strokeStyle = fg; g.fillStyle = fg; g.lineWidth = 1.5; g.textBaseline = 'top'; g.lineJoin = 'miter';
     const blink = Math.floor(Date.now() / 500) % 2 === 0;
 
-    // frame lines
-    this.line(SIDE + 0.5, 0, SIDE + 0.5, H);
-    this.line(SIDE, BAR + 0.5, W, BAR + 0.5);
-    this.line(0, BAR + 0.5, SIDE, BAR + 0.5);
-    for (let i = 1; i < 4; i++) this.line(0, i * 26 + 0.5, SIDE, i * 26 + 0.5);
-    this.line(RX + 0.5, 0, RX + 0.5, BAR);
-    this.line(SIDE, 12.5, RX, 12.5);
-
-    // clock (p.182)
-    const now = new Date();
-    g.font = FONT; g.textAlign = 'left';
-    g.fillText(now.toTimeString().slice(0, 8), SIDE + 5, 1);
-    this.line(SIDE + 56.5, 0, SIDE + 56.5, 12);
+    // frame (after the photo)
+    this.line(SIDE, TOP, RX, TOP);                 // under title
+    this.line(SIDE, SIDE_ROWS[0][0], SIDE, BAR);   // left column edge
+    for (const [y] of SIDE_ROWS) this.line(0, y, SIDE, y);
+    this.line(RX, 0, RX, BAR);                      // right panel edge
+    for (const y of [29, 52, 86]) this.line(RX, y, W, y);
+    this.line(0, BAR, W, BAR);                      // softkey row
 
     const st = this.phone.state;
     const s = this.screen;
     const inCall = st !== 'idle';
     const sub = !inCall && s.kind !== 'main';
-    const title = inCall ? 'GSM-R DK' : sub ? s.title : 'GSM-R DK';
-    if (sub) { g.fillRect(SIDE + 58, 1, RX - SIDE - 60, 11); g.fillStyle = bg; }
-    g.textAlign = 'center'; g.fillText(title, (SIDE + 58 + RX) / 2, 1); g.fillStyle = fg;
 
-    // train data status (p.183): flashing while not registered
-    const show = this.registered || blink;
-    g.textAlign = 'right';
-    if (show) {
-      if (this.me.train) g.fillText(this.me.train, W - 3, 1);
-      g.fillText(`FK ${this.me.fc} (${FC_NAME[this.me.fc]})`, W - 3, 13);
-    }
-    g.fillText(this.me.evu, W - 3, 25);
-    this.line(RX + 4, 36.5, W - 3, 36.5);
-    g.fillText(`Zone ${padZone(this.me.zone)}`, W - 3, 38); // not from the source
-    this.line(RX, 50.5, W, 50.5);
+    // title bar: network name or menu title, signal strength
+    g.font = BIG; g.textAlign = 'left';
+    g.fillText(sub ? s.title : 'GSM-R DK', SIDE + 3, 12);
+    const { up, total } = this.net.brokerCount();
+    this.signal(222, 13, up ? Math.max(1, Math.round((up / total) * 5)) : 0);
 
-    // connectivity (p.184): mast + up to 4 bars = number of brokers reachable
-    const { up } = this.net.brokerCount();
-    if (up > 0) {
-      const x = W - 44, y = 92;
-      this.line(x + 3.5, y - 9, x + 3.5, y + 2); this.line(x, y - 9.5, x + 7, y - 9.5);
-      for (let i = 0; i < Math.min(4, up + 1); i++) g.fillRect(x + 7, y - 1 - i * 3, 3, 2);
-    }
-    // volume wedge (p.184): five sections
-    const vx = W - 30, vy = 62, vw = 26, vh = 34;
-    g.beginPath(); g.moveTo(vx, vy); g.lineTo(vx + vw, vy); g.lineTo(vx + vw, vy + vh); g.closePath(); g.stroke();
-    for (let i = 0; i < this.volume; i++) {
-      const y0 = vy + (i * vh) / 5, y1 = vy + ((i + 1) * vh) / 5;
-      const xa = vx + (vw * i) / 5;
-      g.fillRect(xa + 2, y0 + 1, vx + vw - xa - 3, y1 - y0 - 1);
-    }
-    if (this.mode === 'volume' && blink) { g.fillStyle = bg; g.fillRect(vx - 2, vy - 2, vw + 4, vh + 4); g.fillStyle = fg; }
+    // right panel: train number (flashes while not registered, p.183), FC + company, zone
+    g.font = FONT; g.textAlign = 'right';
+    if ((this.registered || blink) && this.me.train) g.fillText(this.me.train, W - 4, 7);
+    g.fillText(`FK ${this.me.fc}  ${this.me.evu}`, W - 4, 33);
+    g.fillText(`Zone ${padZone(this.me.zone)}`, W - 4, 62); // zone: not on the real radio
 
-    // sidebar 11–13 icons (p.184), or page actions
-    this.drawSide(s, inCall);
+    // volume: speaker + rising bars (after the photo)
+    this.volumeIcon(blink);
 
+    this.drawSide();
     g.textAlign = 'left'; g.font = FONT;
-    if (inCall) this.drawCall(st);
+    if (inCall) this.drawCall(st, blink);
     else if (s.kind === 'main') this.drawMain();
     else if (s.kind === 'zd') this.drawZd();
     else if (s.kind === 'entry') this.drawEntry(s, blink);
     else if (s.kind === 'list') this.drawList(s);
 
     if (this.msg) {
-      g.fillStyle = bg; g.fillRect(SIDE + 4, 40, RX - SIDE - 8, 26); g.fillStyle = fg;
-      g.strokeRect(SIDE + 4.5, 40.5, RX - SIDE - 9, 25);
-      g.textAlign = 'center'; g.fillText(this.msg.text, (SIDE + RX) / 2, 47);
+      const x0 = SIDE + 6, w = RX - SIDE - 12;
+      g.fillStyle = bg; g.fillRect(x0, 105, w, 34); g.fillStyle = fg;
+      g.strokeRect(x0 + 0.5, 105.5, w - 1, 33);
+      g.textAlign = 'center'; g.font = FONT; g.fillText(this.msg.text, (SIDE + RX) / 2, 115);
     }
   }
 
   line(x1, y1, x2, y2) { const g = this.g; g.beginPath(); g.moveTo(x1, y1); g.lineTo(x2, y2); g.stroke(); }
 
-  softLabels(labels) { // labels for softkeys 1..0
-    const g = this.g; const cw = (W - SIDE) / 10;
-    g.font = SMALL; g.textAlign = 'center';
-    labels.forEach((l, i) => {
-      const x = SIDE + i * cw;
-      if (i > 0) this.line(Math.round(x) + 0.5, BAR, Math.round(x) + 0.5, H);
-      if (!l) return;
-      if (typeof l === 'function') l(x + cw / 2, BAR + 12);
-      else g.fillText(l, x + cw / 2, BAR + 8);
-    });
-    g.font = FONT;
-  }
-
-  drawSide(s, inCall) {
+  signal(x, y, bars) { // mast + stair bars (photo top bar)
     const g = this.g;
-    const sub = !inCall && s.kind !== 'main';
-    if (sub) { // "zurück" on softkey 11 (pp.182–183)
-      g.font = SMALL; g.textAlign = 'center';
-      g.fillText('til-', SIDE / 2, 4); g.fillText('bage', SIDE / 2, 13);
-      if (s.kind === 'entry') { g.font = FONT; g.fillText('←', SIDE / 2, BAR + 7); }
-      g.font = FONT; return;
+    g.beginPath(); g.moveTo(x - 5, y); g.lineTo(x + 5, y); g.moveTo(x - 4, y); g.lineTo(x, y + 6); g.lineTo(x + 4, y);
+    g.moveTo(x, y + 6); g.lineTo(x, y + 22); g.stroke();
+    for (let i = 0; i < 5; i++) {
+      const bx = x + 6 + i * 9, bh = 4 + i * 4;
+      if (i < bars) g.fillRect(bx, y + 22 - bh, 8, bh);
+      else g.strokeRect(bx + 0.5, y + 22.5 - bh, 7, bh - 1);
     }
-    // 11: volume wedge, 12: contrast, 13: brightness
-    g.beginPath(); g.moveTo(5, 20); g.lineTo(18, 20); g.lineTo(18, 8); g.closePath(); g.fill();
-    g.beginPath(); g.arc(11.5, 39, 5.5, 0, Math.PI * 2); g.stroke();
-    g.beginPath(); g.arc(11.5, 39, 5.5, -Math.PI / 2, Math.PI / 2); g.fill();
-    g.beginPath(); g.arc(11.5, 65, 3.5, 0, Math.PI * 2); g.stroke();
-    for (let a = 0; a < 8; a++) { const c = Math.cos(a * Math.PI / 4), si = Math.sin(a * Math.PI / 4); this.line(11.5 + c * 5, 65 + si * 5, 11.5 + c * 8, 65 + si * 8); }
   }
 
-  drawMain() { // p.187 softkey row
-    this.softLabels([
-      'Ring',
-      'Lkf',
-      (x, y) => this.icon('ctrl', x, y, 0.42, 'ϟ'),
-      'TP', '123', '→☎', 'Rang', 'SYS', 'Tog', 'Zone']);
-  }
-
-  drawZd() { // pp.189–190
-    const hasTn = !!this.me.train;
-    this.softLabels(['TN', 'FK', 'Selsk', '', hasTn && !this.registered ? 'Tilm.' : '', '', this.registered ? 'Afm.' : '', '', hasTn ? 'Kontr.' : '', '']);
-  }
-
-  drawEntry(s, blink) { // p.182, p.190
+  volumeIcon(blink) {
     const g = this.g;
-    g.fillText(s.label, SIDE + 8, 18);
-    g.fillText(s.value, SIDE + 12, 31);
+    if (this.mode === 'volume' && !blink) return;
+    // speaker outline
+    g.beginPath(); g.moveTo(320, 140); g.lineTo(328, 140); g.lineTo(338, 130); g.lineTo(338, 166); g.lineTo(328, 156); g.lineTo(320, 156); g.closePath(); g.stroke();
+    // five bars, increasing height, right-aligned
+    for (let i = 0; i < 5; i++) {
+      const bx = 352 + i * 8, bh = 18 + i * 11, by = 176 - bh;
+      if (i < this.volume) g.fillRect(bx, by, 6, bh); else g.strokeRect(bx + 0.5, by + 0.5, 5, bh - 1);
+    }
+  }
+
+  drawSide() { // fixed icons for 11 (X), 12 (wedge), 13 (sun), 14 (✓) – after the photo
+    const g = this.g;
+    const cx = SIDE / 2;
+    const [r11, r12, r13, r14] = SIDE_ROWS.map(([a, b]) => (a + b) / 2);
+    g.save(); g.lineWidth = 5; g.lineCap = 'butt';
+    g.beginPath(); g.moveTo(cx - 11, r11 - 11); g.lineTo(cx + 11, r11 + 11); g.moveTo(cx + 11, r11 - 11); g.lineTo(cx - 11, r11 + 11); g.stroke();
+    if (!(this.mode === 'volume' && Math.floor(Date.now() / 500) % 2)) {
+      g.beginPath(); g.moveTo(cx - 14, r12 + 14); g.lineTo(cx + 14, r12 + 14); g.lineTo(cx + 14, r12 - 14); g.closePath(); g.fill();
+    }
+    g.lineWidth = 2.5;
+    g.beginPath(); g.arc(cx, r13, 7, 0, Math.PI * 2); g.fill();
+    for (let a = 0; a < 8; a++) { const c = Math.cos(a * Math.PI / 4), si = Math.sin(a * Math.PI / 4); this.line(cx + c * 10, r13 + si * 10, cx + c * 15, r13 + si * 15); }
+    g.lineWidth = 5;
+    g.beginPath(); g.moveTo(cx - 12, r14); g.lineTo(cx - 3, r14 + 9); g.lineTo(cx + 13, r14 - 11); g.stroke();
+    g.restore();
+  }
+
+  // Bottom softkey row; each entry: string, icon function (cx, cy) or ''.
+  softRow(items) {
+    const g = this.g; const cw = W / 10;
+    items.forEach((it, i) => {
+      const x = i * cw;
+      if (i > 0) this.line(Math.round(x) + 0.5, BAR, Math.round(x) + 0.5, H);
+      if (!it) return;
+      if (typeof it === 'function') { g.save(); it(x + cw / 2, (BAR + H) / 2); g.restore(); }
+      else { g.font = FONT; g.textAlign = 'center'; g.textBaseline = 'middle'; g.fillText(it, x + cw / 2, (BAR + H) / 2); g.textBaseline = 'top'; }
+    });
+  }
+
+  drawMain() { // softkey symbols from the photo
+    this.softRow([
+      (x, y) => this.icon('ctrl', x, y, 0.62, '2'),
+      (x, y) => this.icon('dk', x, y),
+      (x, y) => this.icon('power', x, y, 0.62),
+      (x, y) => this.icon('exit', x, y),
+      (x, y) => this.icon('keypadQ', x, y),
+      (x, y) => this.icon('doc', x, y),
+      (x, y) => this.icon('keypadBox', x, y),
+      (x, y) => this.icon('swap', x, y),
+      (x, y) => this.icon('keypad', x, y),
+      (x, y) => this.icon('docList', x, y),
+    ]);
+  }
+
+  drawZd() {
+    const hasTn = !!this.me.train;
+    this.softRow(['TN', 'FK', '', '', hasTn && !this.registered ? 'Tilm' : '', '', this.registered ? 'Afm' : '', '', '', '']);
+  }
+
+  drawEntry(s, blink) {
+    const g = this.g;
+    g.font = FONT; g.fillText(s.label, SIDE + 8, TOP + 14);
+    g.font = BIG; g.fillText(s.value, SIDE + 12, TOP + 40);
     const w = g.measureText(s.value).width;
     const full = s.value.length >= s.max;
-    if (blink) g.fillRect(SIDE + 13 + w, 31, full ? 2 : 6, 11); // caret narrows at max length
-    this.softLabels(['1', '2', '3', '4', '5', '6', '7', '8', '9', '0']);
+    if (blink) g.fillRect(SIDE + 13 + w, TOP + 40, full ? 2 : 9, 19); // caret narrows at max length (p.182)
+    this.softRow(['1', '2', '3', '4', '5', '6', '7', '8', '9', '0']);
   }
 
-  drawList(s) { // p.183
+  drawList(s) {
     const g = this.g;
-    if (!s.items.length) { g.fillText('Listen er tom', SIDE + 4, 15); this.softLabels([]); return; }
-    const rows = 6, top = Math.max(0, Math.min(s.sel - 2, s.items.length - rows));
+    g.font = FONT;
+    if (!s.items.length) { g.fillText('Listen er tom', SIDE + 6, TOP + 8); this.softRow([]); return; }
+    const rows = 8, top = Math.max(0, Math.min(s.sel - 3, s.items.length - rows));
     for (let i = top; i < Math.min(s.items.length, top + rows); i++) {
-      const y = 14 + (i - top) * 15;
-      const text = `${i + 1} - ${s.items[i]}`;
-      if (i === s.sel) { g.fillRect(SIDE + 2, y, RX - SIDE - 20, 13); g.fillStyle = this.bg; g.fillText(text, SIDE + 4, y + 1); g.fillStyle = this.fg; }
-      else g.fillText(text, SIDE + 4, y + 1);
+      const y = TOP + 4 + (i - top) * 21;
+      const text = `${i + 1} ${s.items[i]}`;
+      if (i === s.sel) { g.fillRect(SIDE + 2, y, RX - SIDE - 4, 20); g.fillStyle = this.bg; g.fillText(text, SIDE + 6, y + 3); g.fillStyle = this.fg; }
+      else g.fillText(text, SIDE + 6, y + 3);
     }
-    if (s.items.length > 1) { g.textAlign = 'center'; g.fillText('⇕', RX - 9, 40); g.textAlign = 'left'; }
-    this.softLabels(s.items.slice(0, 10).map((_, i) => String((i + 1) % 10)));
+    this.softRow(s.items.slice(0, 10).map((_, i) => String((i + 1) % 10)));
   }
 
-  drawCall(st) { // pp.203–206
+  drawCall(st, blink) { // pp.203–206
     const g = this.g; const c = this.phone.call ?? {};
     const remoteNo = c.outgoing ? c.dialled : (c.remote?.number ?? '?');
-    if (st === 'dialling') { g.fillText('Ringer op', SIDE + 4, 15); g.fillText(remoteNo, SIDE + 4, 28); }
-    if (st === 'ringing') { g.fillText('Opkald fra', SIDE + 4, 15); g.fillText(remoteNo, SIDE + 4, 28); }
-    if (st === 'active') {
-      g.fillText(remoteNo, SIDE + 4, 28);
-      if (c.remote?.name || c.relay) { g.font = SMALL; g.fillText([c.remote?.name, c.relay ? 'via mødested' : ''].filter(Boolean).join(' · '), SIDE + 4, 42); g.font = FONT; }
-      g.fillRect(SIDE + 3, 56, 48, 13); g.fillStyle = this.bg; g.fillText('Tal nu!', SIDE + 5, 57); g.fillStyle = this.fg;
-    }
-    // big icon: caller function (DFL = secondary controller ]2[, p.203) or call state (p.204)
-    const blink = Math.floor(Date.now() / 500) % 2 === 0;
+    g.font = FONT;
+    if (st === 'dialling') g.fillText('Ringer op', SIDE + 6, TOP + 8);
+    if (st === 'ringing') g.fillText('Opkald fra', SIDE + 6, TOP + 8);
+    g.font = BIG; g.fillText(remoteNo ?? '', SIDE + 6, TOP + 30);
+    g.font = FONT;
+    const sub = [c.remote?.name, c.relay ? 'via mødested' : ''].filter(Boolean).join(' · ');
+    if (sub) g.fillText(sub, SIDE + 6, TOP + 56);
+    if (st === 'active') { g.fillRect(SIDE + 5, TOP + 84, 66, 22); g.fillStyle = this.bg; g.fillText('Tal nu!', SIDE + 10, TOP + 88); g.fillStyle = this.fg; }
+    // big icon: caller function (DFL = )2(, p.203) or call state (p.204)
     const kind = st === 'dialling' ? 'dial' : st === 'ringing' ? 'ring' : 'est';
-    const ix = 190, iy = 52;
+    const ix = 226, iy = 160;
     if (st !== 'ringing' || blink) {
-      g.fillRect(ix - 27, iy - 27, 54, 54);
+      g.fillRect(ix - 34, iy - 34, 68, 68);
       g.fillStyle = this.bg; g.strokeStyle = this.bg;
-      if (c.remote?.role === 'DFL' && st === 'active') this.icon('ctrl', ix, iy, 1, '2');
-      else this.icon(kind, ix, iy, 1);
+      if (c.remote?.role === 'DFL' && st === 'active') this.icon('ctrl', ix, iy, 1.25, '2');
+      else this.icon(kind, ix, iy, 1.25);
       g.fillStyle = this.fg; g.strokeStyle = this.fg;
     }
-    if (st === 'ringing') this.softLabels(['', '', '', '', '', 'Svar', '', '', 'Afvis', '']);
-    else this.softLabels(['', '', '', st === 'active' ? 'DTMF' : '', '', '', '', '', '', (x, y) => this.icon('hook', x, y, 0.5)]);
+    if (st === 'ringing') this.softRow(['', '', '', '', '', 'Svar', '', '', 'Afvis', '']);
+    else this.softRow(['', '', '', '', '', '', '', '', '', (x, y) => this.icon('hook', x, y, 0.6)]);
   }
 
-  // Vector icons approximating the symbols on pp.203–204
-  icon(kind, x, y, s, digit) {
+  // Vector icons approximating the symbols in the photo and on manual pp.203–204
+  icon(kind, x, y, s = 1, digit) {
     const g = this.g;
     g.save(); g.translate(x, y); g.scale(s, s); g.lineWidth = 4; g.lineCap = 'butt';
     const bracketL = () => { g.beginPath(); g.moveTo(-18, -18); g.quadraticCurveTo(-4, 0, -18, 18); g.stroke(); };
     const bracketR = () => { g.beginPath(); g.moveTo(18, -18); g.quadraticCurveTo(4, 0, 18, 18); g.stroke(); };
+    const tiny = (rows, x0, y0, step, size = 6) => {
+      g.font = `bold ${size}px Arial`; g.textAlign = 'center'; g.textBaseline = 'middle';
+      rows.forEach((r, j) => [...r].forEach((ch, i) => ch !== ' ' && g.fillText(ch, x0 + i * step, y0 + j * step)));
+    };
     if (kind === 'ctrl') {
       bracketL(); bracketR();
       g.font = 'bold 22px Arial'; g.textAlign = 'center'; g.textBaseline = 'middle'; g.fillText(digit, 0, 1);
+    } else if (kind === 'power') {
+      bracketL(); bracketR();
+      g.lineWidth = 3; g.beginPath(); g.moveTo(3, -16); g.lineTo(-5, 1); g.lineTo(5, -1); g.lineTo(-3, 16); g.stroke();
+    } else if (kind === 'dk') {
+      g.lineWidth = 1; g.setLineDash([2, 2]);
+      g.beginPath(); g.moveTo(-14, -12); g.lineTo(14, 12); g.moveTo(14, -12); g.lineTo(-14, 12); g.moveTo(0, -14); g.lineTo(0, 14); g.stroke();
+      g.setLineDash([]);
+      tiny(['DK DK', '     ', 'DK DK'], -12, -10, 6, 7);
+      tiny(['DK'], 0, 0, 6, 7);
+    } else if (kind === 'exit') {
+      g.lineWidth = 2.5; g.strokeRect(-14, -14, 28, 28);
+      g.fillRect(-14, -3, 22, 6); g.beginPath(); g.moveTo(-14, 0); g.lineTo(-4, -10); g.lineTo(-4, 10); g.fill();
+    } else if (kind === 'keypadQ') {
+      tiny(['123', '456', '789', ' 0 '], -12, -12, 6, 6);
+      g.font = 'bold 22px Arial'; g.textAlign = 'center'; g.textBaseline = 'middle'; g.fillText('?', 9, 6);
+    } else if (kind === 'doc' || kind === 'docList') {
+      g.lineWidth = 2; g.beginPath(); g.moveTo(-12, -15); g.lineTo(8, -15); g.lineTo(13, -10); g.lineTo(13, 15); g.lineTo(-12, 15); g.closePath(); g.stroke();
+      g.lineWidth = 2;
+      const n = kind === 'doc' ? 5 : 4;
+      for (let i = 0; i < n; i++) this.line(-8, -9 + i * 5, kind === 'doc' ? 9 : 4 + (i % 2) * 5, -9 + i * 5);
+      if (kind === 'docList') { g.beginPath(); g.moveTo(5, 15); g.lineTo(13, 7); g.lineTo(13, 15); g.fill(); }
+    } else if (kind === 'keypadBox') {
+      g.lineWidth = 2; g.strokeRect(-14, -16, 28, 32);
+      tiny(['123', '456', '789', ' 0 '], -6, -10, 6, 6);
+    } else if (kind === 'swap') {
+      g.lineWidth = 3; g.beginPath(); g.moveTo(-10, -16); g.lineTo(-16, -16); g.lineTo(-16, 16); g.lineTo(-10, 16);
+      g.moveTo(10, -16); g.lineTo(16, -16); g.lineTo(16, 16); g.lineTo(10, 16); g.stroke();
+      g.lineWidth = 2; this.line(-8, -5, 8, -5); this.line(-8, 5, 8, 5);
+      g.beginPath(); g.moveTo(11, -5); g.lineTo(5, -10); g.lineTo(5, 0); g.fill();
+      g.beginPath(); g.moveTo(-11, 5); g.lineTo(-5, 0); g.lineTo(-5, 10); g.fill();
+    } else if (kind === 'keypad') {
+      g.lineWidth = 1;
+      for (let i = 0; i <= 3; i++) this.line(-13 + i * 9, -16, -13 + i * 9, 11);
+      for (let j = 0; j <= 3; j++) this.line(-13, -16 + j * 9, 14, -16 + j * 9);
+      tiny(['123', '456', '789'], -8.5, -11.5, 9, 7);
+      tiny(['0'], 0, 15, 9, 7);
     } else if (kind === 'hook') {
       g.beginPath(); g.moveTo(-16, 4); g.quadraticCurveTo(0, -12, 16, 4); g.lineWidth = 6; g.stroke();
     } else {
