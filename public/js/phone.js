@@ -3,7 +3,7 @@
 // scaled down when the window is smaller than that.
 //   Tabs: Kontakter (LKF in my zone + other zones), Seneste (call log), Tastatur (keypad).
 //   Full-screen views: incoming call, call in progress (mute / keypad / end), emergency call.
-import { ringing, ringbackLkf, beep, keyClick } from './tones.js';
+import { ringing, ringback, beep, keyClick } from './tones.js';
 import { resolve, numberOf, dflNumber, padZone } from './numbers.js';
 
 const esc = (s) => String(s ?? '').replace(/[&<>"]/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]));
@@ -93,7 +93,7 @@ export class DflPhone {
   onCall({ state, call, ended, reason, detail }) {
     this.stopTone?.(); this.stopTone = null;
     if (state === 'ringing') this.stopTone = ringing();
-    if (state === 'dialling') this.stopTone = ringbackLkf(this.phone.audio.volume); // DFL ringer til LKF: brugerens optagelse
+    if (state === 'dialling') this.stopTone = ringback();
     if (state === 'active' && call && call.connected && !call.t0) { call.t0 = Date.now(); beep(1000, 80, 0.1); }
     if (ended) {
       this.addRecent(ended, reason);
