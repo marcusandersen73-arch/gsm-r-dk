@@ -106,17 +106,37 @@ $('#setup').addEventListener('submit', async (e) => {
   const esc = (t) => String(t).replace(/[<&>]/g, (c) => ({ '<': '&lt;', '&': '&amp;', '>': '&gt;' }[c]));
   const renderRec = () => {
     $('#rec-banner').hidden = !archive.enabled;
-    const h = archive.host();
-    let html;
-    if (archive.isHost) {
-      html = `<b>Du er vært for optagelser</b><br><label><input type="checkbox" id="rec-on" ${me.rec ? 'checked' : ''}> Optag opkald</label>`
-        + (archive.canPickDir ? `<br><button id="rec-dir" class="link">${archive.dir ? 'Skift mappe' : 'Vælg mappe til lydfiler'}</button>` : '')
-        + `<br>Gemt: ${archive.saved} fil(er)${archive.dir ? '' : ' (som download)'}`;
+    const t = archive.target();
+    const chief = archive.host().id === me.id; // første i gruppen
+    const all = [me, ...net.list()];
+    const sel = ['rec-to', 'rec-client'].includes(document.activeElement?.id);
+    if (sel) return; // lad være med at tegne om mens listen er åben
+    let html = '';
+    if (chief) {
+      const opts = all.map((p) => `<option value="${esc(p.id)}" ${p.id === t.id ? 'selected' : ''}>${esc(p.name)} (${esc(p.role)})${p.id === me.id ? ' – dig' : ''}</option>`).join('');
+      html += `<b>Du bestemmer optagelserne</b><br><label><input type="checkbox" id="rec-on" ${me.rec ? 'checked' : ''}> Optag opkald</label>`
+        + `<br><label>Send lydfiler til<br><select id="rec-to">${opts}</select></label>`;
     } else {
-      html = `Optagelser: ${archive.enabled ? 'tændt' : 'slukket'}. Sendes til <b>${esc(h.name)}</b>` + (archive.queue.length ? `<br>${archive.queue.length} venter på at blive sendt – hold siden åben` : '');
+      html += `Optagelser: ${archive.enabled ? 'tændt' : 'slukket'}. Sendes til <b>${archive.isTarget ? 'dig' : esc(t.name)}</b>`;
     }
+    if (archive.isTarget) {
+      html += (chief ? '<br>' : '<br><b>Du modtager alle optagelser</b><br>')
+        + (archive.driveOn
+          ? `Google Drev: forbundet (mappen "GSM-R optagelser")${archive.driveError ? `<br><b>Drev-fejl (${esc(archive.driveError)}) – gemmer på pc i stedet. <button id="rec-gd" class="link">Forbind igen</button></b>` : ''}<br>`
+          : `<label>Google klient-ID<br><input id="rec-client" value="${esc(localStorage.getItem('gsmr-gclient') ?? '')}" placeholder="…apps.googleusercontent.com"></label> <button id="rec-gd" class="link">Forbind Google Drev</button><br>`)
+        + (!archive.driveOn && archive.canPickDir ? `<button id="rec-dir" class="link">${archive.dir ? 'Skift mappe' : 'Vælg mappe til lydfiler'}</button><br>` : '')
+        + `Gemt: ${archive.saved} fil(er)${archive.dir ? '' : ' (som download)'}`;
+    }
+    if (archive.queue.length) html += `<br>${archive.queue.length} venter på at blive sendt – hold siden åben`;
     $('#rec').innerHTML = html;
     $('#rec-on')?.addEventListener('change', (e) => archive.setEnabled(e.target.checked));
+    $('#rec-to')?.addEventListener('change', (e) => { archive.setRecipient(e.target.value); e.target.blur(); renderRec(); });
+    $('#rec-gd')?.addEventListener('click', async () => {
+      const id = ($('#rec-client')?.value || archive.clientId || '').trim();
+      if (!id) return alert('Skriv Google klient-ID først (se README).');
+      try { localStorage.setItem('gsmr-gclient', id); } catch {}
+      try { await archive.connectDrive(id); archive.driveError = null; renderRec(); } catch (err) { alert('Kunne ikke forbinde Google Drev: ' + (err.message ?? err)); }
+    });
     $('#rec-dir')?.addEventListener('click', () => archive.pickDir().catch(() => {}));
   };
   archive.addEventListener('change', renderRec);

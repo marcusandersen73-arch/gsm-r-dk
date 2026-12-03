@@ -1,6 +1,6 @@
-// Samler alle optagelser hos "værten": den der kom først ind i gruppen (overtages af den næste, hvis værten går).
-// Opkaldets deltager sender optagelsen direkte (WebRTC datakanal) til værten, som gemmer filen på sin pc.
-// Kan værten ikke nås, gemmes optagelsen og sendes igen, så længe siden er åben.
+// Værten (den der kom først ind i gruppen; overtages af den næste) vælger en modtager blandt dem der er online.
+// Opkaldets deltager sender optagelsen direkte (WebRTC datakanal) til modtageren, som gemmer filen på sin pc.
+// Kan modtageren ikke nås, gemmes optagelsen og sendes igen, så længe siden er åben.
 import { ICE, iceDone } from './calls.js';
 
 const sleep = (ms) => new Promise((r) => setTimeout(r, ms));
@@ -31,6 +31,13 @@ export class Archive extends EventTarget {
     return all[0];
   }
   get isHost() { return this.host().id === this.me.id; }
+  // Modtageren = den værten har valgt (hvis vedkommende er online), ellers værten selv.
+  target() {
+    const h = this.host();
+    return [this.me, ...this.net.list()].find((p) => p.id === h.recipient) ?? h;
+  }
+  get isTarget() { return this.target().id === this.me.id; }
+  setRecipient(id) { this.net.setMe({ recipient: id }); this.changed(); this.flush(); }
   get enabled() { return this.host().rec !== false; }
 
   setEnabled(on) { this.net.setMe({ rec: on }); this.changed(); }
@@ -59,17 +66,76 @@ export class Archive extends EventTarget {
 
   async flush() {
     if (!this.queue.length || this.sending) return;
-    if (this.isHost) {
+    if (this.isTarget) {
       while (this.queue.length) { const it = this.queue.shift(); await this.save(it.blob, it.name); }
       return this.changed();
     }
     this.sending = true;
-    try { await this.sendTo(this.host(), this.queue[0]); this.queue.shift(); } catch {}
+    try { await this.sendTo(this.target(), this.queue[0]); this.queue.shift(); } catch {}
     this.sending = false;
     this.changed();
   }
 
+  // ---- Google Drev (direkte upload; kun filer som denne side selv opretter, scope drive.file) ----
+  loadGsi() {
+    return window.google?.accounts?.oauth2 ? Promise.resolve() : new Promise((res, rej) => {
+      const sc = document.createElement('script');
+      sc.src = 'https://accounts.google.com/gsi/client'; sc.onload = res; sc.onerror = () => rej(new Error('Kunne ikke hente Google-login'));
+      document.head.appendChild(sc);
+    });
+  }
+
+  // Skal kaldes fra et klik (browseren blokerer ellers loginvinduet).
+  async connectDrive(clientId, { silent = false } = {}) {
+    await this.loadGsi();
+    this.clientId = clientId;
+    const token = await new Promise((res, rej) => {
+      const t = setTimeout(() => rej(new Error('timeout')), silent ? 10000 : 120000);
+      this.gtc = google.accounts.oauth2.initTokenClient({
+        client_id: clientId, scope: 'https://www.googleapis.com/auth/drive.file',
+        callback: (r) => { clearTimeout(t); r.error ? rej(new Error(r.error)) : res(r); },
+        error_callback: (e) => { clearTimeout(t); rej(new Error(e.type ?? 'afbrudt')); },
+      });
+      this.gtc.requestAccessToken({ prompt: silent ? '' : 'consent' });
+    });
+    this.drive = { token: token.access_token, exp: Date.now() + (token.expires_in - 60) * 1000, folderId: this.drive?.folderId };
+    this.drive.folderId ??= await this.driveFolder();
+    this.changed();
+  }
+
+  get driveOn() { return !!this.drive; }
+
+  async driveApi(url, opts = {}) {
+    const r = await fetch(url, { ...opts, headers: { authorization: `Bearer ${this.drive.token}`, ...opts.headers } });
+    if (!r.ok) throw new Error('Drive ' + r.status);
+    return r.json();
+  }
+
+  async driveFolder() {
+    const NAME = 'GSM-R optagelser';
+    const q = encodeURIComponent(`name='${NAME}' and mimeType='application/vnd.google-apps.folder' and trashed=false`);
+    const found = await this.driveApi(`https://www.googleapis.com/drive/v3/files?q=${q}&fields=files(id)`);
+    if (found.files?.[0]) return found.files[0].id;
+    const made = await this.driveApi('https://www.googleapis.com/drive/v3/files?fields=id', {
+      method: 'POST', headers: { 'content-type': 'application/json' },
+      body: JSON.stringify({ name: NAME, mimeType: 'application/vnd.google-apps.folder' }),
+    });
+    return made.id;
+  }
+
+  async driveUpload(blob, name) {
+    if (Date.now() > this.drive.exp) await this.connectDrive(this.clientId, { silent: true });
+    const meta = new Blob([JSON.stringify({ name, parents: [this.drive.folderId] })], { type: 'application/json' });
+    const form = new FormData();
+    form.append('metadata', meta); form.append('file', blob);
+    await this.driveApi('https://www.googleapis.com/upload/drive/v3/files?uploadType=multipart&fields=id', { method: 'POST', body: form });
+  }
+
   async save(blob, name) {
+    if (this.drive) {
+      try { await this.driveUpload(blob, name); this.saved++; this.driveSaved = (this.driveSaved ?? 0) + 1; this.driveError = null; return this.changed(); }
+      catch (err) { this.driveError = String(err.message ?? err); } // faldt tilbage til lokal gemning nedenfor
+    }
     try {
       if (this.dir) {
         const fh = await this.dir.getFileHandle(name, { create: true });
@@ -120,7 +186,7 @@ export class Archive extends EventTarget {
     if (m.type === 'rec-answer') {
       const pc = this.pending.get(m.rid);
       if (pc && !pc.currentRemoteDescription) pc.setRemoteDescription({ type: 'answer', sdp: m.sdp }).catch(() => {});
-    } else if (m.type === 'rec-offer' && this.isHost) {
+    } else if (m.type === 'rec-offer' && this.isTarget) {
       const pc = new RTCPeerConnection({ iceServers: ICE });
       setTimeout(() => { try { pc.close(); } catch {} }, 180000);
       pc.ondatachannel = (e) => {

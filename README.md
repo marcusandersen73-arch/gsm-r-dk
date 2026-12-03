@@ -123,9 +123,22 @@ Siden er helt statisk (tale går via WebRTC, mødested via offentlige MQTT-serve
 
 ## Optagelse af opkald
 
-- Den der joiner gruppen først er **vært**. Overtages automatisk af den næste, hvis værten går.
+- Den der joiner gruppen først er **vært** (overtages af den næste, hvis værten går). Værten vælger under ☰ en **modtager** blandt dem, der er online. Alle optagelser sendes automatisk til modtageren. Er modtageren ikke online, går de til værten.
 - Det er den, der ringer op, der optager (ét opkald = én fil). Ved nødopkald optager den, der trykkede på den røde knap, og får alle talere med.
-- Filen sendes automatisk direkte til værten (peer-to-peer) og gemmes på værtens pc, fx `2026-12-03_19-56-50_opkald_482-DFL01_3s.webm`. Værten kan under ☰ vælge en mappe (Chrome/Edge); ellers downloades filerne.
-- Er værten ikke online, venter filen hos afsenderen og sendes senere. Luk ikke siden, før ventende filer er sendt.
+- Filen sendes automatisk direkte til modtageren (peer-to-peer) og gemmes på modtagerens pc, fx `2026-12-03_19-56-50_opkald_482-DFL01_3s.webm`. Modtageren kan under ☰ vælge en mappe (Chrome/Edge); ellers downloades filerne.
+- Er modtageren ikke online, venter filen hos afsenderen og sendes senere. Luk ikke siden, før ventende filer er sendt.
 - En rød "Opkald optages"-markering vises for alle. Værten kan slå optagelse til/fra under ☰.
-- Filerne ligger kun på værtens pc. Vil du have dem i GitHub, lægger værten dem selv i et **privat** repo.
+- Filerne ligger kun på modtagerens pc. Vil du have dem i GitHub, lægger modtageren dem selv i et **privat** repo.
+
+### Gem optagelserne direkte i Google Drev
+
+Modtageren kan lade siden uploade filerne til sit eget Google Drev (mappen *GSM-R optagelser*). Der skal bruges et gratis klient-ID:
+
+1. Gå til https://console.cloud.google.com og opret et projekt.
+2. *APIs & Services → Library*: slå **Google Drive API** til.
+3. *OAuth consent screen*: vælg *External*, udfyld navn og e-mail, og under *Test users* tilføj modtagerens Gmail-adresse.
+4. *Credentials → Create credentials → OAuth client ID → Web application*. Under *Authorized JavaScript origins* skriv sidens adresse, fx `https://marcusandersen73-arch.github.io`.
+5. Kopiér klient-ID'et (ender på `.apps.googleusercontent.com`).
+6. På siden: ☰ → *Google klient-ID* → indsæt → *Forbind Google Drev* og log ind.
+
+Siden kan kun se de filer, den selv opretter (scope `drive.file`). Loginnet gælder i ca. en time ad gangen. Udløber det, forsøger siden at forny det selv; lykkes det ikke, gemmes filen på pc'en i stedet, og modtageren trykker *Forbind igen*. Alternativ uden klient-ID: vælg en mappe inde i *Google Drev til computer* som mappe til lydfiler.
