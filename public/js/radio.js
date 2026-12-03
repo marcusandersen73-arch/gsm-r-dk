@@ -295,9 +295,10 @@ export class CabRadio {
 
   onCall({ state, call, ended, reason, resumed, heldEnded, remoteHeld }) {
     this.stopTone?.(); this.stopTone = null;
-    if (state === 'dialling') this.stopTone = ringbackLkf(this.phone.audio.volume); // user's recording
+    if (state === 'dialling') this.stopTone = ringback(); // LKF ringer: den gamle ringetone
     if (state === 'ringing') {
-      this.stopTone = ringing();
+      // DFL ringer til LKF: brugerens optagelse; LKF ringer til LKF: den gamle ringetone
+      this.stopTone = call.remote?.role === 'DFL' ? ringbackLkf(this.phone.audio.volume) : ringing();
       const n = call.remote?.number;
       if (n) this.hist.rung = [n, ...this.hist.rung.filter((x) => x !== n)].slice(0, 10);
     }
