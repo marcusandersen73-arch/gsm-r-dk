@@ -35,6 +35,9 @@ export class Relay {
     this.out = this.ac.createGain();
     this.out.gain.value = volume;
     this.out.connect(this.ac.destination);
+    this.recDst = this.ac.createMediaStreamDestination(); // aftapning til optagelse (kun den andens stemme)
+    this.recStream = this.recDst.stream;
+    this.out.connect(this.recDst);
     this.next = 0;
     this.seq = 0;
     this.buf = [];

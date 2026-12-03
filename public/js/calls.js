@@ -3,6 +3,7 @@
 
 export const ICE = [{ urls: 'stun:stun.l.google.com:19302' }, { urls: 'stun:stun.cloudflare.com:3478' }];
 import { Relay } from './relay.js';
+import { CallRecorder } from './recorder.js';
 
 const DIRECT_WAIT = 7000; // ms to wait for a direct (WebRTC) connection before using the relay
 export const RING_TIMEOUT = 15000; // BR 101 manual p.205: ringing call auto-rejected after 15 s
@@ -55,6 +56,7 @@ export class Phone extends EventTarget {
     // Remember the stream per call, so a call on hold gets its sound back when resumed.
     pc.ontrack = (e) => {
       call.stream = e.streams[0];
+      call.rec?.addStream(call.stream);
       if (this.call === call && !call.held) { this.audio.srcObject = call.stream; this.audio.play().catch(() => {}); }
     };
     pc.onconnectionstatechange = () => {
@@ -122,6 +124,7 @@ export class Phone extends EventTarget {
     if (this.call !== c) return;
     try { c.pc?.close(); } catch {}
     c.relay = new Relay(this.net, c.peer, c.id, mic, this.audio.volume);
+    c.rec?.addStream(c.relay.recStream);
     c.connected = true;
     c.relay.paused = !!c.held;
     if (notify) this.net.send(c.peer, 'relay', { call: c.id });
@@ -181,6 +184,7 @@ export class Phone extends EventTarget {
     if (!c) return;
     if (notify) this.net.send(c.peer, 'end', { call: c.id, reason });
     clearTimeout(c.autoReject); clearTimeout(c.giveUp); clearTimeout(c.watchdog);
+    this.finishRec(c);
     c.relay?.stop();
     try { c.pc?.close(); } catch {}
     this.audio.srcObject = null;
@@ -196,11 +200,31 @@ export class Phone extends EventTarget {
     this.set('idle', { ended: c, reason, detail });
   }
 
+  // Optagelse: kun den der ringede op optager (så der kun kommer én fil pr. opkald).
+  async startRec() {
+    const c = this.call;
+    if (!c || !this.recEnabled?.() || !window.MediaRecorder) return;
+    try {
+      c.rec = new CallRecorder();
+      c.recMeta = { kind: 'opkald', started: Date.now(), from: this.me().number || this.me().name, to: c.remote?.number || c.remote?.name };
+      c.rec.addStream(c.stream);
+      c.rec.addStream(c.relay?.recStream);
+      c.rec.addStream(await getMic(this.opts));
+    } catch (err) { console.error('optagelse', err); }
+  }
+
+  finishRec(c) {
+    const rec = c?.rec;
+    if (!rec) return;
+    c.rec = null;
+    rec.finish().then((blob) => blob && this.onRecording?.(blob, { ...c.recMeta, ended: Date.now() }, rec.ext));
+  }
+
   // The other side of a call on hold hung up.
   dropHeld(reason) {
     const h = this.heldCall;
     if (!h) return;
-    clearTimeout(h.watchdog); h.relay?.stop();
+    clearTimeout(h.watchdog); this.finishRec(h); h.relay?.stop();
     try { h.pc?.close(); } catch {}
     this.heldCall = null;
     this.set(this.state, { heldEnded: h, reason });
@@ -229,6 +253,7 @@ export class Phone extends EventTarget {
     } else if (m.type === 'answer' && this.state === 'dialling') {
       clearTimeout(this.call.giveUp);
       this.set('active');
+      this.startRec();
       this.watch();
       await this.call.pc.setRemoteDescription({ type: 'answer', sdp: m.sdp });
     } else if (m.type === 'relay') {

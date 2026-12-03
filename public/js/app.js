@@ -6,6 +6,7 @@ import { DflPhone } from './phone.js';
 import { Emergency } from './emergency.js';
 import { numberOf, padZone } from './numbers.js';
 import { unlockAudio } from './tones.js';
+import { Archive } from './archive.js';
 import { VERSION, watchForUpdates, wantsAutostart } from './update.js';
 
 const $ = (s) => document.querySelector(s);
@@ -68,7 +69,10 @@ $('#setup').addEventListener('submit', async (e) => {
     return;
   }
 
-  const me = { id: crypto.randomUUID(), role, name: cfg.name || role, zone: cfg.zone };
+  // "joined" afgør hvem der er vært for optagelserne (den første i gruppen); bevares over automatisk genindlæsning.
+  let joined = Date.now();
+  try { const j = Number(sessionStorage.getItem('gsmr-joined')); if (autostart && j) joined = j; sessionStorage.setItem('gsmr-joined', String(joined)); } catch {}
+  const me = { id: crypto.randomUUID(), role, name: cfg.name || role, zone: cfg.zone, joined, rec: true };
   if (role === 'LKF') {
     // Keep the train number; keep the registration only across an automatic update reload.
     let t = {}; try { t = JSON.parse(localStorage.getItem(TRAIN_KEY)) ?? {}; } catch {}
@@ -97,6 +101,27 @@ $('#setup').addEventListener('submit', async (e) => {
   const who = () => { $('#who').textContent = `${role} · ${me.name} · zone ${me.zone}`; };
   who();
   const emergency = new Emergency(net, phone, me, { testTone, forceRelay: params.has('forcerelay') });
+  const archive = new Archive(net, me);
+  for (const x of [phone, emergency]) { x.recEnabled = () => archive.enabled; x.onRecording = (b, m, ext) => archive.submit(b, m, ext); }
+  const esc = (t) => String(t).replace(/[<&>]/g, (c) => ({ '<': '&lt;', '&': '&amp;', '>': '&gt;' }[c]));
+  const renderRec = () => {
+    $('#rec-banner').hidden = !archive.enabled;
+    const h = archive.host();
+    let html;
+    if (archive.isHost) {
+      html = `<b>Du er vært for optagelser</b><br><label><input type="checkbox" id="rec-on" ${me.rec ? 'checked' : ''}> Optag opkald</label>`
+        + (archive.canPickDir ? `<br><button id="rec-dir" class="link">${archive.dir ? 'Skift mappe' : 'Vælg mappe til lydfiler'}</button>` : '')
+        + `<br>Gemt: ${archive.saved} fil(er)${archive.dir ? '' : ' (som download)'}`;
+    } else {
+      html = `Optagelser: ${archive.enabled ? 'tændt' : 'slukket'}. Sendes til <b>${esc(h.name)}</b>` + (archive.queue.length ? `<br>${archive.queue.length} venter på at blive sendt – hold siden åben` : '');
+    }
+    $('#rec').innerHTML = html;
+    $('#rec-on')?.addEventListener('change', (e) => archive.setEnabled(e.target.checked));
+    $('#rec-dir')?.addEventListener('click', () => archive.pickDir().catch(() => {}));
+  };
+  archive.addEventListener('change', renderRec);
+  net.addEventListener('peers', renderRec);
+  renderRec();
   const ui = role === 'LKF' ? new CabRadio($('#device'), { net, phone, me, emergency }) : new DflPhone($('#device'), { net, phone, me, emergency });
   ui.onZone = () => { save({ ...load(), lkfZone: me.zone }); who(); };
   if (role === 'LKF') {
@@ -124,8 +149,8 @@ $('#setup').addEventListener('submit', async (e) => {
   peers(); brokers();
   window.addEventListener('beforeunload', () => net.stop());
   $('#leave').onclick = () => { net.stop(); setTimeout(() => location.reload(), 400); };
-  window.gsmr = { net, phone, ui, emergency }; // for debugging in the console
+  window.gsmr = { net, phone, ui, emergency, archive }; // for debugging in the console
 });
 
-watchForUpdates(() => !!phone && phone.state !== 'idle', () => !!phone);
+watchForUpdates(() => !!phone && (phone.state !== 'idle' || !!window.gsmr?.archive?.queue.length), () => !!phone);
 if (autostart) $('#setup').requestSubmit();

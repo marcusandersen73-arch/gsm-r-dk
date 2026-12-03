@@ -1,0 +1,8 @@
+/*
+  Permissions-Policy: microphone=(self)
+/
+  Cache-Control: no-cache
+/index.html
+  Cache-Control: no-cache
+/version.json
+  Cache-Control: no-store

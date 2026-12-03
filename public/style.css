@@ -135,3 +135,7 @@ body.running.dfl #device { overflow: hidden; }
 .sp-answer { margin-top: auto; width: 100%; display: flex; justify-content: space-around; }
 .sp-call.emergency .sp-endrow { margin-top: auto; }
 .sp-toast { position: absolute; left: 50%; bottom: 100px; transform: translateX(-50%); background: #2c2c2ef2; color: #fff; padding: 10px 18px; border-radius: 20px; font-size: 15px; white-space: nowrap; z-index: 5; }
+
+#rec-banner { position: fixed; top: 10px; left: 50%; transform: translateX(-50%); z-index: 12; background: #b3261ecc; color: #fff; font-size: 12px; padding: 3px 10px; border-radius: 12px; pointer-events: none; }
+.rec-panel { font-size: 13px; margin: 8px 0; padding: 8px 0; border-top: 1px solid #444; border-bottom: 1px solid #444; }
+.rec-panel button { margin-top: 4px; }

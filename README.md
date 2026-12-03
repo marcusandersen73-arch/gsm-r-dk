@@ -112,3 +112,20 @@ Radioens **udseende** er lavet efter dit billede af den danske GSM-R-radio. **Fu
 
   Så får alle den nye udgave på linket inden for et par minutter. Åbne sider opdaterer sig selv, dog aldrig midt i et opkald.
 - Uden internetadgang til GitHub kan programmet stadig køres lokalt med **Start GSM-R.bat** (`http://localhost:8090/`).
+
+## Hosting
+
+Siden er helt statisk (tale går via WebRTC, mødested via offentlige MQTT-servere), så den kan ligge hvor som helst på HTTPS.
+
+**GitHub Pages (automatisk):** Gå til *Settings → Pages → Source: GitHub Actions*. Derefter bygger og udgiver `.github/workflows/pages.yml` siden ved hver push til `main`. Adressen er `https://<bruger>.github.io/gsm-r-dk/`.
+
+**Cloudflare Pages:** *Workers & Pages → Create → Pages → Connect to Git* og vælg repoet. Build command: *(tom)*, output directory: `public`. Eller *Upload assets* og træk indholdet af `public/` ind. Med Wrangler: `npx wrangler deploy` (bruger `wrangler.jsonc`).
+
+## Optagelse af opkald
+
+- Den der joiner gruppen først er **vært**. Overtages automatisk af den næste, hvis værten går.
+- Det er den, der ringer op, der optager (ét opkald = én fil). Ved nødopkald optager den, der trykkede på den røde knap, og får alle talere med.
+- Filen sendes automatisk direkte til værten (peer-to-peer) og gemmes på værtens pc, fx `2026-12-03_19-56-50_opkald_482-DFL01_3s.webm`. Værten kan under ☰ vælge en mappe (Chrome/Edge); ellers downloades filerne.
+- Er værten ikke online, venter filen hos afsenderen og sendes senere. Luk ikke siden, før ventende filer er sendt.
+- En rød "Opkald optages"-markering vises for alle. Værten kan slå optagelse til/fra under ☰.
+- Filerne ligger kun på værtens pc. Vil du have dem i GitHub, lægger værten dem selv i et **privat** repo.

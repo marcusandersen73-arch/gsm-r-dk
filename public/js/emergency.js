@@ -8,6 +8,7 @@
 // Audio: one WebRTC connection per (talker, member) pair, opened by the talker. Talkers send, listeners
 // only receive. If a pair cannot connect directly, its audio goes through the meeting places (relay.js).
 import { ICE, iceDone, getMic } from './calls.js';
+import { CallRecorder } from './recorder.js';
 import { Relay } from './relay.js';
 import { padZone, numberOf } from './numbers.js';
 
@@ -50,6 +51,15 @@ export class Emergency extends EventTarget {
     if (this.phone.state === 'active') this.phone.hold();
     else if (this.phone.state !== 'idle') this.phone.end('emergency', true);
     this.active = { id, zone, initiator, info, conns: new Map(), started: Date.now() };
+    // Kun den der trykkede på den røde knap optager (hører alle der kan tale).
+    if (initiator === this.me.id && this.recEnabled?.() && window.MediaRecorder) {
+      try {
+        const a = this.active;
+        a.rec = new CallRecorder();
+        a.recMeta = { kind: 'nodopkald', started: Date.now(), from: numberOf(this.me) || this.me.name, to: 'zone' + padZone(zone) };
+        getMic(this.opts).then((mic) => a.rec?.addStream(mic));
+      } catch (err) { console.error('optagelse', err); }
+    }
     try { this.alarm = new Audio('sounds/emergency.mp4'); this.alarm.volume = this.volume; this.alarm.play().catch(() => {}); } catch {}
     this.emit();
     this.net.send(null, 'emg-join', { call: id });
@@ -73,7 +83,7 @@ export class Emergency extends EventTarget {
     const conn = { pc, peer: peerId, audio: new Audio(), connected: false };
     conn.audio.autoplay = true;
     conn.audio.volume = this.volume;
-    pc.ontrack = (e) => { conn.audio.srcObject = e.streams[0] ?? new MediaStream([e.track]); conn.audio.play().catch(() => {}); };
+    pc.ontrack = (e) => { conn.audio.srcObject = e.streams[0] ?? new MediaStream([e.track]); conn.audio.play().catch(() => {}); this.active?.rec?.addStream(conn.audio.srcObject); };
     pc.onconnectionstatechange = () => {
       if (pc.connectionState === 'connected' && !conn.relay && !this.opts.forceRelay) conn.connected = true;
       if (pc.connectionState === 'failed') this.useRelay(conn);
@@ -114,6 +124,7 @@ export class Emergency extends EventTarget {
     if (!this.active) return;
     try { conn.pc.close(); } catch {}
     conn.relay = new Relay(this.net, conn.peer, this.active.id, mic, this.volume, { send: this.talker });
+    this.active.rec?.addStream(conn.relay.recStream);
     conn.connected = true;
     this.emit();
   }
@@ -130,6 +141,7 @@ export class Emergency extends EventTarget {
     if (!a) return;
     if (notify) this.net.send(null, 'emg-end', { call: a.id });
     clearInterval(this.timer);
+    if (a.rec) a.rec.finish().then((blob) => blob && this.onRecording?.(blob, { ...a.recMeta, ended: Date.now() }, a.rec.ext));
     for (const c of a.conns.values()) {
       clearTimeout(c.watchdog);
       c.relay?.stop();
