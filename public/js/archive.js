@@ -14,7 +14,6 @@ export class Archive extends EventTarget {
     this.queue = [];      // optagelser der endnu ikke er hos værten
     this.saved = 0;       // antal filer gemt hos mig (som vært)
     this.dir = null;      // valgt mappe (File System Access)
-    try { this.mode = localStorage.getItem('gsmr-store') || 'download'; } catch { this.mode = 'download'; }
     this.pending = new Map();
     this.sending = false;
     net.addEventListener('message', (e) => this.onMsg(e.detail));
@@ -133,7 +132,9 @@ export class Archive extends EventTarget {
   }
 
   // Hvor filerne gemmes hos modtageren: 'download' (almindelig download), 'folder' (mappe på pc) eller 'drive' (Google Drev)
-  setMode(m) { this.mode = m; try { localStorage.setItem('gsmr-store', m); } catch {} this.changed(); }
+  // Lagringsstedet vælges af den første i gruppen (sammen med modtageren) og gælder hos modtageren.
+  get mode() { return this.host().store ?? 'download'; }
+  setMode(m) { try { localStorage.setItem('gsmr-store', m); } catch {} this.net.setMe({ store: m }); this.changed(); }
 
   async save(blob, name) {
     if (this.mode === 'drive' && this.drive) {
