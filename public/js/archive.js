@@ -13,7 +13,8 @@ export class Archive extends EventTarget {
     this.net = net; this.me = me;
     this.queue = [];      // optagelser der endnu ikke er hos værten
     this.saved = 0;       // antal filer gemt hos mig (som vært)
-    this.dir = null;      // valgt mappe (File System Access), ellers almindelig download
+    this.dir = null;      // valgt mappe (File System Access)
+    try { this.mode = localStorage.getItem('gsmr-store') || 'download'; } catch { this.mode = 'download'; }
     this.pending = new Map();
     this.sending = false;
     net.addEventListener('message', (e) => this.onMsg(e.detail));
@@ -131,23 +132,26 @@ export class Archive extends EventTarget {
     await this.driveApi('https://www.googleapis.com/upload/drive/v3/files?uploadType=multipart&fields=id', { method: 'POST', body: form });
   }
 
+  // Hvor filerne gemmes hos modtageren: 'download' (almindelig download), 'folder' (mappe på pc) eller 'drive' (Google Drev)
+  setMode(m) { this.mode = m; try { localStorage.setItem('gsmr-store', m); } catch {} this.changed(); }
+
   async save(blob, name) {
-    if (this.drive) {
-      try { await this.driveUpload(blob, name); this.saved++; this.driveSaved = (this.driveSaved ?? 0) + 1; this.driveError = null; return this.changed(); }
-      catch (err) { this.driveError = String(err.message ?? err); } // faldt tilbage til lokal gemning nedenfor
+    if (this.mode === 'drive' && this.drive) {
+      try { await this.driveUpload(blob, name); this.saved++; this.driveError = null; return this.changed(); }
+      catch (err) { this.driveError = String(err.message ?? err); } // falder tilbage til download nedenfor
     }
-    try {
-      if (this.dir) {
+    if (this.mode === 'folder' && this.dir) {
+      try {
         const fh = await this.dir.getFileHandle(name, { create: true });
         const w = await fh.createWritable();
         await w.write(blob); await w.close();
-      } else {
-        const a = document.createElement('a');
-        a.href = URL.createObjectURL(blob); a.download = name;
-        document.body.appendChild(a); a.click(); a.remove();
-        setTimeout(() => URL.revokeObjectURL(a.href), 60000);
-      }
-    } catch { this.dir = null; return this.save(blob, name); } // mappen utilgængelig: almindelig download
+        this.saved++; return this.changed();
+      } catch { this.dir = null; } // mappen utilgængelig: almindelig download
+    }
+    const a = document.createElement('a');
+    a.href = URL.createObjectURL(blob); a.download = name;
+    document.body.appendChild(a); a.click(); a.remove();
+    setTimeout(() => URL.revokeObjectURL(a.href), 60000);
     this.saved++;
     this.changed();
   }
