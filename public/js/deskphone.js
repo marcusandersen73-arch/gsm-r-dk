@@ -7,6 +7,9 @@ import { resolve, numberOf, dflNumber, padZone } from './numbers.js';
 const esc = (s) => String(s ?? '').replace(/[&<>"]/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]));
 const LETTERS = { 2: 'ABC', 3: 'DEF', 4: 'GHI', 5: 'JKL', 6: 'MNO', 7: 'PQRS', 8: 'TUV', 9: 'WXYZ' };
 const RECENTS_KEY = 'gsmr-recents';
+const SPK = (c = '#f4f4f4') => `<svg viewBox="0 0 24 24" width="14" height="14"><path fill="${c}" d="M3 9v6h4l5 4V5L7 9z"/><path fill="none" stroke="${c}" stroke-width="2" stroke-linecap="round" d="M15.5 8.5a5 5 0 0 1 0 7M18 6a8.5 8.5 0 0 1 0 12"/></svg>`;
+const TEL = '<svg viewBox="0 0 24 24" width="13" height="13"><path fill="#f4f4f4" d="M6.6 10.8a15.1 15.1 0 0 0 6.6 6.6l2.2-2.2c.3-.3.7-.4 1-.2 1.1.4 2.3.6 3.6.6.6 0 1 .4 1 1V20c0 .6-.4 1-1 1A17 17 0 0 1 3 4c0-.6.4-1 1-1h3.5c.6 0 1 .4 1 1 0 1.3.2 2.5.6 3.6.1.3 0 .7-.2 1z"/></svg>';
+const REDIAL = '<svg viewBox="0 0 24 24" width="14" height="14"><path fill="none" stroke="#f4f4f4" stroke-width="2.2" stroke-linecap="round" d="M5 12a7 7 0 1 0 2.2-5.1M4.5 4v4.5H9"/><path stroke="#f4f4f4" stroke-width="2" stroke-linecap="round" d="M12 8.5V12l2.5 1.5"/></svg>';
 const W = 600, H = 760;
 const REST = { x: 165, y: 365 }, UP = { x: -150, y: 40 };
 const WIRE_END = { x: 300, y: 544 };
@@ -43,19 +46,19 @@ export class DeskPhone {
         <div class="dp-body">
           <i class="dp-line" style="top:185px"></i><i class="dp-line" style="top:300px"></i>
           <div class="dp-lcd"><div class="dp-l1"></div><div class="dp-l2"></div></div>
-          <button class="b" style="left:175px;top:205px" data-f="recents">Seneste</button>
-          <button class="b" style="left:324px;top:205px" data-f="mute">Lyd fra</button>
-          <button class="b" style="left:175px;top:263px" data-f="hold">Hold</button>
-          <button class="b" style="left:324px;top:263px" data-f="contacts">Kontakt</button>
+          <button class="b" style="left:175px;top:205px" data-f="${sup ? 'listen' : 'recents'}" title="${sup ? 'Lyt med' : 'Seneste opkald'}">P</button>
+          <button class="b" style="left:324px;top:205px" data-f="mute" title="Lyd fra">${SPK()}</button>
+          <button class="b" style="left:175px;top:263px" data-f="hold">HOLD</button>
+          <button class="b" style="left:324px;top:263px" data-f="contacts" title="Kontakter">Memory</button>
           <div class="dp-nav">
             <button class="u" data-f="up">▲</button><button class="d" data-f="down">▼</button>
-            <button class="l" data-f="redial" title="Genkald">✆</button><button class="r" data-f="clear" title="Slet">✕</button>
+            <button class="l" data-f="call" title="Ring / besvar">${TEL}</button><button class="r" data-f="clear" title="Slet">✕</button>
             <button class="s" data-f="set">SET</button>
           </div>
           ${keys.map((k, i) => `<button class="k" style="left:${175 + (i % 3) * 68}px;top:${320 + Math.floor(i / 3) * 38}px" data-k="${k}"><b>${k}</b><small>${LETTERS[k] ?? ''}</small></button>`).join('')}
-          <button class="b" style="left:175px;top:483px" data-f="clear">R</button>
-          <button class="b" style="left:243px;top:483px" data-f="redial">↺</button>
-          <button class="b" style="left:311px;top:483px" data-f="${sup ? 'listen' : 'mute'}">${sup ? 'Lyt' : '🔈'}</button>
+          <button class="b" style="left:175px;top:483px" data-f="hang" title="Læg på / afvis">R</button>
+          <button class="b" style="left:243px;top:483px" data-f="redial" title="Genkald">${REDIAL}</button>
+          <button class="b" style="left:311px;top:483px" data-f="${sup ? 'recents' : 'mute'}" title="${sup ? 'Seneste opkald' : 'Lyd fra'}">${SPK('#4cd964')}</button>
         </div>
         <div class="dp-cradle"></div>
         <div class="dp-handset" title="Røret: løft = besvar / ring, læg på = afslut">
@@ -216,6 +219,8 @@ export class DeskPhone {
   async fn(f, fromHandset = false) {
     keyClick();
     const v = this.view(), st = this.phone.state;
+    if (f === 'call') return this.handset();
+    if (f === 'hang') return this.handset(true);
     if (f === 'clear') {
       if (st === 'ringing') return this.phone.reject();
       if (this.mode === 'listen' && !this.me.sup) this.code = this.code.slice(0, -1);

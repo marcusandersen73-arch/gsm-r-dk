@@ -165,10 +165,10 @@ body.dfl, body.dfl #device { background: #f3f3f3; }
 .dp-l2 { font-size: 26px; font-weight: 700; letter-spacing: 0; height: 44px; line-height: 44px; white-space: nowrap; overflow: hidden; }
 .dp-l2.blink { animation: dpb 1s steps(1) infinite; }
 @keyframes dpb { 50% { opacity: .3; } }
-.dp button { font: inherit; color: #f4f4f4; background: linear-gradient(#3f4146, #232427); border: 0; border-radius: 5px; box-shadow: 0 2px 0 #000a, inset 0 0 0 1px #55585d; cursor: pointer; padding: 0; }
+.dp button { font: inherit; color: #f4f4f4; background: linear-gradient(#3a3b3e, #242527); border: 0; border-radius: 5px; box-shadow: 0 2px 0 #000a, inset 0 0 0 1px #55585d; cursor: pointer; padding: 0; }
 .dp button:active { transform: translateY(1px); }
 .dp button.on { background: linear-gradient(#8a6720, #54400f); }
-.dp .b { position: absolute; width: 46px; height: 21px; font-size: 9px; }
+.dp .b { position: absolute; width: 46px; height: 21px; font-size: 9px; display: flex; align-items: center; justify-content: center; letter-spacing: .3px; }
 .dp .k { position: absolute; width: 58px; height: 27px; display: flex; align-items: center; justify-content: center; gap: 3px; border-radius: 5px; }
 .dp .k b { font-size: 17px; font-weight: 600; line-height: 1; }
 .dp .k small { font-size: 6.5px; color: #e0e0e0; margin-top: 7px; }
