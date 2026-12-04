@@ -143,12 +143,12 @@ export class DeskPhone {
     if (ended) {
       this.addRecent(ended, reason);
       this.dialled = ''; this.mode = 'dial';
-      this.toast({ busy: 'Optaget', rejected: 'Afvist', noanswer: 'Intet svar', hangup: 'Opkaldet er afsluttet', failed: 'Forbindelsen blev afbrudt', error: 'Fejl: ' + (detail ?? '') }[reason]);
+      this.toast({ busy: 'Optaget', rejected: 'Afvist', noanswer: 'Intet svar', hangup: 'Afsluttet', failed: 'Afbrudt', error: 'Fejl' }[reason]);
     }
     this.draw();
   }
 
-  toast(text, sub = '') { if (!text) return; this.msg = text; this.msgSub = sub; clearTimeout(this.msgT); this.msgT = setTimeout(() => { this.msg = ''; this.draw(); }, 3000); this.draw(); }
+  toast(text, sub = '') { if (!text) return; this.msg = text; this.msgSub = sub; clearTimeout(this.msgT); this.msgT = setTimeout(() => { this.msg = ''; this.draw(); }, 2500); this.draw(); }
 
   // Lists shown on the display
   list() {
@@ -172,11 +172,11 @@ export class DeskPhone {
       l1 = 'NØDOPKALD ' + padZone(e.zone); l2 = e.info?.train ? `Tog ${e.info.train}` : (e.info?.number ?? ''); blink = true;
     } else if (v === 'call') {
       const t = this.titleOf(c.remote, c.dialled ?? '');
-      if (st === 'ringing') { l1 = 'Indgående opkald'; l2 = t; blink = true; }
-      else if (st === 'dialling') { l1 = 'Ringer op…'; l2 = t; }
-      else { l1 = this.callTime() + (c.relay ? ' via mødested' : '') + (c.muted ? ' · lyd fra' : '') + (c.held ? ' · hold' : ''); l2 = t; }
+      if (st === 'ringing') { l1 = 'Opkald'; l2 = t; blink = true; }
+      else if (st === 'dialling') { l1 = 'Ringer…'; l2 = t; }
+      else { l1 = this.callTime() + (c.relay ? ' · relæ' : '') + (c.muted ? ' · lyd fra' : '') + (c.held ? ' · hold' : ''); l2 = t; }
     } else if (this.mode === 'listen' && !this.me.sup) {
-      l1 = 'Lyt med · skriv kode'; l2 = '*'.repeat(this.code.length) || 'Kode?';
+      l1 = 'Lyt med · kode'; l2 = '*'.repeat(this.code.length) || 'Kode?';
     } else if (this.mode !== 'dial') {
       const items = this.list();
       const name = { contacts: 'Kontakter', recents: 'Seneste', listen: 'Lyt med' }[this.mode];
@@ -187,13 +187,13 @@ export class DeskPhone {
         l1 = `${name} ${this.idx + 1}/${items.length}${it.tag ? ' ' + it.tag : ''}`; l2 = it.text;
       }
       const cur = this.sup?.listening;
-      if (this.mode === 'listen' && cur) l1 = cur.state === 'listening' ? 'LYTTER MED · SET stopper' : 'Forbinder…';
+      if (this.mode === 'listen' && cur) l1 = cur.state === 'listening' ? 'Lytter · SET stop' : 'Forbinder…';
     } else {
       const { up, total } = this.net.brokerCount();
       l1 = `${new Date().toLocaleDateString('da-DK', { month: '2-digit', day: '2-digit' }).replace('/', '-').replace('.', '-')} ${clock} ${'▂▄▆█'.slice(0, up ? Math.max(1, Math.round((up / total) * 4)) : 0).padEnd(4, '·')}`;
       l2 = this.dialled || (this.me.role === 'SUP' ? 'Supervisor' : dflNumber(this.me));
     }
-    this.$('.dp-l1').textContent = l1;
+    this.$('.dp-l1').textContent = l1.slice(0, 22);
     const l2e = this.$('.dp-l2'); l2e.innerHTML = '<span></span>'; l2e.firstChild.textContent = l2.slice(-14); l2e.classList.toggle('blink', blink);
     const off = v !== 'idle';
     this.$('.dp').classList.toggle('off', off); this.fit?.();
@@ -209,7 +209,7 @@ export class DeskPhone {
 
   dialNumber(n) {
     const p = resolve(n, this.me, this.net.list());
-    if (!p) return this.toast('Ingen svarer på', n);
+    if (!p) return this.toast('Intet svar', n);
     this.phone.dial(p, n);
   }
 
@@ -217,9 +217,9 @@ export class DeskPhone {
     keyClick();
     const v = this.view();
     if (v !== 'idle') return; // (tonevalg under opkald bruges ikke i GSM-R)
-    if (this.mode === 'listen' && !this.me.sup) { if (this.code.length < 12) this.code += k; return this.draw(); }
+    if (this.mode === 'listen' && !this.me.sup) { if (this.code.length < 6) this.code += k; return this.draw(); }
     if (this.mode !== 'dial') { this.mode = 'dial'; }
-    if (this.dialled.length < 20) this.dialled += k;
+    if (this.dialled.length < 10) this.dialled += k;
     this.draw();
   }
 
@@ -248,7 +248,7 @@ export class DeskPhone {
     if (f === 'redial') {
       const r = this.recents.find((x) => x.dir === 'out' && x.number);
       if (v !== 'idle') return;
-      if (!r) return this.toast('Intet at genkalde');
+      if (!r) return this.toast('Intet nummer');
       return this.dialNumber(r.number);
     }
     if (['contacts', 'recents', 'listen'].includes(f)) { if (v === 'idle') { this.mode = this.mode === f ? 'dial' : f; this.idx = 0; } return this.draw(); }
@@ -272,7 +272,7 @@ export class DeskPhone {
         return;
       }
       if (this.dialled) return this.dialNumber(this.dialled);
-      if (fromHandset) this.toast('Tast nummer');
+      if (fromHandset) this.toast('Tast nr.');
     }
   }
 }
