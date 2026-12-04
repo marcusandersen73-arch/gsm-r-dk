@@ -12,10 +12,16 @@ const TEL = '<svg viewBox="0 0 24 24" width="13" height="13"><path fill="#f4f4f4
 const REDIAL = '<svg viewBox="0 0 24 24" width="14" height="14"><path fill="none" stroke="#f4f4f4" stroke-width="2.2" stroke-linecap="round" d="M5 12a7 7 0 1 0 2.2-5.1M4.5 4v4.5H9"/><path stroke="#f4f4f4" stroke-width="2" stroke-linecap="round" d="M12 8.5V12l2.5 1.5"/></svg>';
 const W = 720, H = 780;
 // Handset: hvilestilling (i kroppen) og løftet (ved siden af til højre)
-const HS_REST = { x: 228, y: 528 }; // rørets nederste midte, hvor den tynde ledning udgår
-const HS_UP = { dx: 430, dy: 24 };
+const HS_REST = { x: 368, y: 528 }; // rørets nederste midte, hvor den tynde ledning udgår
+const HS_C = { x: 366.5, y: 275.5 }; // rørets midte (drejepunkt)
+const HS_UP = { dx: -295, dy: 40, rot: -4 }; // løftet: ligger i venstre side
 // Spiralledning (fast): ind i telefonens venstre side, ned langs venstre kant, sløjfe i bunden og op til en lille løkke.
-const COIL_PTS = [[150, 352], [118, 356], [98, 402], [95, 520], [100, 640], [128, 718], [200, 748], [276, 722], [312, 664], [302, 618]];
+const COIL_PTS = [[290, 352], [258, 356], [238, 402], [235, 520], [240, 640], [268, 718], [340, 748], [416, 722], [452, 664], [442, 618]];
+// Rørets nederste midte når røret er løftet t (0 = i hvile, 1 = helt løftet)
+function hsBottom(t) {
+  const th = (HS_UP.rot * t * Math.PI) / 180, rx = HS_REST.x - HS_C.x, ry = HS_REST.y - HS_C.y;
+  return { x: HS_C.x + rx * Math.cos(th) - ry * Math.sin(th) + HS_UP.dx * t, y: HS_C.y + rx * Math.sin(th) + ry * Math.cos(th) + HS_UP.dy * t };
+}
 function catmull(P, per = 40) {
   const out = [];
   for (let i = 0; i < P.length - 1; i++) {
@@ -43,8 +49,9 @@ function coilPath() {
   return 'M' + pts.map((q) => q[0].toFixed(1) + ' ' + q[1].toFixed(1)).join(' L');
 }
 function wirePath(h) { // tynd ledning fra rørets bund til spiralens løkke
-  const end = COIL_PTS[COIL_PTS.length - 1];
-  return `M${h.x} ${h.y} C ${h.x + (h.x < 400 ? 4 : -40)} ${h.y + 80}, ${end[0] + 40} ${end[1] + (h.x < 400 ? -10 : 70)}, ${end[0]} ${end[1]}`;
+  const e = COIL_PTS[COIL_PTS.length - 1];
+  const sag = Math.max(60, Math.min(160, Math.abs(e[0] - h.x) * 0.25 + 50));
+  return `M${h.x.toFixed(1)} ${h.y.toFixed(1)} C ${h.x.toFixed(1)} ${(h.y + sag).toFixed(1)}, ${(e[0] + (h.x < e[0] ? -50 : 50)).toFixed(1)} ${e[1] + 45}, ${e[0]} ${e[1]}`;
 }
 export class DeskPhone {
   constructor(root, { net, phone, me, emergency, sup }) {
@@ -88,9 +95,9 @@ export class DeskPhone {
     this.$ = (s) => root.querySelector(s);
     const fit = () => {
       const r = this.fitBox.getBoundingClientRect();
-      const fw = this.dev.classList.contains('off') ? W : 600;
+      const fw = this.dev.classList.contains('off') ? W : 520;
       const sc = Math.min(1, (r.width - 16) / fw, (r.height - 16) / H);
-      const shift = this.dev.classList.contains('off') ? 0 : 44 * sc;
+      const shift = this.dev.classList.contains('off') ? 0 : -97 * sc;
       this.dev.style.transform = `translate(calc(-50% + ${shift}px), -50%) scale(${sc})`;
     };
     this.fit = fit; new ResizeObserver(fit).observe(this.fitBox); fit();
@@ -114,6 +121,24 @@ export class DeskPhone {
     emergency?.addEventListener('state', () => { if (!emergency.active) this.offhook = false; this.draw(); });
     setInterval(() => this.draw(), 1000);
     this.draw();
+  }
+
+  // Røret og den tynde ledning bevæger sig sammen
+  setHs(t) {
+    this.hs = t;
+    this.$('.dp-handset').style.transform = t ? `translate(${HS_UP.dx * t}px, ${HS_UP.dy * t}px) rotate(${HS_UP.rot * t}deg)` : '';
+    this.$('.w').setAttribute('d', wirePath(hsBottom(t)));
+  }
+
+  animHs(to) {
+    const from = this.hs ?? 0, t0 = performance.now(), D = 330;
+    cancelAnimationFrame(this.raf);
+    const step = (now) => {
+      let k = Math.min(1, (now - t0) / D); k = k < 0.5 ? 2 * k * k : 1 - ((-2 * k + 2) ** 2) / 2;
+      this.setHs(from + (to - from) * k);
+      if (now - t0 < D) this.raf = requestAnimationFrame(step);
+    };
+    this.raf = requestAnimationFrame(step);
   }
 
   visible() { return this.root.getClientRects().length > 0; }
@@ -203,9 +228,10 @@ export class DeskPhone {
     const eb = this.$('.dp-emg'); if (eb) { eb.querySelector('small').textContent = v === 'emergency' ? 'tryk på røret for at afslutte' : 'tryk her, så røret'; }
     this.$('.dp').classList.toggle('off', off); this.fit?.();
     if (this.cordOff !== off) {
+      const first = this.cordOff === undefined;
       this.cordOff = off;
       if (!this.coilDone) { const d = coilPath(); for (const k of ['.c1', '.c2']) this.$(k).setAttribute('d', d); this.coilDone = true; }
-      this.$('.w').setAttribute('d', wirePath(off ? { x: HS_REST.x + HS_UP.dx, y: HS_REST.y + HS_UP.dy } : HS_REST));
+      if (first) this.setHs(off ? 1 : 0); else this.animHs(off ? 1 : 0);
     }
     this.$('.dp').classList.toggle('ringing', v === 'call' && st === 'ringing' || v === 'emergency');
     this.$('[data-f=mute]').classList.toggle('on', !!c.muted);
@@ -235,9 +261,10 @@ export class DeskPhone {
     // Nød: tryk på NØD og derefter røret → nødopkald til alle i zonen
     if (this.emgArmed && !esc_) { this.emgArmed = false; clearTimeout(this.emgT); this.offhook = true; beep(425, 120, 0.08); return this.emg.start(); }
     if (esc_) { this.offhook = false; this.dialled = ''; this.emgArmed = false; this.mode = 'dial'; return this.draw(); }
+    // Ligger røret ude (løftet, intet opkald), lægger et tryk på røret det altid på igen – det ringer aldrig op.
+    if (this.offhook) { this.offhook = false; this.dialled = ''; return this.draw(); }
     // Opkald: skriv nummeret og tryk på røret → ringer op
     if (this.dialled) { this.offhook = true; return this.dialNumber(this.dialled); }
-    if (this.offhook) { this.offhook = false; return this.draw(); }
     this.offhook = true; this.mode = 'dial'; beep(425, 120, 0.08);
     this.draw();
   }
@@ -252,7 +279,7 @@ export class DeskPhone {
       if (this.emgArmed) this.emgT = setTimeout(() => { this.emgArmed = false; this.draw(); }, 10000);
       return this.draw();
     }
-    if (f === 'call') return this.handset();
+    if (f === 'call') { if (this.view() === 'idle' && this.dialled) { this.offhook = true; return this.dialNumber(this.dialled); } return this.handset(); }
     if (f === 'hang') { if (this.sup?.listening) { this.sup.stop(); return this.draw(); } return this.handset(true); }
     if (f === 'clear') {
       if (st === 'ringing') return this.phone.reject();
