@@ -134,6 +134,10 @@ export class DflPhone {
       if (p) this.phone.dial(p, numberOf(p) ?? p.name);
     });
     this.app.querySelectorAll('[data-listen]').forEach((b) => b.onclick = () => { b.dataset.listen === 'stop' ? this.sup.stop() : this.sup.listen(b.dataset.listen); });
+    this.app.querySelectorAll('[data-unlock]').forEach((b) => b.onclick = async () => {
+      const ok = await this.sup.unlock(this.$('.sp-supcode').value);
+      if (ok) this.render(); else this.toast('Forkert kode');
+    });
     this.app.querySelectorAll('[data-dial]').forEach((b) => b.onclick = () => this.dialNumber(b.dataset.dial));
     this.app.querySelectorAll('[data-key]').forEach((b) => b.onpointerdown = (e) => { e.preventDefault(); this.pressKey(b.dataset.key); });
   }
@@ -162,6 +166,10 @@ export class DflPhone {
 
   // Supervisor: opkald i alle zoner, man kan lytte med (kun lyd – man kan ikke tale).
   listenHtml() {
+    if (!this.me.sup) return `
+      <header class="sp-head"><h1>Lyt med</h1><div class="sp-me">Låst</div></header>
+      <div class="sp-scroll"><div class="sp-listening" style="display:block">Skriv supervisor-koden for at lytte med (kan også skrives i radioen: tast 0).<br><br>
+        <input class="sp-supcode" inputmode="numeric" type="password" placeholder="Kode" style="width:60%;padding:8px;border-radius:8px;border:0"> <button class="sp-callbtn small" data-unlock="1" title="Lås op">✓</button></div></div>`;
     const calls = this.sup.callList();
     const cur = this.sup.listening;
     const mins = (t) => { const s = Math.max(0, Math.round((Date.now() - t) / 1000)); return `${Math.floor(s / 60)}:${String(s % 60).padStart(2, '0')}`; };

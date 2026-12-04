@@ -8,7 +8,6 @@ import { numberOf, padZone } from './numbers.js';
 import { unlockAudio } from './tones.js';
 import { Archive } from './archive.js';
 import { Listen } from './listen.js';
-import { checkSupCode } from './sup.js';
 import { VERSION, watchForUpdates, wantsAutostart } from './update.js';
 
 const $ = (s) => document.querySelector(s);
@@ -46,8 +45,6 @@ const showRole = () => {
   const lkf = r === 'LKF';
   $('#evu-row').hidden = !(lkf || r === 'SUP');
   $('#zone-row').hidden = lkf;
-  $('#sup-row').hidden = r !== 'SUP';
-  $('#supcode').required = r === 'SUP';
   $('#zone').disabled = lkf; // a hidden invalid field would block Start without any message
 };
 document.querySelectorAll('input[name=role]').forEach((r) => r.addEventListener('change', showRole));
@@ -65,11 +62,6 @@ $('#setup').addEventListener('submit', async (e) => {
   const prev = load();
   const cfg = { code: $('#code').value.trim(), name: $('#name').value.trim(), zone: padZone($('#zone').value), evu: $('#evu').value.trim() || 'Andet', role, lkfZone: prev.lkfZone };
   if (cfg.code.length < 4) { alert('Gruppekoden skal være mindst 4 tegn.'); return; }
-  if (role === 'SUP') { // supervisor-kode (huskes kun mens fanen er åben, så automatisk genindlæsning ved opdatering virker)
-    let ok = false; try { ok = autostart && sessionStorage.getItem('gsmr-sup-ok') === '1'; } catch {}
-    if (!ok && !(await checkSupCode($('#supcode').value))) { alert('Forkert supervisor-kode.'); return; }
-    try { sessionStorage.setItem('gsmr-sup-ok', '1'); } catch {}
-  }
   save(cfg);
   if (role === 'LKF') cfg.zone = padZone(params.get('zone') ?? cfg.lkfZone ?? '1');
 
@@ -82,7 +74,7 @@ $('#setup').addEventListener('submit', async (e) => {
   // "joined" afgør hvem der er vært for optagelserne (den første i gruppen); bevares over automatisk genindlæsning.
   let joined = Date.now();
   try { const j = Number(sessionStorage.getItem('gsmr-joined')); if (autostart && j) joined = j; sessionStorage.setItem('gsmr-joined', String(joined)); } catch {}
-  const me = { id: crypto.randomUUID(), role, name: cfg.name || role, zone: cfg.zone, joined, rec: true, canDir: typeof window.showDirectoryPicker === 'function', store: (() => { try { return localStorage.getItem('gsmr-store') || 'download'; } catch { return 'download'; } })(), gclient: (() => { try { return localStorage.getItem('gsmr-gclient') || ''; } catch { return ''; } })(), gscript: (() => { try { return localStorage.getItem('gsmr-gscript') || ''; } catch { return ''; } })() };
+  const me = { id: crypto.randomUUID(), role, name: cfg.name || role, zone: cfg.zone, joined, rec: true, sup: role === 'SUP' && autostart && (() => { try { return sessionStorage.getItem('gsmr-sup-ok') === '1'; } catch { return false; } })(), canDir: typeof window.showDirectoryPicker === 'function', store: (() => { try { return localStorage.getItem('gsmr-store') || 'download'; } catch { return 'download'; } })(), gclient: (() => { try { return localStorage.getItem('gsmr-gclient') || ''; } catch { return ''; } })(), gscript: (() => { try { return localStorage.getItem('gsmr-gscript') || ''; } catch { return ''; } })() };
   if (role !== 'DFL') { // LKF og supervisor (som har radioen) har radionummer og togdata
     // Keep the train number; keep the registration only across an automatic update reload.
     let t = {}; try { t = JSON.parse(localStorage.getItem(TRAIN_KEY)) ?? {}; } catch {}

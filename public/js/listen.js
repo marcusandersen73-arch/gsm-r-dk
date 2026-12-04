@@ -2,6 +2,7 @@
 // høre med. Lyden (begge sider blandet) sendes i én retning til supervisoren – supervisoren sender selv aldrig lyd.
 import { ICE, iceDone } from './calls.js';
 import { numberOf } from './numbers.js';
+import { checkSupCode } from './sup.js';
 
 const BEAT = 4000, EXPIRE = 12000;
 export const labelOf = (p) => !p ? '?' : p.role === 'LKF' ? (p.registered && p.train ? `Tog ${p.train}` : (p.num ?? p.name)) : (p.name ?? p.role);
@@ -20,7 +21,15 @@ export class Listen extends EventTarget {
     setInterval(() => { this.tick(true); this.prune(); }, BEAT);
   }
 
-  get isSup() { return this.me.role === 'SUP'; }
+  // Supervisor-rollen kan vælges frit, men lyt med er først slået til når koden er skrevet (i radioen eller telefonen).
+  get isSup() { return this.me.role === 'SUP' && !!this.me.sup; }
+  async unlock(code) {
+    if (this.me.role !== 'SUP' || !(await checkSupCode(code))) return false;
+    try { sessionStorage.setItem('gsmr-sup-ok', '1'); } catch {}
+    this.net.setMe({ sup: true });
+    this.changed();
+    return true;
+  }
   changed() { this.dispatchEvent(new Event('change')); }
   get listening() { return this.cur; }
   callList() { return [...this.calls.values()].sort((a, b) => String(a.zone).localeCompare(String(b.zone)) || a.t0 - b.t0); }
@@ -108,7 +117,8 @@ export class Listen extends EventTarget {
       const t = this.taps.get(m.sid);
       if (t) { try { t.pc.close(); } catch {} this.taps.delete(m.sid); }
     } else if (m.type === 'listen-offer') {
-      if (this.net.peers.get(m.from)?.role !== 'SUP') return; // kun supervisorer må lytte med
+      const req = this.net.peers.get(m.from);
+      if (req?.role !== 'SUP' || !req.sup) return; // kun supervisorer må lytte med
       const s = this.source();
       if (!s || s.id !== m.call) return;
       const stream = await s.tap();

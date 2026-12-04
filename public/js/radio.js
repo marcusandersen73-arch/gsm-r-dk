@@ -193,6 +193,15 @@ export class CabRadio {
 
   // Supervisor: Zone-tasten åbner et valg: skift zone, eller lyt med opkald i alle zoner (kun lyd, man kan ikke tale).
   supMenu() {
+    if (!this.me.sup) { // låst: skift zone eller skriv supervisor-koden
+      return this.push({ kind: 'list', title: 'Zone / Supervisor', items: ['Skift zone', 'Supervisor-kode'], sel: 0, onEnter: (i) => {
+        if (i === 0) return this.enterZone();
+        this.push({ kind: 'entry', title: 'Supervisor', label: 'Kode:', value: '', max: 8, onEnter: async (v) => {
+          if (v && await this.sup.unlock(v)) this.flash('Supervisor låst op', 2500);
+          else { warnTone(); this.flash('Forkert kode', 2500); }
+        } });
+      } });
+    }
     const calls = this.sup.callList();
     const lis = this.sup.listening;
     const items = ['Skift zone', ...(lis ? ['Stop lyt med'] : []), ...(calls.length ? calls.map((c) => `Z${padZone(c.zone)} ${String(c.a).slice(0, 8)} > ${String(c.b).slice(0, 8)}${lis?.id === c.id ? ' *' : ''}`) : ['(ingen opkald lige nu)'])];

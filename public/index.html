@@ -22,11 +22,10 @@
     <fieldset><legend>Rolle</legend>
       <label class="radio"><input type="radio" name="role" value="LKF" checked> LKF – lokomotivfører (GSM-R-radio i førerrummet)</label>
       <label class="radio"><input type="radio" name="role" value="DFL"> DFL – telefon</label>
-      <label class="radio"><input type="radio" name="role" value="SUP"> Supervisor – radio og telefon, kan lytte med (kræver kode)</label>
+      <label class="radio"><input type="radio" name="role" value="SUP"> Supervisor – radio og telefon (koden til lyt med skrives inde i radioen)</label>
     </fieldset>
     <label id="zone-row">Zone <small>(2 cifre, fx 01 – LKF'er der vælger samme zone i radioen, ringer til dig)</small>
       <input id="zone" inputmode="numeric" pattern="\d{1,2}" maxlength="2" value="01" required></label>
-    <label id="sup-row" hidden>Supervisor-kode <input id="supcode" type="password" autocomplete="off"></label>
     <label id="evu-row">Togselskab <small>(vises på radioen)</small> <input id="evu" maxlength="14" value="Andet"></label>
     <button type="submit">Start</button>
     <p id="status" class="status"></p>
