@@ -5,7 +5,20 @@ import { ringing, ringback, beep, keyClick } from './tones.js';
 import { resolve, numberOf, dflNumber, padZone } from './numbers.js';
 
 const esc = (s) => String(s ?? '').replace(/[&<>"]/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]));
-const W = 360, H = 700;
+const W = 400, H = 580;
+function dots(cx, cy, k = 1) { let o = ''; for (let i = 0; i < 14; i++) { const a = i * 2.4, r = 3 + (i % 5) * 4.2 * k; o += `<circle cx="${(cx + Math.cos(a) * r * 1.4).toFixed(1)}" cy="${(cy + Math.sin(a) * r * 1.4).toFixed(1)}" r="2" fill="#000"/>`; } return o; }
+// spiralledning: slynger sig fra rørets nederste ende ned langs bunden
+function coil() {
+  const pts = []; const N = 520;
+  for (let i = 0; i <= N; i++) {
+    const t = i / N;
+    // midterlinje: fra (52,452) ned og højre langs bunden til (150,566)
+    const x = 52 + t * 130 - Math.sin(t * Math.PI) * 30, y = 452 + t * 100 + Math.sin(t * Math.PI) * 18;
+    const a = t * 60;
+    pts.push([x + Math.cos(a) * 20, y + Math.sin(a) * 12]);
+  }
+  return 'M' + pts.map((q) => q[0].toFixed(1) + ' ' + q[1].toFixed(1)).join(' L');
+}
 const LETTERS = { 2: 'ABC', 3: 'DEF', 4: 'GHI', 5: 'JKL', 6: 'MNO', 7: 'PQRS', 8: 'TUV', 9: 'WXYZ' };
 const RECENTS_KEY = 'gsmr-recents';
 
@@ -18,20 +31,35 @@ export class DeskPhone {
     const keys = ['1', '2', '3', '4', '5', '6', '7', '8', '9', '*', '0', '#'];
     root.innerHTML = `
       <div class="dp-fit"><div class="dp" style="width:${W}px;height:${H}px">
-        <div class="dp-cord"></div>
-        <div class="dp-handset" title="Røret: løft = besvar / ring, læg på = afslut"><i></i><b></b><i></i></div>
+        <svg class="dp-cord" viewBox="0 0 ${W} ${H}" width="${W}" height="${H}"><path d="${coil()}" fill="none" stroke="#0d0d0f" stroke-width="7" stroke-linecap="round" stroke-linejoin="round"/><path d="${coil()}" fill="none" stroke="#3b3d42" stroke-width="2" stroke-linecap="round" transform="translate(-1.5,-1.5)"/></svg>
         <div class="dp-body">
           <div class="dp-lcd"><div class="dp-l1"></div><div class="dp-l2"></div></div>
-          <div class="dp-fn">
-            <button data-f="redial">Genkald</button><button data-f="hold">Hold</button><button data-f="mute">Lyd fra</button><button data-f="clear">Slet</button>
+          <div class="dp-mid">
+            <div class="dp-col"><button data-f="redial">Genkald</button><button data-f="hold">Hold</button></div>
+            <div class="dp-circle">
+              <button class="u" data-f="up">▲</button><button class="d" data-f="down">▼</button>
+              <button class="l" data-f="clear">◀</button><button class="r" data-f="recents">▶</button>
+              <button class="s" data-f="set">SET</button>
+            </div>
+            <div class="dp-col"><button data-f="mute">Lyd fra</button><button data-f="contacts">Kontakt</button></div>
           </div>
-          <div class="dp-nav">
-            <button data-f="contacts">Kontakter</button>
-            <div class="dp-ring"><button data-f="up">▲</button><button data-f="set">SET</button><button data-f="down">▼</button></div>
-            <button data-f="${sup ? 'listen' : 'recents'}">${sup ? 'Lyt med' : 'Seneste'}</button>
-          </div>
-          ${sup ? '<div class="dp-extra"><button data-f="recents">Seneste</button></div>' : ''}
+          ${sup ? '<button class="dp-sup" data-f="listen">Lyt med</button>' : ''}
           <div class="dp-pad">${keys.map((k) => `<button data-k="${k}"><b>${k}</b><small>${LETTERS[k] ?? ''}</small></button>`).join('')}</div>
+        </div>
+        <div class="dp-handset" title="Røret: løft = besvar / ring, læg på = afslut">
+          <svg viewBox="0 0 120 470" width="120" height="470">
+            <defs><radialGradient id="dpg" cx="40%" cy="35%" r="70%"><stop offset="0" stop-color="#4a4c52"/><stop offset="1" stop-color="#15161a"/></radialGradient></defs>
+            <path d="M62 62 C 118 150, 118 320, 62 410" fill="none" stroke="#08080a" stroke-width="44" stroke-linecap="round"/>
+            <path d="M62 62 C 118 150, 118 320, 62 410" fill="none" stroke="url(#dpg)" stroke-width="38" stroke-linecap="round"/>
+            <path d="M62 62 C 118 150, 118 320, 62 410" fill="none" stroke="#ffffff10" stroke-width="3" stroke-linecap="round" transform="translate(-9,0)"/>
+            <ellipse cx="50" cy="56" rx="44" ry="48" fill="url(#dpg)" stroke="#000" stroke-width="2"/>
+            <ellipse cx="50" cy="56" rx="30" ry="33" fill="#101114"/>
+            ${dots(50, 56)}
+            <ellipse cx="52" cy="416" rx="36" ry="38" fill="url(#dpg)" stroke="#000" stroke-width="2"/>
+            <ellipse cx="52" cy="416" rx="23" ry="25" fill="#101114"/>
+            ${dots(52, 416, 0.75)}
+            <rect x="92" y="170" width="10" height="70" rx="5" fill="#222428"/>
+          </svg>
         </div>
       </div></div>`;
     this.fitBox = root.querySelector('.dp-fit'); this.dev = root.querySelector('.dp');
