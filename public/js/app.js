@@ -219,7 +219,7 @@ $('#setup').addEventListener('submit', async (e) => {
     // Nyt opkald et sted: besked i både radio og telefon (selve lyt-med-valget ligger under Zone-tasten og i fanen "Lyt med").
     listen.addEventListener('newcall', (e) => {
       const c = e.detail;
-      if (view !== 'phone') setView('phone'); // opkaldet ringer ind på telefonen: løft røret for at lytte med
+      // opkaldet ringer ind både på radioen og telefonen (den der vises)
     });
   } else {
     ui = role === 'LKF' ? new CabRadio($('#device'), { net, phone, me, emergency }) : new DeskPhone($('#device'), { net, phone, me, emergency });

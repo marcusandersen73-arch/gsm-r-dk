@@ -216,7 +216,7 @@ export class DeskPhone {
     const v = this.view(), st = this.phone.state, c = this.phone.call ?? {};
     let l1 = '', l2 = '', blink = false;
     const inc = v === 'idle' && this.me.sup && this.sup && !this.sup.listening ? this.sup.pending() : null;
-    if (inc && !this.supRing) this.supRing = ringing(); else if (!inc && this.supRing) { this.supRing(); this.supRing = null; }
+    if (inc && this.visible() && !this.supRing) this.supRing = ringing(); else if ((!inc || !this.visible()) && this.supRing) { this.supRing(); this.supRing = null; }
     const clock = new Date().toTimeString().slice(0, 5);
     if (this.msg) { l1 = this.msg; l2 = this.msgSub ?? ''; }
     else if (v === 'emergency') {

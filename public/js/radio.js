@@ -120,6 +120,25 @@ export class CabRadio {
   // Supervisor har både radio og telefon; kun den der vises må ringe og reagere på taster.
   visible() { return this.root.getClientRects().length > 0; }
 
+  // Supervisor: nyt opkald et sted ringer ind som et normalt opkald (i kø) og tages med Svar
+  supIn() { return this.sup && !this.sup.listening && this.phone.state === 'idle' && !this.emg?.active ? this.sup.pending() : null; }
+  drawSupIn(inc, blink) {
+    const g = this.g, lab = (x) => String(x).replace(/^Tog /, '').slice(0, 9);
+    g.font = FONT; g.fillText('Opkald i zone ' + padZone(inc.zone), SIDE + 6, TOP + 8);
+    g.font = BIG; g.fillText(`${lab(inc.a)} > ${lab(inc.b)}`, SIDE + 6, TOP + 30);
+    g.font = FONT; if (inc.more) g.fillText(`+${inc.more} i kø`, SIDE + 6, TOP + 56);
+    if (blink) { g.fillRect(192, 126, 68, 68); g.fillStyle = this.bg; g.strokeStyle = this.bg; this.icon('ring', 226, 160, 1.25); g.fillStyle = this.fg; g.strokeStyle = this.fg; }
+    this.softRow(['', '', '', '', '', 'Svar', '', '', 'Afvis', '']);
+  }
+  drawSupLis(lis) {
+    const g = this.g, lab = (x) => String(x).replace(/^Tog /, '').slice(0, 9);
+    g.font = FONT; g.fillText(lis.state === 'listening' ? (lis.talking ? 'Du taler' : 'Lytter med') : 'Forbinder…', SIDE + 6, TOP + 8);
+    g.font = BIG; g.fillText(`${lab(lis.info.a)} > ${lab(lis.info.b)}`, SIDE + 6, TOP + 30);
+    g.font = FONT; g.fillText('Zone ' + padZone(lis.info.zone), SIDE + 6, TOP + 56);
+    g.fillText('Tast 0: bryd ind / afbryd', SIDE + 6, TOP + 84);
+    this.softRow(['', '', '', '', '', '', '', '', '', (x, y) => this.icon('hook', x, y, 0.6)]);
+  }
+
   // ---------- state helpers ----------
   get registered() { return !!this.me.registered; }
   push(s) { this.stack.push(this.screen); this.screen = s; this.draw(); }
@@ -159,6 +178,10 @@ export class CabRadio {
     if (this.emg?.active) { if (['s0', 'reset'].includes(k) && this.emg.canEnd) this.emg.end(); else warnTone(); return; }
     if (k === 'emg') return this.emg?.start();
 
+    // Supervisor: nyt opkald i kø – Svar (✓/6) lytter med, Afvis (X/9/R) springer over
+    const inc = this.supIn();
+    if (inc) { if (k === 's14' || k === 's6') this.sup.accept(); else if (['s11', 's9', 'reset'].includes(k)) this.sup.skip(); else warnTone(); return this.draw(); }
+    if (this.sup?.listening && k === 'reset') { this.sup.stop(); return this.draw(); }
     // Calls: ✓ (14) or 6 answers; X (11), 9 or R rejects; X (11), 0 or R hangs up.
     if (st === 'dialling') { if (['s11', 's0', 'reset'].includes(k)) this.phone.hangup(); else warnTone(); return; }
     if (st === 'ringing') { if (k === 's14' || k === 's6') this.phone.accept(); else if (['s11', 's9', 'reset'].includes(k)) this.phone.reject(); else warnTone(); return; }
@@ -442,8 +465,13 @@ export class CabRadio {
 
     this.drawSide();
     g.textAlign = 'left'; g.font = FONT;
+    const inc = this.supIn(), supLis = this.sup?.listening;
+    const wantRing = !!inc && this.visible();
+    if (wantRing && !this.supRing) this.supRing = ringing(); else if (!wantRing && this.supRing) { this.supRing(); this.supRing = null; }
     if (this.emg?.active) this.drawEmergency(blink);
     else if (inCall) this.drawCall(st, blink);
+    else if (inc) this.drawSupIn(inc, blink);
+    else if (supLis && s.kind === 'main') this.drawSupLis(supLis);
     else if (s.kind === 'main') this.drawMain();
     else if (s.kind === 'zd') this.drawZd();
     else if (s.kind === 'entry') this.drawEntry(s, blink);
