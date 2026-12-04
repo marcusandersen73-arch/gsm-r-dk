@@ -252,12 +252,18 @@ export class CabRadio {
     const calls = this.sup.callList();
     const lis = this.sup.listening;
     const head = lis ? ['Stop lyt med', lis.talking ? 'Stop tale' : 'Bryd ind (tal)', 'Afbryd opkald'] : [];
-    const items = [...head, ...(calls.length ? calls.map((c) => `Z${padZone(c.zone)} ${String(c.a).replace(/^Tog /, '').slice(0, 11)} > ${String(c.b).slice(0, 9)}${lis?.id === c.id ? ' *' : ''}`) : ['(ingen opkald lige nu)'])];
+    const trains = this.net.list().filter((q) => q.role === 'LKF');
+    const items = [...head, `Tog inde (${trains.length})`, ...(calls.length ? calls.map((c) => `Z${padZone(c.zone)} ${String(c.a).replace(/^Tog /, '').slice(0, 11)} > ${String(c.b).slice(0, 9)}${lis?.id === c.id ? ' *' : ''}`) : ['(ingen opkald lige nu)'])];
     this.push({ kind: 'list', title: 'Lyt med', items, sel: 0, onEnter: (i) => {
       if (lis && i === 0) { this.sup.stop(); return this.flash('Lytter ikke med mere'); }
       if (lis && i === 1) { const on = this.sup.talk(); return this.flash(on ? 'Du taler nu' : 'Tale slukket', 2500); }
       if (lis && i === 2) { this.sup.endCall(lis.id); return this.flash('Opkald afbrudt', 2500); }
-      const c = calls[i - head.length];
+      if (i === head.length) { // tog der er inde, med zone
+        const rows = trains.map((q) => ({ z: padZone(q.zone), t: q.registered && q.train ? String(q.train).replace(/^0+(?=\d)/, '') : (q.num ?? '?') }))
+          .sort((a, b) => a.z.localeCompare(b.z) || String(a.t).localeCompare(String(b.t), 'da', { numeric: true }));
+        return this.push({ kind: 'list', title: 'Tog inde', items: rows.length ? rows.map((x) => `Z${x.z}  tog ${x.t}`) : ['(ingen tog)'], sel: 0, onEnter: () => {} });
+      }
+      const c = calls[i - head.length - 1];
       if (c) { this.sup.listen(c.id); this.flash(`Lytter med – kun lyd (zone ${padZone(c.zone)})`, 2500); }
     } });
   }
