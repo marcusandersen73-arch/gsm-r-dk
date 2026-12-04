@@ -72,7 +72,7 @@ $('#setup').addEventListener('submit', async (e) => {
   // "joined" afgør hvem der er vært for optagelserne (den første i gruppen); bevares over automatisk genindlæsning.
   let joined = Date.now();
   try { const j = Number(sessionStorage.getItem('gsmr-joined')); if (autostart && j) joined = j; sessionStorage.setItem('gsmr-joined', String(joined)); } catch {}
-  const me = { id: crypto.randomUUID(), role, name: cfg.name || role, zone: cfg.zone, joined, rec: true, canDir: typeof window.showDirectoryPicker === 'function', store: (() => { try { return localStorage.getItem('gsmr-store') || 'download'; } catch { return 'download'; } })(), gscript: (() => { try { return localStorage.getItem('gsmr-gscript') || ''; } catch { return ''; } })() };
+  const me = { id: crypto.randomUUID(), role, name: cfg.name || role, zone: cfg.zone, joined, rec: true, canDir: typeof window.showDirectoryPicker === 'function', store: (() => { try { return localStorage.getItem('gsmr-store') || 'download'; } catch { return 'download'; } })(), gclient: (() => { try { return localStorage.getItem('gsmr-gclient') || ''; } catch { return ''; } })(), gscript: (() => { try { return localStorage.getItem('gsmr-gscript') || ''; } catch { return ''; } })() };
   if (role === 'LKF') {
     // Keep the train number; keep the registration only across an automatic update reload.
     let t = {}; try { t = JSON.parse(localStorage.getItem(TRAIN_KEY)) ?? {}; } catch {}
@@ -110,14 +110,15 @@ $('#setup').addEventListener('submit', async (e) => {
   emergency.addEventListener('state', updBanner);
   const renderRec = () => {
     updBanner();
-    if (['rec-to', 'rec-script'].includes(document.activeElement?.id)) return; // ikke tegn om mens man vælger/skriver
+    if (['rec-to', 'rec-script', 'rec-client'].includes(document.activeElement?.id)) return; // ikke tegn om mens man vælger/skriver
     const t = archive.target();
     const h = archive.host();
     const chief = h.id === me.id; // første i gruppen bestemmer
     const all = [me, ...net.list()];
     const m = archive.mode;
     const gurl = h.gscript || '';
-    const names = { download: 'Downloads', folder: 'Mine filer (mappe på computer)', drive: 'Online drev (Google Drev)' };
+    const gid = h.gclient || '';
+    const names = { download: 'Downloads', folder: 'Mine filer (mappe på computer)', drive: 'Google Drev (Google-login)', script: 'Google Drev (script)' };
     let html = '';
     if (chief) {
       const opts = all.map((p) => `<option value="${esc(p.id)}" ${p.id === t.id ? 'selected' : ''}>${esc(p.name)} (${esc(p.role)})${p.id === me.id ? ' – dig' : ''}</option>`).join('');
@@ -128,19 +129,24 @@ $('#setup').addEventListener('submit', async (e) => {
         + '<br><b>Gem lydfiler som:</b><br>'
         + radio('download', 'Downloads')
         + radio('folder', folderOk ? 'Mine filer – mappe på computeren' : 'Mine filer (modtagerens browser kan ikke – brug Chrome/Edge på pc)', !folderOk)
-        + radio('drive', 'Online drev – Google Drev (sendes direkte, modtager er ikke nødvendig)')
-        + (m === 'drive' ? `<label>Link til Drev-script<br><input id="rec-script" value="${esc(gurl)}" placeholder="https://script.google.com/macros/s/…/exec"></label> <button id="rec-test" class="link">Send testfil</button><br>` : '');
+        + radio('drive', 'Online drev – Google Drev med Google-login (klient-ID)')
+        + radio('script', 'Online drev – Google Drev via script (sendes direkte, modtager ikke nødvendig)')
+        + (m === 'drive' ? `<label>Google klient-ID<br><input id="rec-client" value="${esc(gid)}" placeholder="…apps.googleusercontent.com"></label><br>` : '')
+        + (m === 'script' ? `<label>Link til Drev-script<br><input id="rec-script" value="${esc(gurl)}" placeholder="https://script.google.com/macros/s/…/exec"></label> <button id="rec-test" class="link">Send testfil</button><br>` : '');
     } else {
       html += `Optagelser: ${archive.enabled ? 'tændt' : 'slukket'}. Sendes til <b>${archive.isTarget ? 'dig' : esc(t.name)}</b>, gemmes som <b>${names[m] ?? m}</b>`;
     }
-    if (m === 'drive') {
+    if (m === 'script') {
       html += '<br>' + (gurl ? `Google Drev er sat op. Gemt: ${archive.saved} fil(er)` : 'Google Drev: ingen link indsat endnu.') + (archive.driveError ? `<br><b>Fejl: ${esc(archive.driveError)}</b>` : '');
     } else if (archive.isTarget) {
       html += '<br>' + (chief ? '' : '<b>Du modtager alle optagelser</b><br>');
       if (m === 'folder') html += archive.canPickDir
         ? `<button id="rec-dir" class="link">${archive.dir ? 'Skift mappe' : 'Vælg mappe'}</button> ${archive.dir ? '✓' : '(indtil da gemmes som download)'}<br>`
         : 'Din browser kan ikke vælge mappe – gemmer som download.<br>';
-      if (m === 'drive') html += 'Optagelserne sendes til Google Drev direkte af den, der optager.<br>';
+      if (m === 'drive') {
+        if (archive.driveOn) html += `Google Drev forbundet (mappen "GSM-R optagelser")${archive.driveError ? `<br><b>Fejl (${esc(archive.driveError)}) – gemmer som download. <button id="rec-gd" class="link">Forbind igen</button></b>` : ''}<br>`;
+        else html += (!chief && !gid ? `<label>Google klient-ID<br><input id="rec-client" placeholder="…apps.googleusercontent.com"></label> ` : '') + `<button id="rec-gd" class="link">Forbind Google Drev</button> (indtil da gemmes som download)<br>`;
+      }
       html += `Gemt: ${archive.saved} fil(er)`;
     }
     if (archive.queue.length) html += `<br>${archive.queue.length} venter på at blive sendt – hold siden åben`;
@@ -151,6 +157,16 @@ $('#setup').addEventListener('submit', async (e) => {
     }));
     $('#rec-on')?.addEventListener('change', (e) => archive.setEnabled(e.target.checked));
     $('#rec-to')?.addEventListener('change', (e) => { archive.setRecipient(e.target.value); e.target.blur(); renderRec(); });
+    $('#rec-client')?.addEventListener('change', (e) => {
+      const v = e.target.value.trim();
+      try { localStorage.setItem('gsmr-gclient', v); } catch {}
+      if (chief) net.setMe({ gclient: v });
+    });
+    $('#rec-gd')?.addEventListener('click', async () => {
+      const id = ($('#rec-client')?.value || gid || archive.clientId || '').trim();
+      if (!id) return alert('Skriv Google klient-ID først (se README).');
+      try { await archive.connectDrive(id); archive.driveError = null; renderRec(); } catch (err) { alert('Kunne ikke forbinde Google Drev: ' + (err.message ?? err)); }
+    });
     $('#rec-script')?.addEventListener('change', (e) => {
       const v = e.target.value.trim();
       try { localStorage.setItem('gsmr-gscript', v); } catch {}

@@ -130,6 +130,17 @@ Siden er helt statisk (tale går via WebRTC, mødested via offentlige MQTT-serve
 - En rød "Opkald optages"-markering vises for alle. Værten kan slå optagelse til/fra under ☰.
 - Filerne ligger kun på modtagerens pc. Vil du have dem i GitHub, lægger modtageren dem selv i et **privat** repo.
 
+### Gem optagelserne i Google Drev med Google-login (klient-ID)
+
+Modtageren logger ind med sin egen Google på siden, og filerne havner i hendes Drev (mappen *GSM-R optagelser*). Der skal bruges et gratis klient-ID:
+
+1. https://console.cloud.google.com → opret et projekt → *Library* → slå **Google Drive API** til.
+2. *Google Auth Platform → Branding/Audience*: *External*, og tilføj modtagerens Gmail som *Test user*.
+3. *Clients → Create client → Web application*. Skriv sidens adresse (`https://marcusandersen73-arch.github.io`) under *Authorized JavaScript origins*, og kopiér klient-ID'et.
+4. På siden: ☰ → *Online drev – Google Drev med Google-login* → indsæt klient-ID'et. Modtageren trykker *Forbind Google Drev* og logger ind.
+
+Loginnet gælder omkring en time ad gangen; udløber det, gemmes filerne som download, indtil modtageren trykker *Forbind igen*. Siden kan kun se de filer, den selv opretter.
+
 ### Gem optagelserne direkte i Google Drev (uden Google Cloud)
 
 Ejeren af Drevet laver et lille script i sit eget Drev, og den første i gruppen indsætter scriptets link under ☰. Derefter sender hver optagelse sig selv direkte til mappen *GSM-R optagelser* i ejerens Drev, også selvom ejerens egen pc er slukket.
