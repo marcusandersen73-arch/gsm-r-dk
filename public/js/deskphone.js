@@ -148,7 +148,7 @@ export class DeskPhone {
     this.draw();
   }
 
-  toast(text) { if (!text) return; this.msg = text; clearTimeout(this.msgT); this.msgT = setTimeout(() => { this.msg = ''; this.draw(); }, 3000); this.draw(); }
+  toast(text, sub = '') { if (!text) return; this.msg = text; this.msgSub = sub; clearTimeout(this.msgT); this.msgT = setTimeout(() => { this.msg = ''; this.draw(); }, 3000); this.draw(); }
 
   // Lists shown on the display
   list() {
@@ -166,7 +166,7 @@ export class DeskPhone {
     const v = this.view(), st = this.phone.state, c = this.phone.call ?? {};
     let l1 = '', l2 = '', blink = false;
     const clock = new Date().toTimeString().slice(0, 5);
-    if (this.msg) { l1 = ''; l2 = this.msg; }
+    if (this.msg) { l1 = this.msg; l2 = this.msgSub ?? ''; }
     else if (v === 'emergency') {
       const e = this.emg.active;
       l1 = 'NØDOPKALD ' + padZone(e.zone); l2 = e.info?.train ? `Tog ${e.info.train}` : (e.info?.number ?? ''); blink = true;
@@ -209,7 +209,7 @@ export class DeskPhone {
 
   dialNumber(n) {
     const p = resolve(n, this.me, this.net.list());
-    if (!p) return this.toast(`Ingen svarer: ${n}`);
+    if (!p) return this.toast('Ingen svarer på', n);
     this.phone.dial(p, n);
   }
 
