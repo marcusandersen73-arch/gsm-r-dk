@@ -96,10 +96,8 @@ export class DeskPhone {
     this.$ = (s) => root.querySelector(s);
     const fit = () => {
       const r = this.fitBox.getBoundingClientRect();
-      const fw = this.dev.classList.contains('off') ? W : 520;
-      const sc = Math.min(1, (r.width - 16) / fw, (r.height - 16) / H);
-      const shift = this.dev.classList.contains('off') ? 0 : -97 * sc;
-      this.dev.style.transform = `translate(calc(-50% + ${shift}px), -50%) scale(${sc})`;
+      const sc = Math.min((r.width - 8) / 725, (r.height - 8) / 780);
+      this.dev.style.transform = `translate(calc(-50% + ${7.5 * sc}px), -50%) scale(${sc})`;
     };
     this.fit = fit; new ResizeObserver(fit).observe(this.fitBox); fit();
 
