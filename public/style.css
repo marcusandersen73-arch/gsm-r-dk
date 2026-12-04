@@ -152,3 +152,37 @@ body.running.dfl #device { overflow: hidden; }
 .sp-tabs.four { grid-template-columns: repeat(4, 1fr); }
 .sp-listening { background: #0a5a2d; border-radius: 12px; padding: 10px 12px; margin: 8px 12px; font-size: 14px; display: flex; align-items: center; justify-content: space-between; gap: 8px; }
 .sp-callbtn.stop { background: #8a1c1c; }
+
+/* ---- DFL bordtelefon ---- */
+.dp-fit { position: absolute; inset: 0; }
+.dp { position: absolute; left: 50%; top: 50%; transform-origin: center; user-select: none; -webkit-user-select: none; font-family: "Segoe UI", Roboto, Arial, sans-serif; }
+.dp-body { position: absolute; left: 0; right: 0; top: 120px; bottom: 0; background: linear-gradient(160deg, #2d2f33, #121316 55%, #1e2024); border-radius: 34px 34px 44px 44px; padding: 22px 26px 24px; box-shadow: 0 20px 50px #000c, inset 0 0 0 2px #4a4d53; display: flex; flex-direction: column; gap: 14px; }
+.dp-lcd { background: #b9c9a4; border-radius: 6px; padding: 8px 12px; box-shadow: inset 0 0 0 3px #0008, inset 0 2px 8px #0006; color: #1d2616; font-family: "Courier New", monospace; height: 76px; overflow: hidden; }
+.dp-l1 { font-size: 15px; height: 22px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; opacity: .85; }
+.dp-l2 { font-size: 32px; font-weight: 700; letter-spacing: 2px; white-space: nowrap; overflow: hidden; height: 40px; line-height: 40px; }
+.dp-l2.blink { animation: dpb 1s steps(1) infinite; }
+@keyframes dpb { 50% { opacity: .25; } }
+.dp button { font: inherit; color: #eee; background: linear-gradient(#4a4d53, #2a2c30); border: 0; border-radius: 9px; box-shadow: 0 2px 0 #000a, inset 0 0 0 1px #5d6168; cursor: pointer; }
+.dp button:active { transform: translateY(1px); box-shadow: 0 1px 0 #000a; }
+.dp button.on { background: linear-gradient(#7a5a20, #4d3a14); }
+.dp-fn { display: grid; grid-template-columns: repeat(4, 1fr); gap: 8px; }
+.dp-fn button { height: 34px; font-size: 12px; }
+.dp-nav { display: grid; grid-template-columns: 64px 1fr 64px; gap: 8px; align-items: center; }
+.dp-nav > button { height: 46px; font-size: 11px; }
+.dp-ring { display: grid; grid-template-columns: 1fr 1fr 1fr; gap: 6px; }
+.dp-ring button { height: 46px; font-size: 13px; }
+.dp-ring button[data-f=set] { font-weight: 700; background: linear-gradient(#5a5e66, #34373d); }
+.dp-extra { display: flex; justify-content: center; margin-top: -6px; }
+.dp-extra button { height: 30px; padding: 0 22px; font-size: 12px; }
+.dp-pad { display: grid; grid-template-columns: repeat(3, 1fr); gap: 10px; flex: 1; }
+.dp-pad button { display: flex; flex-direction: column; align-items: center; justify-content: center; background: linear-gradient(#3a3d42, #1d1e22); box-shadow: 0 3px 0 #000a, inset 0 0 0 1px #55585e; }
+.dp-pad button b { font-size: 24px; line-height: 1; }
+.dp-pad button small { font-size: 10px; color: #aaa; height: 11px; letter-spacing: 1px; }
+/* røret og spiralledning */
+.dp-handset { position: absolute; left: 14px; right: 14px; top: 8px; height: 100px; display: flex; align-items: center; cursor: pointer; z-index: 2; transition: transform .25s; transform-origin: 20% 100%; }
+.dp-handset b { flex: 1; height: 46px; margin: 0 -14px; background: linear-gradient(#34363b, #17181b); border-radius: 0 0 40px 40px / 0 0 30px 30px; transform: translateY(-14px); box-shadow: inset 0 -3px 0 #0008, 0 4px 10px #0009; }
+.dp-handset i { width: 86px; height: 76px; background: radial-gradient(circle at 50% 50%, #0b0b0c 0 22%, #232428 23% 100%); border-radius: 40px 40px 30px 30px; box-shadow: 0 4px 10px #0009, inset 0 0 0 2px #4a4d53; z-index: 1; }
+.dp.off .dp-handset { transform: rotate(-9deg) translate(-8px, -10px); }
+.dp.ringing .dp-handset { animation: dpr .5s infinite alternate; }
+@keyframes dpr { from { transform: translateX(-2px) rotate(-1deg); } to { transform: translateX(2px) rotate(1deg); } }
+.dp-cord { position: absolute; left: 2px; top: 60px; width: 22px; bottom: 90px; background: repeating-linear-gradient(180deg, #17181b 0 5px, #3a3c41 5px 7px, #0c0c0d 7px 11px); border-radius: 10px; z-index: 3; pointer-events: none; opacity: .9; }

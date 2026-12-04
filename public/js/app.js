@@ -2,7 +2,7 @@
 import { Net } from './net.js';
 import { Phone, getMic } from './calls.js';
 import { CabRadio } from './radio.js';
-import { DflPhone } from './phone.js';
+import { DeskPhone } from './deskphone.js';
 import { Emergency } from './emergency.js';
 import { numberOf, padZone } from './numbers.js';
 import { unlockAudio } from './tones.js';
@@ -190,7 +190,7 @@ $('#setup').addEventListener('submit', async (e) => {
     // Supervisor: radio og telefon i hver sin rude; skifteknapper øverst. Kun den viste rude ringer og reagerer på taster.
     $('#device').innerHTML = '<div id="dev-radio" class="sup-pane"></div><div id="dev-phone" class="sup-pane" hidden></div>';
     ui = new CabRadio($('#dev-radio'), { net, phone, me, emergency, sup: listen });
-    const dfl = new DflPhone($('#dev-phone'), { net, phone, me, emergency, sup: listen });
+    const dfl = new DeskPhone($('#dev-phone'), { net, phone, me, emergency, sup: listen });
     const bar = $('#sup-bar'); bar.hidden = false;
     let view = 'radio';
     const draw = () => {
@@ -212,10 +212,10 @@ $('#setup').addEventListener('submit', async (e) => {
     listen.addEventListener('newcall', (e) => {
       const c = e.detail;
       ui.flash(`Opkald zone ${padZone(c.zone)} – tast 0`, 3500);
-      dfl.toast(`Nyt opkald zone ${padZone(c.zone)}: ${c.a} → ${c.b} – fanen Lyt med`);
+      dfl.toast(`Nyt opkald zone ${padZone(c.zone)}: ${c.a} → ${c.b} – tryk Lyt med`);
     });
   } else {
-    ui = role === 'LKF' ? new CabRadio($('#device'), { net, phone, me, emergency }) : new DflPhone($('#device'), { net, phone, me, emergency });
+    ui = role === 'LKF' ? new CabRadio($('#device'), { net, phone, me, emergency }) : new DeskPhone($('#device'), { net, phone, me, emergency });
   }
   ui.onZone = () => { save({ ...load(), lkfZone: me.zone }); who(); };
   if (role !== 'DFL') {
