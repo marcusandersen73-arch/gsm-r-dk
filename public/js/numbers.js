@@ -21,5 +21,9 @@ export function numberOf(p) { return p.role === 'DFL' ? dflNumber(p) : lkfNumber
 export function resolve(dial, me, peers) {
   const d = String(dial).replace(/\D/g, '');
   if (/^13\d\d$/.test(d)) return peers.find((p) => p.role === 'DFL' && padZone(p.zone) === padZone(me.zone)) ?? null;
-  return peers.find((p) => numberOf(p) === d || (p.role === 'LKF' && p.num === d)) ?? null;
+  const exact = peers.find((p) => numberOf(p) === d || (p.role === 'LKF' && p.num === d));
+  if (exact) return exact;
+  // Man kan også taste bare tognummeret (fx 23, uanset foranstillede nuller)
+  const t = d.replace(/^0+/, '');
+  return t ? peers.find((p) => p.role === 'LKF' && p.train && String(p.train).replace(/^0+/, '') === t) ?? null : null;
 }
