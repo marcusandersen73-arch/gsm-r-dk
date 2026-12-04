@@ -162,3 +162,12 @@ function doPost(e) {
 4. På siden: ☰ → *Gem lydfiler som* → *Online drev* → indsæt linket → *Send testfil*. Filen skal dukke op i Drev.
 
 Linket er hemmeligt: del det kun med gruppen. Alle med linket kan lægge filer i mappen. Ændrer du scriptet senere, skal du lave en ny deployment.
+
+## Supervisor (lyt med)
+
+- På startsiden vælges rollen **Supervisor** og koden skrives. En supervisor får både GSM-R-radioen og telefonen (skifteknapper øverst til venstre).
+- Hver gang et opkald (eller nødopkald) går i gang i en hvilken som helst zone, vises en besked i radioen og telefonen.
+- **Radio:** tasten *0* (Zone) åbner "Zone / Lyt med": *Skift zone* eller en liste over opkald, hvor man vælger et og trykker ✓. **Telefon:** fanen *Lyt med*.
+- Man hører begge sider af samtalen, men sender aldrig selv lyd – supervisorens forbindelse er kun modtagende, og den der ringer op sender kun ud.
+- Det er den, der ringer op (eller trykker den røde nødknap), som sender lyden til supervisoren; opkaldet skal altså have en åben side.
+- Koden ændres i `public/js/sup.js` (kun et fingeraftryk ligger i filen): `printf 'gsmr-sup/v1:NY-KODE' | sha256sum`. **Bemærk:** siden kører i brugerens egen browser, så koden holder kun almindelige brugere ude og er ikke en rigtig sikkerhed.

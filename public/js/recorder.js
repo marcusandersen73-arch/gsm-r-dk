@@ -36,3 +36,20 @@ export class CallRecorder {
     });
   }
 }
+
+// Blander lyd fra flere streams til én udgående stream (bruges til at lade en supervisor lytte med).
+export class Tap {
+  constructor() {
+    this.ac = new AudioContext();
+    this.ac.resume().catch(() => {});
+    this.dst = this.ac.createMediaStreamDestination();
+    this.seen = new Set();
+  }
+  add(stream) {
+    if (!stream || this.seen.has(stream.id) || !stream.getAudioTracks().length) return;
+    this.seen.add(stream.id);
+    try { this.ac.createMediaStreamSource(stream).connect(this.dst); } catch {}
+  }
+  get stream() { return this.dst.stream; }
+  close() { this.ac.close().catch(() => {}); }
+}

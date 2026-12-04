@@ -18,13 +18,15 @@ const ICON = {
   keypad: '<svg viewBox="0 0 24 24"><g fill="currentColor"><circle cx="6" cy="5" r="2"/><circle cx="12" cy="5" r="2"/><circle cx="18" cy="5" r="2"/><circle cx="6" cy="11" r="2"/><circle cx="12" cy="11" r="2"/><circle cx="18" cy="11" r="2"/><circle cx="6" cy="17" r="2"/><circle cx="12" cy="17" r="2"/><circle cx="18" cy="17" r="2"/><circle cx="12" cy="22" r="1.6"/></g></svg>',
   contacts: '<svg viewBox="0 0 24 24"><path fill="currentColor" d="M12 12a4.5 4.5 0 1 0 0-9 4.5 4.5 0 0 0 0 9zm0 2c-3.3 0-9 1.7-9 5v2h18v-2c0-3.3-5.7-5-9-5z"/></svg>',
   recents: '<svg viewBox="0 0 24 24"><path fill="currentColor" d="M12 2a10 10 0 1 0 0 20 10 10 0 0 0 0-20zm1 10.4 3.6 2.1-.8 1.3L11 13V7h2z"/></svg>',
+  listen: '<svg viewBox="0 0 24 24"><path fill="currentColor" d="M12 3a9 9 0 0 0-9 9v7a2 2 0 0 0 2 2h3v-8H5v-1a7 7 0 0 1 14 0v1h-3v8h3a2 2 0 0 0 2-2v-7a9 9 0 0 0-9-9z"/></svg>',
   back: '<svg viewBox="0 0 24 24"><path fill="currentColor" d="M22 5H8l-7 7 7 7h14zM18.6 14.6l-1.4 1.4-2.6-2.6-2.6 2.6-1.4-1.4 2.6-2.6-2.6-2.6L12 8l2.6 2.6L17.2 8l1.4 1.4-2.6 2.6z"/></svg>',
   out: '<svg viewBox="0 0 24 24"><path fill="currentColor" d="M9 5v2h6.6L4 18.6 5.4 20 17 8.4V15h2V5z"/></svg>',
   in: '<svg viewBox="0 0 24 24"><path fill="currentColor" d="M20 5.4 18.6 4 7 15.6V9H5v10h10v-2H8.4z"/></svg>',
 };
 
 export class DflPhone {
-  constructor(root, { net, phone, me, emergency }) {
+  constructor(root, { net, phone, me, emergency, sup }) {
+    this.root = root; this.sup = sup;
     this.net = net; this.phone = phone; this.me = me; this.emg = emergency;
     this.tab = 'contacts';
     this.dialled = '';
@@ -53,6 +55,7 @@ export class DflPhone {
     fit();
 
     net.addEventListener('peers', () => { if (this.view() === 'tabs') this.render(); });
+    sup?.addEventListener('change', () => { if (this.view() === 'tabs' && this.tab === 'listen') this.render(); });
     net.addEventListener('brokers', () => this.status());
     phone.addEventListener('state', (e) => this.onCall(e.detail));
     emergency?.addEventListener('state', () => this.render());
@@ -92,8 +95,9 @@ export class DflPhone {
 
   onCall({ state, call, ended, reason, detail }) {
     this.stopTone?.(); this.stopTone = null;
-    if (state === 'ringing') this.stopTone = ringing();
-    if (state === 'dialling') this.stopTone = ringback();
+    const vis = this.root.getClientRects().length > 0; // supervisor: kun den viste ringer
+    if (state === 'ringing' && vis) this.stopTone = ringing();
+    if (state === 'dialling' && vis) this.stopTone = ringback();
     if (state === 'active' && call && call.connected && !call.t0) { call.t0 = Date.now(); beep(1000, 80, 0.1); }
     if (ended) {
       this.addRecent(ended, reason);
@@ -120,15 +124,16 @@ export class DflPhone {
     if (v === 'emergency') return this.renderEmergency();
     if (v === 'call') return this.renderCall();
     this.app.innerHTML = `
-      <div class="sp-page">${this.tab === 'contacts' ? this.contactsHtml() : this.tab === 'recents' ? this.recentsHtml() : this.keypadHtml()}</div>
-      <nav class="sp-tabs">
-        ${[['contacts', 'Kontakter'], ['recents', 'Seneste'], ['keypad', 'Tastatur']].map(([k, l]) => `<button data-tab="${k}" class="${this.tab === k ? 'on' : ''}">${ICON[k]}<span>${l}</span></button>`).join('')}
+      <div class="sp-page">${this.tab === 'contacts' ? this.contactsHtml() : this.tab === 'recents' ? this.recentsHtml() : this.tab === 'listen' ? this.listenHtml() : this.keypadHtml()}</div>
+      <nav class="sp-tabs ${this.sup ? 'four' : ''}">
+        ${[['contacts', 'Kontakter'], ['recents', 'Seneste'], ['keypad', 'Tastatur'], ...(this.sup ? [['listen', 'Lyt med']] : [])].map(([k, l]) => `<button data-tab="${k}" class="${this.tab === k ? 'on' : ''}">${ICON[k]}<span>${l}</span></button>`).join('')}
       </nav>`;
     this.app.querySelectorAll('[data-tab]').forEach((b) => b.onclick = () => { this.tab = b.dataset.tab; this.render(); });
     this.app.querySelectorAll('[data-peer]').forEach((b) => b.onclick = () => {
       const p = this.net.peers.get(b.dataset.peer);
       if (p) this.phone.dial(p, numberOf(p) ?? p.name);
     });
+    this.app.querySelectorAll('[data-listen]').forEach((b) => b.onclick = () => { b.dataset.listen === 'stop' ? this.sup.stop() : this.sup.listen(b.dataset.listen); });
     this.app.querySelectorAll('[data-dial]').forEach((b) => b.onclick = () => this.dialNumber(b.dataset.dial));
     this.app.querySelectorAll('[data-key]').forEach((b) => b.onpointerdown = (e) => { e.preventDefault(); this.pressKey(b.dataset.key); });
   }
@@ -147,11 +152,27 @@ export class DflPhone {
         <button class="sp-callbtn" data-peer="${esc(p.id)}" title="Ring">${ICON.phone}</button></li>`;
     };
     return `
-      <header class="sp-head"><h1>Kontakter</h1><div class="sp-me">${esc(this.me.name)} · DFL zone ${esc(padZone(this.me.zone))} · ${esc(dflNumber(this.me))}</div></header>
+      <header class="sp-head"><h1>Kontakter</h1><div class="sp-me">${esc(this.me.name)} · ${this.me.role === 'SUP' ? 'Supervisor' : 'DFL'} zone ${esc(padZone(this.me.zone))} · ${esc(dflNumber(this.me))}</div></header>
       <div class="sp-scroll">
         <h2>Min zone (${esc(padZone(this.me.zone))})</h2>
         <ul class="sp-list">${mine.map(row).join('') || '<li class="sp-empty">Ingen lokomotivførere i zonen lige nu</li>'}</ul>
         ${others.length ? `<h2>Andre zoner</h2><ul class="sp-list">${others.map(row).join('')}</ul>` : ''}
+      </div>`;
+  }
+
+  // Supervisor: opkald i alle zoner, man kan lytte med (kun lyd – man kan ikke tale).
+  listenHtml() {
+    const calls = this.sup.callList();
+    const cur = this.sup.listening;
+    const mins = (t) => { const s = Math.max(0, Math.round((Date.now() - t) / 1000)); return `${Math.floor(s / 60)}:${String(s % 60).padStart(2, '0')}`; };
+    return `
+      <header class="sp-head"><h1>Lyt med</h1><div class="sp-me">Kun lyd – du kan ikke tale</div></header>
+      <div class="sp-scroll">
+        ${cur ? `<div class="sp-listening">🎧 ${cur.state === 'listening' ? 'Lytter med' : cur.state === 'failed' ? 'Kunne ikke forbinde' : 'Forbinder…'}: ${esc(cur.info.a)} → ${esc(cur.info.b)} <button class="sp-callbtn small stop" data-listen="stop">■</button></div>` : ''}
+        <h2>Opkald lige nu (alle zoner)</h2>
+        <ul class="sp-list">${calls.map((c) => `<li>${this.avatar(padZone(c.zone))}
+          <div class="sp-who"><b>${esc(c.a)} → ${esc(c.b)}</b><small>${c.kind === 'nød' ? 'Nødopkald' : 'Opkald'} · zone ${esc(padZone(c.zone))} · ${mins(c.t0)}</small></div>
+          <button class="sp-callbtn small" data-listen="${esc(c.id)}" title="Lyt med">🎧</button></li>`).join('') || '<li class="sp-empty">Ingen opkald i gang lige nu</li>'}</ul>
       </div>`;
   }
 

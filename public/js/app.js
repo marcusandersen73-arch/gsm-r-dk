@@ -7,6 +7,8 @@ import { Emergency } from './emergency.js';
 import { numberOf, padZone } from './numbers.js';
 import { unlockAudio } from './tones.js';
 import { Archive } from './archive.js';
+import { Listen } from './listen.js';
+import { checkSupCode } from './sup.js';
 import { VERSION, watchForUpdates, wantsAutostart } from './update.js';
 
 const $ = (s) => document.querySelector(s);
@@ -40,9 +42,12 @@ if (params.get('role')) $(`input[name=role][value=${params.get('role')}]`).check
 
 // LKF choose their zone inside the radio (Menu > Zone); only DFL set it here.
 const showRole = () => {
-  const lkf = $('input[name=role]:checked').value === 'LKF';
-  $('#evu-row').hidden = !lkf;
+  const r = $('input[name=role]:checked').value;
+  const lkf = r === 'LKF';
+  $('#evu-row').hidden = !(lkf || r === 'SUP');
   $('#zone-row').hidden = lkf;
+  $('#sup-row').hidden = r !== 'SUP';
+  $('#supcode').required = r === 'SUP';
   $('#zone').disabled = lkf; // a hidden invalid field would block Start without any message
 };
 document.querySelectorAll('input[name=role]').forEach((r) => r.addEventListener('change', showRole));
@@ -60,6 +65,11 @@ $('#setup').addEventListener('submit', async (e) => {
   const prev = load();
   const cfg = { code: $('#code').value.trim(), name: $('#name').value.trim(), zone: padZone($('#zone').value), evu: $('#evu').value.trim() || 'Andet', role, lkfZone: prev.lkfZone };
   if (cfg.code.length < 4) { alert('Gruppekoden skal være mindst 4 tegn.'); return; }
+  if (role === 'SUP') { // supervisor-kode (huskes kun mens fanen er åben, så automatisk genindlæsning ved opdatering virker)
+    let ok = false; try { ok = autostart && sessionStorage.getItem('gsmr-sup-ok') === '1'; } catch {}
+    if (!ok && !(await checkSupCode($('#supcode').value))) { alert('Forkert supervisor-kode.'); return; }
+    try { sessionStorage.setItem('gsmr-sup-ok', '1'); } catch {}
+  }
   save(cfg);
   if (role === 'LKF') cfg.zone = padZone(params.get('zone') ?? cfg.lkfZone ?? '1');
 
@@ -73,7 +83,7 @@ $('#setup').addEventListener('submit', async (e) => {
   let joined = Date.now();
   try { const j = Number(sessionStorage.getItem('gsmr-joined')); if (autostart && j) joined = j; sessionStorage.setItem('gsmr-joined', String(joined)); } catch {}
   const me = { id: crypto.randomUUID(), role, name: cfg.name || role, zone: cfg.zone, joined, rec: true, canDir: typeof window.showDirectoryPicker === 'function', store: (() => { try { return localStorage.getItem('gsmr-store') || 'download'; } catch { return 'download'; } })(), gclient: (() => { try { return localStorage.getItem('gsmr-gclient') || ''; } catch { return ''; } })(), gscript: (() => { try { return localStorage.getItem('gsmr-gscript') || ''; } catch { return ''; } })() };
-  if (role === 'LKF') {
+  if (role !== 'DFL') { // LKF og supervisor (som har radioen) har radionummer og togdata
     // Keep the train number; keep the registration only across an automatic update reload.
     let t = {}; try { t = JSON.parse(localStorage.getItem(TRAIN_KEY)) ?? {}; } catch {}
     Object.assign(me, { num: radioNumber(), train: t.train ?? '', fc: t.fc ?? '01', registered: autostart && !!t.registered, evu: cfg.evu });
@@ -102,6 +112,7 @@ $('#setup').addEventListener('submit', async (e) => {
   who();
   const emergency = new Emergency(net, phone, me, { testTone, forceRelay: params.has('forcerelay') });
   const archive = new Archive(net, me);
+  const listen = new Listen(net, me, phone, emergency);
   for (const x of [phone, emergency]) { x.recEnabled = () => archive.enabled; x.onRecording = (b, m, ext) => archive.submit(b, m, ext); }
   const esc = (t) => String(t).replace(/[<&>]/g, (c) => ({ '<': '&lt;', '&': '&amp;', '>': '&gt;' }[c]));
   // "Opkald optages" vises kun mens et opkald (eller nødopkald) er i gang og optagelse er tændt.
@@ -182,9 +193,40 @@ $('#setup').addEventListener('submit', async (e) => {
   archive.addEventListener('change', renderRec);
   net.addEventListener('peers', renderRec);
   renderRec();
-  const ui = role === 'LKF' ? new CabRadio($('#device'), { net, phone, me, emergency }) : new DflPhone($('#device'), { net, phone, me, emergency });
+  let ui;
+  if (role === 'SUP') {
+    // Supervisor: radio og telefon i hver sin rude; skifteknapper øverst. Kun den viste rude ringer og reagerer på taster.
+    $('#device').innerHTML = '<div id="dev-radio" class="sup-pane"></div><div id="dev-phone" class="sup-pane" hidden></div>';
+    ui = new CabRadio($('#dev-radio'), { net, phone, me, emergency, sup: listen });
+    const dfl = new DflPhone($('#dev-phone'), { net, phone, me, emergency, sup: listen });
+    const bar = $('#sup-bar'); bar.hidden = false;
+    let view = 'radio';
+    const draw = () => {
+      const cur = listen.listening;
+      bar.innerHTML = `<button data-v="radio" class="${view === 'radio' ? 'on' : ''}">GSM-R</button><button data-v="phone" class="${view === 'phone' ? 'on' : ''}">Telefon</button>`
+        + (cur ? `<span class="sup-chip ${cur.state === 'failed' ? 'bad' : ''}">🎧 ${cur.state === 'listening' ? 'Lytter med' : cur.state === 'failed' ? 'Kunne ikke forbinde' : 'Forbinder…'}: ${esc(cur.info.a)} → ${esc(cur.info.b)} <button data-v="stop">■ Stop</button></span>` : '');
+      bar.querySelectorAll('button').forEach((b) => b.onclick = () => {
+        if (b.dataset.v === 'stop') return listen.stop();
+        view = b.dataset.v;
+        $('#dev-radio').hidden = view !== 'radio'; $('#dev-phone').hidden = view !== 'phone';
+        document.body.classList.toggle('lkf', view === 'radio'); document.body.classList.toggle('dfl', view === 'phone');
+        draw();
+      });
+    };
+    document.body.classList.add('lkf');
+    listen.addEventListener('change', draw);
+    draw();
+    // Nyt opkald et sted: besked i både radio og telefon (selve lyt-med-valget ligger under Zone-tasten og i fanen "Lyt med").
+    listen.addEventListener('newcall', (e) => {
+      const c = e.detail;
+      ui.flash(`Nyt opkald zone ${padZone(c.zone)} – tryk 0 for lyt med`, 3500);
+      dfl.toast(`Nyt opkald zone ${padZone(c.zone)}: ${c.a} → ${c.b} – fanen Lyt med`);
+    });
+  } else {
+    ui = role === 'LKF' ? new CabRadio($('#device'), { net, phone, me, emergency }) : new DflPhone($('#device'), { net, phone, me, emergency });
+  }
   ui.onZone = () => { save({ ...load(), lkfZone: me.zone }); who(); };
-  if (role === 'LKF') {
+  if (role !== 'DFL') {
     const setMe = net.setMe.bind(net);
     net.setMe = (patch) => { setMe(patch); try { localStorage.setItem(TRAIN_KEY, JSON.stringify({ train: me.train, fc: me.fc, registered: me.registered })); } catch {} };
   }
@@ -209,7 +251,7 @@ $('#setup').addEventListener('submit', async (e) => {
   peers(); brokers();
   window.addEventListener('beforeunload', () => net.stop());
   $('#leave').onclick = () => { net.stop(); setTimeout(() => location.reload(), 400); };
-  window.gsmr = { net, phone, ui, emergency, archive }; // for debugging in the console
+  window.gsmr = { net, phone, ui, emergency, archive, listen }; // for debugging in the console
 });
 
 watchForUpdates(() => !!phone && (phone.state !== 'idle' || !!window.gsmr?.archive?.queue.length), () => !!phone);

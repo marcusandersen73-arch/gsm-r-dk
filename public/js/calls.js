@@ -3,7 +3,7 @@
 
 export const ICE = [{ urls: 'stun:stun.l.google.com:19302' }, { urls: 'stun:stun.cloudflare.com:3478' }];
 import { Relay } from './relay.js';
-import { CallRecorder } from './recorder.js';
+import { CallRecorder, Tap } from './recorder.js';
 
 const DIRECT_WAIT = 7000; // ms to wait for a direct (WebRTC) connection before using the relay
 export const RING_TIMEOUT = 15000; // BR 101 manual p.205: ringing call auto-rejected after 15 s
@@ -57,6 +57,7 @@ export class Phone extends EventTarget {
     pc.ontrack = (e) => {
       call.stream = e.streams[0];
       call.rec?.addStream(call.stream);
+      call.tap?.add(call.stream);
       if (this.call === call && !call.held) { this.audio.srcObject = call.stream; this.audio.play().catch(() => {}); }
     };
     pc.onconnectionstatechange = () => {
@@ -125,6 +126,7 @@ export class Phone extends EventTarget {
     try { c.pc?.close(); } catch {}
     c.relay = new Relay(this.net, c.peer, c.id, mic, this.audio.volume);
     c.rec?.addStream(c.relay.recStream);
+    c.tap?.add(c.relay.recStream);
     c.connected = true;
     c.relay.paused = !!c.held;
     if (notify) this.net.send(c.peer, 'relay', { call: c.id });
@@ -185,6 +187,7 @@ export class Phone extends EventTarget {
     if (notify) this.net.send(c.peer, 'end', { call: c.id, reason });
     clearTimeout(c.autoReject); clearTimeout(c.giveUp); clearTimeout(c.watchdog);
     this.finishRec(c);
+    c.tap?.close();
     c.relay?.stop();
     try { c.pc?.close(); } catch {}
     this.audio.srcObject = null;
@@ -198,6 +201,18 @@ export class Phone extends EventTarget {
       return;
     }
     this.set('idle', { ended: c, reason, detail });
+  }
+
+  // Lyt med: en blanding af begge sider af det igangværende opkald (se listen.js).
+  async tapStream() {
+    const c = this.call;
+    if (!c) return null;
+    if (!c.tap) {
+      c.tap = new Tap();
+      c.tap.add(c.stream); c.tap.add(c.relay?.recStream);
+      c.tap.add(await getMic(this.opts));
+    }
+    return c.tap.stream;
   }
 
   // Optagelse: kun den der ringede op optager (så der kun kommer én fil pr. opkald).
@@ -224,7 +239,7 @@ export class Phone extends EventTarget {
   dropHeld(reason) {
     const h = this.heldCall;
     if (!h) return;
-    clearTimeout(h.watchdog); this.finishRec(h); h.relay?.stop();
+    clearTimeout(h.watchdog); this.finishRec(h); h.tap?.close(); h.relay?.stop();
     try { h.pc?.close(); } catch {}
     this.heldCall = null;
     this.set(this.state, { heldEnded: h, reason });

@@ -1,0 +1,8 @@
+// Supervisor-kode. Bemærk: siden kører i brugerens egen browser, så koden holder kun almindelige brugere ude –
+// den er ikke sikker mod en der kan læse og ændre programmet. Kun et fingeraftryk (hash) af koden ligger i koden.
+const HASH = 'f561b64fd5e14368b0ba06b3596c89499bf42385a8644cfcfb2a3b33b8bd9bce';
+
+export async function checkSupCode(input) {
+  const buf = await crypto.subtle.digest('SHA-256', new TextEncoder().encode('gsmr-sup/v1:' + String(input).trim()));
+  return [...new Uint8Array(buf)].map((b) => b.toString(16).padStart(2, '0')).join('') === HASH;
+}

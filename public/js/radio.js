@@ -56,7 +56,8 @@ const SVG = {
 };
 
 export class CabRadio {
-  constructor(root, { net, phone, me, emergency, onLog }) {
+  constructor(root, { net, phone, me, emergency, onLog, sup }) {
+    this.root = root; this.sup = sup;
     this.net = net; this.phone = phone; this.me = me; this.emg = emergency; this.log = onLog ?? (() => {});
     emergency?.addEventListener('state', () => { this.home(); this.draw(); });
     try { this.light = localStorage.getItem('gsmr-light') === '1'; } catch { this.light = false; } // sun key: light/dark
@@ -103,12 +104,15 @@ export class CabRadio {
     fit();
     root.querySelectorAll('button[data-k]').forEach((b) => b.addEventListener('pointerdown', (e) => { e.preventDefault(); this.key(b.dataset.k); }));
     window.addEventListener('keydown', (e) => {
-      if (e.target.tagName === 'INPUT') return;
+      if (e.target.tagName === 'INPUT' || !this.visible()) return;
       const map = { ArrowUp: 'up', ArrowDown: 'down', Enter: 's14', Backspace: 's11', Escape: 's11' };
       const k = /^[0-9]$/.test(e.key) ? 's' + e.key : map[e.key];
       if (k) { e.preventDefault(); this.key(k); }
     });
   }
+
+  // Supervisor har både radio og telefon; kun den der vises må ringe og reagere på taster.
+  visible() { return this.root.getClientRects().length > 0; }
 
   // ---------- state helpers ----------
   get registered() { return !!this.me.registered; }
@@ -172,7 +176,7 @@ export class CabRadio {
     // User's layout: 1 = call DFL, 4 = enter train number, 0 = change zone, 5 = dial a number.
     if (k === 's1') return this.dial('1300');
     if (k === 's4') return this.enterTrain();
-    if (k === 's0') return this.enterZone();
+    if (k === 's0') return this.sup ? this.supMenu() : this.enterZone();
     if (k === 's5') return this.wahlMenu(4);
     if (k === 's7') return this.push({ kind: 'list', title: 'Opkaldsmenu', items: WAHL_MENU, sel: 0, onEnter: (i) => this.wahlMenu(i) });
     warnTone();
@@ -184,6 +188,19 @@ export class CabRadio {
       if (!v) return;
       this.net.setMe({ train: v.length < 5 ? pad5(v) : v, registered: false });
       this.register();
+    } });
+  }
+
+  // Supervisor: Zone-tasten åbner et valg: skift zone, eller lyt med opkald i alle zoner (kun lyd, man kan ikke tale).
+  supMenu() {
+    const calls = this.sup.callList();
+    const lis = this.sup.listening;
+    const items = ['Skift zone', ...(lis ? ['Stop lyt med'] : []), ...(calls.length ? calls.map((c) => `Z${padZone(c.zone)} ${String(c.a).slice(0, 8)} > ${String(c.b).slice(0, 8)}${lis?.id === c.id ? ' *' : ''}`) : ['(ingen opkald lige nu)'])];
+    this.push({ kind: 'list', title: 'Zone / Lyt med', items, sel: 0, onEnter: (i) => {
+      if (i === 0) return this.enterZone();
+      if (lis && i === 1) { this.sup.stop(); return this.flash('Lytter ikke med mere'); }
+      const c = calls[i - 1 - (lis ? 1 : 0)];
+      if (c) { this.sup.listen(c.id); this.flash(`Lytter med – kun lyd (zone ${padZone(c.zone)})`, 2500); }
     } });
   }
 
@@ -295,10 +312,11 @@ export class CabRadio {
 
   onCall({ state, call, ended, reason, resumed, heldEnded, remoteHeld }) {
     this.stopTone?.(); this.stopTone = null;
-    if (state === 'dialling') this.stopTone = ringback(); // LKF ringer: den gamle ringetone
+    const vis = this.visible();
+    if (state === 'dialling' && vis) this.stopTone = ringback(); // LKF ringer: den gamle ringetone
     if (state === 'ringing') {
       // DFL ringer til LKF: brugerens optagelse; LKF ringer til LKF: den gamle ringetone
-      this.stopTone = call.remote?.role === 'DFL' ? ringbackLkf(this.phone.audio.volume) : ringing();
+      if (vis) this.stopTone = call.remote?.role === 'DFL' ? ringbackLkf(this.phone.audio.volume) : ringing();
       const n = call.remote?.number;
       if (n) this.hist.rung = [n, ...this.hist.rung.filter((x) => x !== n)].slice(0, 10);
     }

@@ -139,3 +139,16 @@ body.running.dfl #device { overflow: hidden; }
 #rec-banner { position: fixed; top: 10px; left: 50%; transform: translateX(-50%); z-index: 12; background: #b3261ecc; color: #fff; font-size: 12px; padding: 3px 10px; border-radius: 12px; pointer-events: none; }
 .rec-panel { font-size: 13px; margin: 8px 0; padding: 8px 0; border-top: 1px solid #444; border-bottom: 1px solid #444; }
 .rec-panel button { margin-top: 4px; }
+
+/* ---------- Supervisor: radio og telefon i hver sin rude, med skifteknapper ---------- */
+.sup-pane { position: absolute; inset: 0; display: block; }
+.sup-pane[hidden] { display: none; }
+.sup-bar { position: fixed; top: 8px; left: 8px; z-index: 11; display: flex; gap: 6px; align-items: center; }
+.sup-bar button { border-radius: 8px; border: 1px solid #555; background: #222a; color: #ddd; font-size: 14px; padding: 6px 12px; }
+.sup-bar button.on { background: #0a84ff; border-color: #0a84ff; color: #fff; }
+.sup-chip { background: #0a5a2dee; color: #fff; border-radius: 8px; padding: 6px 10px; font-size: 13px; }
+.sup-chip.bad { background: #8a1c1cee; }
+.sup-chip button { margin-left: 6px; padding: 1px 8px; }
+.sp-tabs.four { grid-template-columns: repeat(4, 1fr); }
+.sp-listening { background: #0a5a2d; border-radius: 12px; padding: 10px 12px; margin: 8px 12px; font-size: 14px; display: flex; align-items: center; justify-content: space-between; gap: 8px; }
+.sp-callbtn.stop { background: #8a1c1c; }

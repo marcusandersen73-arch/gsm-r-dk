@@ -1,0 +1,127 @@
+// Lyt med: den der ringer op (eller trykker nødopkald) melder sit opkald ud ("live"), og en supervisor kan bede om at
+// høre med. Lyden (begge sider blandet) sendes i én retning til supervisoren – supervisoren sender selv aldrig lyd.
+import { ICE, iceDone } from './calls.js';
+import { numberOf } from './numbers.js';
+
+const BEAT = 4000, EXPIRE = 12000;
+export const labelOf = (p) => !p ? '?' : p.role === 'LKF' ? (p.registered && p.train ? `Tog ${p.train}` : (p.num ?? p.name)) : (p.name ?? p.role);
+
+export class Listen extends EventTarget {
+  constructor(net, me, phone, emergency) {
+    super();
+    this.net = net; this.me = me; this.phone = phone; this.emergency = emergency;
+    this.calls = new Map(); // supervisor: igangværende opkald i alle zoner
+    this.taps = new Map();  // opkaldets side: sid -> { pc, call }
+    this.cur = null;        // supervisor: det jeg lytter til nu
+    this.liveId = null;
+    net.addEventListener('message', (e) => this.onMsg(e.detail));
+    phone.addEventListener('state', () => this.tick());
+    emergency?.addEventListener('state', () => this.tick());
+    setInterval(() => { this.tick(true); this.prune(); }, BEAT);
+  }
+
+  get isSup() { return this.me.role === 'SUP'; }
+  changed() { this.dispatchEvent(new Event('change')); }
+  get listening() { return this.cur; }
+  callList() { return [...this.calls.values()].sort((a, b) => String(a.zone).localeCompare(String(b.zone)) || a.t0 - b.t0); }
+
+  // ---- Opkaldets side: er mit opkald noget man kan lytte til? ----
+  source() {
+    const c = this.phone.call;
+    if (c?.outgoing && this.phone.state === 'active') {
+      const r = c.remote ?? {};
+      return { id: c.id, kind: 'opkald', zone: this.me.role === 'DFL' ? r.zone ?? this.me.zone : this.me.zone, a: labelOf(this.me), b: labelOf(r), t0: c.t0 ?? (c.t0 = Date.now()), tap: () => this.phone.tapStream() };
+    }
+    const e = this.emergency?.active;
+    if (e && e.initiator === this.me.id) return { id: e.id, kind: 'nød', zone: e.zone, a: labelOf(this.me), b: 'Nødopkald', t0: e.started, tap: () => this.emergency.tapStream() };
+    return null;
+  }
+
+  tick(beat = false) {
+    const s = this.source();
+    if (s) {
+      if (beat || s.id !== this.liveId) this.net.send(null, 'live', { call: s.id, kind: s.kind, zone: s.zone, a: s.a, b: s.b, t0: s.t0 });
+      this.liveId = s.id;
+    } else if (this.liveId) {
+      this.net.send(null, 'live-end', { call: this.liveId });
+      this.closeTaps(this.liveId);
+      this.liveId = null;
+    }
+  }
+
+  closeTaps(callId) {
+    for (const [sid, t] of this.taps) if (t.call === callId) { try { t.pc.close(); } catch {} this.taps.delete(sid); }
+  }
+
+  // ---- Supervisorens side ----
+  prune() {
+    let ch = false;
+    for (const [id, c] of this.calls) if (Date.now() - c.seen > EXPIRE) { this.calls.delete(id); ch = true; if (this.cur?.id === id) this.stop(false); }
+    if (ch) this.changed();
+  }
+
+  async listen(id) {
+    const c = this.calls.get(id);
+    if (!c || !this.isSup) return;
+    this.stop();
+    const sid = crypto.randomUUID();
+    const pc = new RTCPeerConnection({ iceServers: ICE });
+    const audio = new Audio(); audio.autoplay = true;
+    const cur = { id, sid, pc, audio, info: c, state: 'connecting' };
+    this.cur = cur;
+    pc.ontrack = (e) => { audio.srcObject = e.streams[0] ?? new MediaStream([e.track]); audio.play().catch(() => {}); cur.state = 'listening'; this.changed(); };
+    pc.onconnectionstatechange = () => { if (this.cur === cur && ['failed', 'disconnected'].includes(pc.connectionState)) { cur.state = 'failed'; this.changed(); } };
+    pc.addTransceiver('audio', { direction: 'recvonly' }); // supervisoren sender aldrig lyd
+    this.changed();
+    await pc.setLocalDescription(await pc.createOffer());
+    await iceDone(pc);
+    if (this.cur !== cur) return;
+    await this.net.send(c.src, 'listen-offer', { call: id, sid, sdp: pc.localDescription.sdp });
+    cur.timeout = setTimeout(() => { if (this.cur === cur && cur.state === 'connecting') { cur.state = 'failed'; this.changed(); } }, 12000);
+  }
+
+  stop(notify = true) {
+    const c = this.cur;
+    if (!c) return;
+    clearTimeout(c.timeout);
+    if (notify) this.net.send(c.info.src, 'listen-stop', { sid: c.sid });
+    try { c.pc.close(); } catch {}
+    c.audio.srcObject = null;
+    this.cur = null;
+    this.changed();
+  }
+
+  setVolume(v) { if (this.cur) this.cur.audio.volume = v; }
+
+  async onMsg(m) {
+    if (m.type === 'live') {
+      if (!this.isSup) return;
+      const isNew = !this.calls.has(m.call);
+      this.calls.set(m.call, { id: m.call, src: m.from, kind: m.kind, zone: m.zone, a: m.a, b: m.b, t0: m.t0, seen: Date.now() });
+      this.changed();
+      if (isNew) this.dispatchEvent(new CustomEvent('newcall', { detail: this.calls.get(m.call) }));
+    } else if (m.type === 'live-end') {
+      if (this.calls.delete(m.call)) { if (this.cur?.id === m.call) this.stop(false); this.changed(); }
+    } else if (m.type === 'listen-answer') {
+      if (this.cur?.sid === m.sid) await this.cur.pc.setRemoteDescription({ type: 'answer', sdp: m.sdp }).catch(() => {});
+    } else if (m.type === 'listen-stop') {
+      const t = this.taps.get(m.sid);
+      if (t) { try { t.pc.close(); } catch {} this.taps.delete(m.sid); }
+    } else if (m.type === 'listen-offer') {
+      if (this.net.peers.get(m.from)?.role !== 'SUP') return; // kun supervisorer må lytte med
+      const s = this.source();
+      if (!s || s.id !== m.call) return;
+      const stream = await s.tap();
+      if (!stream) return;
+      const pc = new RTCPeerConnection({ iceServers: ICE });
+      await pc.setRemoteDescription({ type: 'offer', sdp: m.sdp });
+      const tr = pc.getTransceivers()[0];
+      tr.direction = 'sendonly'; // kun ud: supervisoren kan ikke tale med
+      await tr.sender.replaceTrack(stream.getAudioTracks()[0]);
+      await pc.setLocalDescription(await pc.createAnswer());
+      await iceDone(pc);
+      this.taps.set(m.sid, { pc, call: m.call });
+      this.net.send(m.from, 'listen-answer', { sid: m.sid, sdp: pc.localDescription.sdp });
+    }
+  }
+}
