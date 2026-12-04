@@ -196,6 +196,12 @@ $('#setup').addEventListener('submit', async (e) => {
     const dfl = new DeskPhone($('#dev-phone'), { net, phone, me, emergency, sup: listen });
     const bar = $('#sup-bar'); bar.hidden = false;
     let view = 'radio';
+    const setView = (v) => {
+      view = v;
+      $('#dev-radio').hidden = view !== 'radio'; $('#dev-phone').hidden = view !== 'phone';
+      document.body.classList.toggle('lkf', view === 'radio'); document.body.classList.toggle('dfl', view === 'phone');
+      draw();
+    };
     const draw = () => {
       const cur = listen.listening;
       bar.innerHTML = `<button data-v="radio" class="${view === 'radio' ? 'on' : ''}">GSM-R</button><button data-v="phone" class="${view === 'phone' ? 'on' : ''}">Telefon</button>`
@@ -204,10 +210,7 @@ $('#setup').addEventListener('submit', async (e) => {
         if (b.dataset.v === 'stop') return listen.stop();
         if (b.dataset.v === 'talk') return listen.talk();
         if (b.dataset.v === 'kill') return listen.endCall(listen.listening?.id);
-        view = b.dataset.v;
-        $('#dev-radio').hidden = view !== 'radio'; $('#dev-phone').hidden = view !== 'phone';
-        document.body.classList.toggle('lkf', view === 'radio'); document.body.classList.toggle('dfl', view === 'phone');
-        draw();
+        setView(b.dataset.v);
       });
     };
     document.body.classList.add('lkf');
@@ -216,8 +219,7 @@ $('#setup').addEventListener('submit', async (e) => {
     // Nyt opkald et sted: besked i både radio og telefon (selve lyt-med-valget ligger under Zone-tasten og i fanen "Lyt med").
     listen.addEventListener('newcall', (e) => {
       const c = e.detail;
-      ui.flash(`Opkald zone ${padZone(c.zone)} – tast 0`, 3500);
-      dfl.toast(`Nyt opkald zone ${padZone(c.zone)}: ${c.a} → ${c.b} – tryk Lyt med`);
+      if (view !== 'phone') setView('phone'); // opkaldet ringer ind på telefonen: løft røret for at lytte med
     });
   } else {
     ui = role === 'LKF' ? new CabRadio($('#device'), { net, phone, me, emergency }) : new DeskPhone($('#device'), { net, phone, me, emergency });

@@ -14,6 +14,7 @@ export class Listen extends EventTarget {
     this.calls = new Map(); // supervisor: igangværende opkald i alle zoner
     this.taps = new Map();  // opkaldets side: sid -> { pc, call }
     this.cur = null;        // supervisor: det jeg lytter til nu
+    this.queue = [];        // supervisor: nye opkald der venter på at blive taget (som indgående opkald)
     this.liveId = null;
     net.addEventListener('message', (e) => this.onMsg(e.detail));
     phone.addEventListener('state', () => this.tick());
@@ -32,6 +33,9 @@ export class Listen extends EventTarget {
   }
   changed() { this.dispatchEvent(new Event('change')); }
   get listening() { return this.cur; }
+  pending() { this.queue = this.queue.filter((id) => this.calls.has(id)); return this.queue.length ? { ...this.calls.get(this.queue[0]), more: this.queue.length - 1 } : null; }
+  accept() { const id = this.queue.shift(); if (id) this.listen(id); this.changed(); }
+  skip() { this.queue.shift(); this.changed(); }
   callList() { return [...this.calls.values()].sort((a, b) => String(a.zone).localeCompare(String(b.zone)) || a.t0 - b.t0); }
 
   // ---- Opkaldets side: er mit opkald noget man kan lytte til? ----
@@ -81,6 +85,7 @@ export class Listen extends EventTarget {
   async listen(id) {
     const c = this.calls.get(id);
     if (!c || !this.isSup) return;
+    this.queue = this.queue.filter((q) => q !== id);
     this.stop();
     const sid = crypto.randomUUID();
     const pc = new RTCPeerConnection({ iceServers: ICE });
@@ -142,6 +147,7 @@ export class Listen extends EventTarget {
       const isNew = !this.calls.has(m.call);
       this.calls.set(m.call, { id: m.call, src: m.from, kind: m.kind, zone: m.zone, a: m.a, b: m.b, t0: m.t0, seen: Date.now() });
       this.changed();
+      if (isNew) this.queue.push(m.call);
       if (isNew) this.dispatchEvent(new CustomEvent('newcall', { detail: this.calls.get(m.call) }));
     } else if (m.type === 'live-end') {
       if (this.calls.delete(m.call)) { if (this.cur?.id === m.call) this.stop(false); this.changed(); }

@@ -215,6 +215,8 @@ export class DeskPhone {
   draw() {
     const v = this.view(), st = this.phone.state, c = this.phone.call ?? {};
     let l1 = '', l2 = '', blink = false;
+    const inc = v === 'idle' && this.me.sup && this.sup && !this.sup.listening ? this.sup.pending() : null;
+    if (inc && !this.supRing) this.supRing = ringing(); else if (!inc && this.supRing) { this.supRing(); this.supRing = null; }
     const clock = new Date().toTimeString().slice(0, 5);
     if (this.msg) { l1 = this.msg; l2 = this.msgSub ?? ''; }
     else if (v === 'emergency') {
@@ -226,6 +228,12 @@ export class DeskPhone {
       if (st === 'ringing') { l1 = 'Opkald'; l2 = t; blink = true; }
       else if (st === 'dialling') { l1 = 'Ringer…'; l2 = t; }
       else { l1 = this.callTime() + (c.relay ? ' · relæ' : '') + (c.muted ? ' · lyd fra' : '') + (c.held ? ' · hold' : ''); l2 = t; }
+    } else if (this.me.sup && this.sup?.listening) {
+      const cur = this.sup.listening, lab = (x) => String(x).replace(/^Tog /, '').slice(0, 7);
+      l1 = cur.state !== 'listening' ? 'Forbinder…' : cur.talking ? 'TALER · SET stop' : 'SET tal · ✕ afbryd'; l2 = `${lab(cur.info.a)}>${lab(cur.info.b)}`;
+    } else if (inc) {
+      const lab = (x) => String(x).replace(/^Tog /, '').slice(0, 6);
+      l1 = `Opkald Z${padZone(inc.zone)}${inc.more ? ' +' + inc.more : ''}`; l2 = `${lab(inc.a)}>${lab(inc.b)}`; blink = true;
     } else if (this.mode === 'listen' && !this.me.sup) {
       l1 = 'Lyt med · kode'; l2 = '*'.repeat(this.code.length) || 'Kode?';
     } else if (this.mode !== 'dial') {
@@ -249,7 +257,7 @@ export class DeskPhone {
     this.zoneNote();
     this.$('.dp-l1').textContent = l1.slice(0, 22);
     const l2e = this.$('.dp-l2'); l2e.innerHTML = '<span></span>'; l2e.firstChild.textContent = l2.slice(-14); l2e.classList.toggle('blink', blink);
-    const off = v === 'call' || v === 'emergency' || this.offhook;
+    const off = v === 'call' || v === 'emergency' || this.offhook || !!(this.me.sup && this.sup?.listening);
     const eb = this.$('.dp-emg'); if (eb) { eb.querySelector('small').textContent = v === 'emergency' ? 'tryk på røret for at afslutte' : 'tryk her, så røret'; }
     this.$('.dp').classList.toggle('off', off); this.fit?.();
     if (this.cordOff !== off) {
@@ -281,6 +289,10 @@ export class DeskPhone {
   handset(esc_ = false) {
     const v = this.view(), st = this.phone.state;
     if (v === 'emergency') return this.emg.canEnd ? this.emg.end() : undefined; // læg på = tryk på røret
+    if (this.me.sup && this.sup && v === 'idle') {
+      if (this.sup.listening) { this.sup.stop(); return this.draw(); }
+      if (this.sup.pending()) { esc_ ? this.sup.skip() : this.sup.accept(); return this.draw(); }
+    }
     if (v === 'call') return st === 'ringing' ? (esc_ ? this.phone.reject() : this.phone.accept()) : this.phone.hangup();
     // Nød: tryk på NØD og derefter røret → nødopkald til alle i zonen
     if (this.emgArmed && !esc_) { this.emgArmed = false; clearTimeout(this.emgT); this.offhook = true; beep(425, 120, 0.08); return this.emg.start(); }
@@ -306,6 +318,7 @@ export class DeskPhone {
     if (f === 'call') { if (this.view() === 'idle' && this.dialled) { this.offhook = true; return this.dialNumber(this.dialled); } return this.handset(); }
     if (f === 'hang') { if (this.sup?.listening) { this.sup.stop(); return this.draw(); } return this.handset(true); }
     if (f === 'clear') {
+      if (this.me.sup && this.sup && v === 'idle' && !this.sup.listening && this.sup.pending()) { this.sup.skip(); return this.draw(); }
       if (this.sup?.listening && this.me.sup) { this.sup.endCall(this.sup.listening.id); this.toast('Opkald afbrudt'); return this.draw(); }
       if (st === 'ringing') return this.phone.reject();
       if (this.mode === 'listen' && !this.me.sup) this.code = this.code.slice(0, -1);
@@ -334,6 +347,8 @@ export class DeskPhone {
       return this.draw();
     }
     if (f === 'set') {
+      if (this.me.sup && this.sup && v === 'idle' && !this.sup.listening && this.sup.pending()) { this.sup.accept(); return this.draw(); }
+      if (this.me.sup && this.sup?.listening && v === 'idle') { this.sup.talk(); return this.draw(); }
       if (v === 'call' && st === 'ringing') return this.phone.accept();
       if (v !== 'idle') return;
       if (this.mode === 'listen') {
