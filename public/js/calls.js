@@ -215,6 +215,32 @@ export class Phone extends EventTarget {
     return c.tap.stream;
   }
 
+  // Supervisor bryder ind: bland supervisorens stemme ind i min udgående lyd, så den anden part også hører ham (kun direkte opkald).
+  async inject(stream) {
+    const c = this.call;
+    if (!c?.pc || c.relay) return false;
+    if (!c.mix) {
+      const ac = new AudioContext(); ac.resume().catch(() => {});
+      const dst = ac.createMediaStreamDestination();
+      ac.createMediaStreamSource(await getMic(this.opts)).connect(dst);
+      c.mix = { ac, dst, ids: new Set() };
+      if (!c.muted && !c.held) c.pc.getSenders().forEach((s) => s.track && s.replaceTrack(dst.stream.getAudioTracks()[0]).catch(() => {}));
+    }
+    if (!c.mix.ids.has(stream.id)) { c.mix.ids.add(stream.id); c.mix.ac.createMediaStreamSource(stream).connect(c.mix.dst); }
+    return true;
+  }
+
+  async uninject() {
+    const c = this.call;
+    if (!c?.mix) return;
+    const m = c.mix; c.mix = null;
+    try {
+      const t = (await getMic(this.opts)).getAudioTracks()[0];
+      if (!c.muted && !c.held) c.pc?.getSenders().forEach((s) => s.track && s.replaceTrack(t).catch(() => {}));
+    } catch {}
+    m.ac.close().catch(() => {});
+  }
+
   // Optagelse: kun den der ringede op optager (så der kun kommer én fil pr. opkald).
   async startRec() {
     const c = this.call;

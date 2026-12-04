@@ -187,7 +187,7 @@ export class DeskPhone {
         l1 = `${name} ${this.idx + 1}/${items.length}${it.tag ? ' ' + it.tag : ''}`; l2 = it.text;
       }
       const cur = this.sup?.listening;
-      if (this.mode === 'listen' && cur) l1 = cur.state === 'listening' ? 'Lytter · SET stop' : 'Forbinder…';
+      if (this.mode === 'listen' && cur) l1 = cur.state !== 'listening' ? 'Forbinder…' : cur.talking ? 'TALER · SET stop' : 'Lytter · SET tal';
     } else {
       const { up, total } = this.net.brokerCount();
       l1 = `${new Date().toLocaleDateString('da-DK', { month: '2-digit', day: '2-digit' }).replace('/', '-').replace('.', '-')} ${clock} ${'▂▄▆█'.slice(0, up ? Math.max(1, Math.round((up / total) * 4)) : 0).padEnd(4, '·')}`;
@@ -235,7 +235,7 @@ export class DeskPhone {
     keyClick();
     const v = this.view(), st = this.phone.state;
     if (f === 'call') return this.handset();
-    if (f === 'hang') return this.handset(true);
+    if (f === 'hang') { if (this.sup?.listening) { this.sup.stop(); return this.draw(); } return this.handset(true); }
     if (f === 'clear') {
       if (st === 'ringing') return this.phone.reject();
       if (this.mode === 'listen' && !this.me.sup) this.code = this.code.slice(0, -1);
@@ -262,7 +262,7 @@ export class DeskPhone {
       if (v !== 'idle') return;
       if (this.mode === 'listen') {
         if (!this.me.sup) { const ok = await this.sup.unlock(this.code); this.code = ''; if (!ok) this.toast('Forkert kode'); return this.draw(); }
-        if (this.sup.listening) { this.sup.stop(); return this.draw(); }
+        if (this.sup.listening) { this.sup.talk(); return this.draw(); }
         const it = this.list()[this.idx]; if (it) this.sup.listen(it.listen); return this.draw();
       }
       if (this.mode !== 'dial') {

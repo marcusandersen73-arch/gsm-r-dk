@@ -1,6 +1,6 @@
 // Lyt med: den der ringer op (eller trykker nødopkald) melder sit opkald ud ("live"), og en supervisor kan bede om at
 // høre med. Lyden (begge sider blandet) sendes i én retning til supervisoren – supervisoren sender selv aldrig lyd.
-import { ICE, iceDone } from './calls.js';
+import { ICE, iceDone, getMic } from './calls.js';
 import { numberOf } from './numbers.js';
 import { checkSupCode } from './sup.js';
 
@@ -39,7 +39,7 @@ export class Listen extends EventTarget {
     const c = this.phone.call;
     if (c?.outgoing && this.phone.state === 'active') {
       const r = c.remote ?? {};
-      return { id: c.id, kind: 'opkald', zone: this.me.role === 'LKF' ? this.me.zone : r.zone ?? this.me.zone, a: labelOf(this.me), b: labelOf(r), t0: c.t0 ?? (c.t0 = Date.now()), tap: () => this.phone.tapStream() };
+      return { id: c.id, kind: 'opkald', zone: this.me.role === 'LKF' ? this.me.zone : r.zone ?? this.me.zone, a: labelOf(this.me), b: labelOf(r), t0: c.t0 ?? (c.t0 = Date.now()), tap: () => this.phone.tapStream(), inject: (st) => this.phone.inject(st), uninject: () => this.phone.uninject() };
     }
     const e = this.emergency?.active;
     if (e && e.initiator === this.me.id) return { id: e.id, kind: 'nød', zone: e.zone, a: labelOf(this.me), b: 'Nødopkald', t0: e.started, tap: () => this.emergency.tapStream() };
@@ -59,7 +59,16 @@ export class Listen extends EventTarget {
   }
 
   closeTaps(callId) {
-    for (const [sid, t] of this.taps) if (t.call === callId) { try { t.pc.close(); } catch {} this.taps.delete(sid); }
+    for (const [sid, t] of this.taps) if (t.call === callId) this.dropTap(sid);
+  }
+
+  dropTap(sid) {
+    const t = this.taps.get(sid);
+    if (!t) return;
+    try { t.pc.close(); } catch {}
+    if (t.audio) t.audio.srcObject = null;
+    this.taps.delete(sid);
+    if (t.talking) { t.talking = false; this.phone.uninject?.(); this.dispatchEvent(new CustomEvent('barge', { detail: false })); }
   }
 
   // ---- Supervisorens side ----
@@ -80,7 +89,12 @@ export class Listen extends EventTarget {
     this.cur = cur;
     pc.ontrack = (e) => { audio.srcObject = e.streams[0] ?? new MediaStream([e.track]); audio.play().catch(() => {}); cur.state = 'listening'; this.changed(); };
     pc.onconnectionstatechange = () => { if (this.cur === cur && ['failed', 'disconnected'].includes(pc.connectionState)) { cur.state = 'failed'; this.changed(); } };
-    pc.addTransceiver('audio', { direction: 'recvonly' }); // supervisoren sender aldrig lyd
+    // Supervisoren kan bryde ind: mikrofonen er slukket, til man trykker "tal" (talk()).
+    try {
+      const mic = (await getMic()).getAudioTracks()[0].clone(); mic.enabled = false;
+      pc.addTransceiver(mic, { direction: 'sendrecv' });
+      cur.mic = mic;
+    } catch { pc.addTransceiver('audio', { direction: 'recvonly' }); }
     this.changed();
     await pc.setLocalDescription(await pc.createOffer());
     await iceDone(pc);
@@ -89,9 +103,20 @@ export class Listen extends EventTarget {
     cur.timeout = setTimeout(() => { if (this.cur === cur && cur.state === 'connecting') { cur.state = 'failed'; this.changed(); } }, 12000);
   }
 
+  get talking() { return !!this.cur?.talking; }
+  talk(on = !this.talking) {
+    const c = this.cur;
+    if (!c?.mic || c.state !== 'listening') return false;
+    c.mic.enabled = on; c.talking = on;
+    this.net.send(c.info.src, 'barge', { sid: c.sid, on });
+    this.changed();
+    return on;
+  }
+
   stop(notify = true) {
     const c = this.cur;
     if (!c) return;
+    c.mic?.stop();
     clearTimeout(c.timeout);
     if (notify) this.net.send(c.info.src, 'listen-stop', { sid: c.sid });
     try { c.pc.close(); } catch {}
@@ -114,8 +139,13 @@ export class Listen extends EventTarget {
     } else if (m.type === 'listen-answer') {
       if (this.cur?.sid === m.sid) await this.cur.pc.setRemoteDescription({ type: 'answer', sdp: m.sdp }).catch(() => {});
     } else if (m.type === 'listen-stop') {
+      this.dropTap(m.sid);
+    } else if (m.type === 'barge') {
       const t = this.taps.get(m.sid);
-      if (t) { try { t.pc.close(); } catch {} this.taps.delete(m.sid); }
+      if (!t || this.net.peers.get(m.from)?.sup !== true) return;
+      t.talking = !!m.on;
+      if (m.on) { if (t.remote) { if (t.src?.inject) t.src.inject(t.remote); } } else { t.src?.uninject?.(); }
+      this.dispatchEvent(new CustomEvent('barge', { detail: !!m.on }));
     } else if (m.type === 'listen-offer') {
       const req = this.net.peers.get(m.from);
       if (req?.role !== 'SUP' || !req.sup) return; // kun supervisorer må lytte med
@@ -124,13 +154,16 @@ export class Listen extends EventTarget {
       const stream = await s.tap();
       if (!stream) return;
       const pc = new RTCPeerConnection({ iceServers: ICE });
+      const entry = { pc, call: m.call, src: s, audio: new Audio(), remote: null };
+      entry.audio.autoplay = true;
+      pc.ontrack = (ev) => { entry.remote = ev.streams[0] ?? new MediaStream([ev.track]); entry.audio.srcObject = entry.remote; entry.audio.play().catch(() => {}); if (entry.talking && s.inject) s.inject(entry.remote); };
+      this.taps.set(m.sid, entry);
       await pc.setRemoteDescription({ type: 'offer', sdp: m.sdp });
       const tr = pc.getTransceivers()[0];
-      tr.direction = 'sendonly'; // kun ud: supervisoren kan ikke tale med
+      tr.direction = 'sendrecv'; // ud: opkaldet. Ind: supervisorens stemme, hvis han bryder ind
       await tr.sender.replaceTrack(stream.getAudioTracks()[0]);
       await pc.setLocalDescription(await pc.createAnswer());
       await iceDone(pc);
-      this.taps.set(m.sid, { pc, call: m.call });
       this.net.send(m.from, 'listen-answer', { sid: m.sid, sdp: pc.localDescription.sdp });
     }
   }
