@@ -192,7 +192,7 @@ export class DeskPhone {
       if (this.mode === 'listen' && cur) l1 = cur.state !== 'listening' ? 'Forbinder…' : cur.talking ? 'TALER · SET stop' : 'Lytter · SET tal';
     } else {
       const { up, total } = this.net.brokerCount();
-      if (this.emgArmed) { l1 = 'Tryk NØD igen'; l2 = 'Zone ' + padZone(this.me.zone); blink = true; }
+      if (this.emgArmed) { l1 = 'Nød: tag røret'; l2 = 'Zone ' + padZone(this.me.zone); blink = true; }
       else if (this.offhook) { l1 = 'Tast nummer'; l2 = this.dialled; }
       else l1 = `${new Date().toLocaleDateString('da-DK', { month: '2-digit', day: '2-digit' }).replace('/', '-').replace('.', '-')} ${clock} ${'▂▄▆█'.slice(0, up ? Math.max(1, Math.round((up / total) * 4)) : 0).padEnd(4, '·')}`;
       if (!this.offhook && !this.emgArmed) l2 = this.dialled || (this.me.role === 'SUP' ? 'Supervisor' : dflNumber(this.me));
@@ -214,7 +214,7 @@ export class DeskPhone {
 
   dialNumber(n) {
     const p = resolve(n, this.me, this.net.list());
-    if (!p) return this.toast('Intet svar', n);
+    if (!p) { this.offhook = false; return this.toast('Intet svar', n); }
     this.phone.dial(p, n);
   }
 
@@ -226,16 +226,19 @@ export class DeskPhone {
     if (this.mode !== 'dial') { this.mode = 'dial'; }
     if (this.dialled.length < 10) this.dialled += k;
     this.draw();
-    if (this.offhook && /^\d{8}$/.test(this.dialled)) this.dialNumber(this.dialled);
   }
 
   handset(esc_ = false) {
     const v = this.view(), st = this.phone.state;
     if (v === 'emergency') { if (esc_ && this.emg.canEnd) return this.emg.end(); this.offhook = !this.offhook; return this.draw(); } // røret alene afslutter ikke nødopkaldet (R eller den røde knap gør)
     if (v === 'call') return st === 'ringing' ? (esc_ ? this.phone.reject() : this.phone.accept()) : this.phone.hangup();
-    if (this.offhook || esc_) { this.offhook = false; this.dialled = ''; this.mode = 'dial'; return this.draw(); }
+    // Nød: tryk på NØD og derefter røret → nødopkald til alle i zonen
+    if (this.emgArmed && !esc_) { this.emgArmed = false; clearTimeout(this.emgT); this.offhook = true; beep(425, 120, 0.08); return this.emg.start(); }
+    if (esc_) { this.offhook = false; this.dialled = ''; this.emgArmed = false; this.mode = 'dial'; return this.draw(); }
+    // Opkald: skriv nummeret og tryk på røret → ringer op
+    if (this.dialled) { this.offhook = true; return this.dialNumber(this.dialled); }
+    if (this.offhook) { this.offhook = false; return this.draw(); }
     this.offhook = true; this.mode = 'dial'; beep(425, 120, 0.08);
-    if (this.dialled) this.dialNumber(this.dialled);
     this.draw();
   }
 
@@ -245,8 +248,9 @@ export class DeskPhone {
     if (f === 'emg') {
       if (this.me.role === 'SUP') return;
       if (this.emg?.active) return this.emg.canEnd ? this.emg.end() : undefined;
-      if (!this.emgArmed) { this.emgArmed = true; clearTimeout(this.emgT); this.emgT = setTimeout(() => { this.emgArmed = false; this.draw(); }, 3500); return this.draw(); }
-      this.emgArmed = false; clearTimeout(this.emgT); this.offhook = false; return this.emg.start();
+      this.emgArmed = !this.emgArmed; clearTimeout(this.emgT);
+      if (this.emgArmed) this.emgT = setTimeout(() => { this.emgArmed = false; this.draw(); }, 10000);
+      return this.draw();
     }
     if (f === 'call') return this.handset();
     if (f === 'hang') { if (this.sup?.listening) { this.sup.stop(); return this.draw(); } return this.handset(true); }
