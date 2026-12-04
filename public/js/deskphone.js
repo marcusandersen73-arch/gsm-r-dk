@@ -232,13 +232,13 @@ export class DeskPhone {
     }
     this.$('.dp-l1').textContent = l1.slice(0, 22);
     const l2e = this.$('.dp-l2'); l2e.innerHTML = '<span></span>'; l2e.firstChild.textContent = l2.slice(-14); l2e.classList.toggle('blink', blink);
-    const off = v === 'call' || this.offhook;
+    const off = v === 'call' || v === 'emergency' || this.offhook;
     const eb = this.$('.dp-emg'); if (eb) { eb.querySelector('small').textContent = v === 'emergency' ? 'tryk på røret for at afslutte' : 'tryk her, så røret'; }
     this.$('.dp').classList.toggle('off', off); this.fit?.();
     if (this.cordOff !== off) {
       const first = this.cordOff === undefined;
       this.cordOff = off;
-      if (first) this.setHs(off ? 1 : 0); else this.animHs(off ? 1 : 0);
+      if (first) this.setHs(off ? 1 : 0); else this.setHs(off ? 1 : 0);
     }
     this.$('.dp').classList.toggle('ringing', v === 'call' && st === 'ringing' || v === 'emergency');
     this.$('[data-f=mute]').classList.toggle('on', !!c.muted);
