@@ -6,6 +6,7 @@
 // Texts are Danish (own translation, not from a Danish source).
 import { keyClick, warnTone, ringback, ringbackLkf, ringing, beep } from './tones.js';
 import { resolve, pad5, padZone, numberOf } from './numbers.js';
+import { VERSION } from './update.js';
 
 // Display in logical units; proportions measured on the user's photo (display ≈ 1.61 : 1).
 const W = 400, H = 248;
@@ -59,7 +60,7 @@ export class CabRadio {
   constructor(root, { net, phone, me, emergency, onLog, sup }) {
     this.root = root; this.sup = sup;
     this.net = net; this.phone = phone; this.me = me; this.emg = emergency; this.log = onLog ?? (() => {});
-    emergency?.addEventListener('state', () => { this.home(); this.draw(); });
+    emergency?.addEventListener('state', () => { this.standby = false; this.home(); this.draw(); });
     try { this.light = localStorage.getItem('gsmr-light') === '1'; } catch { this.light = false; } // sun key: light/dark
     this.volume = 3; // 1..5
     this.mode = null; // 'volume' while adjusting
@@ -67,6 +68,11 @@ export class CabRadio {
     this.screen = { kind: 'main' };
     this.msg = null;
     this.hist = { dialled: [], rung: [] };
+    this.events = [];      // logbog (taste 6)
+    this.standby = false;  // taste 3: skærmen slukket til en tast trykkes
+    const flag = (k, d) => { try { const v = localStorage.getItem(k); return v === null ? d : v === '1'; } catch { return d; } };
+    this.loud = flag('gsmr-loud', false);       // højttaler (hård tast over skærmen)
+    this.keySound = flag('gsmr-keysound', true);
     this.build(root);
     phone.addEventListener('state', (e) => this.onCall(e.detail));
     this.applyVolume();
@@ -119,16 +125,19 @@ export class CabRadio {
   push(s) { this.stack.push(this.screen); this.screen = s; this.draw(); }
   pop() { this.screen = this.stack.pop() ?? { kind: 'main' }; this.draw(); }
   home() { this.stack = []; this.screen = { kind: 'main' }; this.draw(); }
+  note(text) { this.events.unshift({ t: new Date(), text }); this.events.length = Math.min(this.events.length, 30); }
   flash(text, ms = 1800, then) {
+    this.note(text);
     this.msg = { text, until: Date.now() + ms };
     setTimeout(() => { if (this.msg?.text === text) this.msg = null; then?.(); this.draw(); }, ms);
     this.draw();
   }
-  applyVolume() { const v = [0.2, 0.4, 0.6, 0.8, 1][this.volume - 1]; this.phone.audio.volume = v; this.phone.call?.relay?.setVolume(v); this.emg?.setVolume(v); }
+  applyVolume() { const v = this.loud ? 1 : [0.2, 0.4, 0.6, 0.8, 1][this.volume - 1]; this.phone.audio.volume = v; this.phone.call?.relay?.setVolume(v); this.emg?.setVolume(v); }
 
   // ---------- keys ----------
   key(k) {
-    keyClick();
+    if (this.standby) { this.standby = false; return this.draw(); } // første tast vækker radioen
+    if (this.keySound) keyClick();
     if (k === 'enter') k = 's14';
     const st = this.phone.state;
 
@@ -163,7 +172,8 @@ export class CabRadio {
 
     if (k === 'reset') { this.home(); return; }
     if (k === 'pc') return this.dial('1300');
-    if (['emg', 'zub', 'pa', 'ic'].includes(k)) return warnTone(); // not implemented yet
+    if (k === 'pa') return this.toggleLoud();
+    if (['zub', 'ic'].includes(k)) return warnTone(); // Togpersonale og Intercom er opkald – endnu ikke lavet
 
     const s = this.screen;
     if (s.kind === 'main') return this.keyMain(k);
@@ -178,6 +188,11 @@ export class CabRadio {
     if (k === 's4') return this.enterTrain();
     if (k === 's0') return this.sup ? this.supMenu() : this.enterZone();
     if (k === 's5') return this.wahlMenu(4);
+    if (k === 's2') return this.netInfo();
+    if (k === 's3') { this.standby = true; return this.draw(); }
+    if (k === 's6') return this.logbook();
+    if (k === 's8') return this.toggleRegistration();
+    if (k === 's9') return this.settings();
     if (k === 's7') return this.push({ kind: 'list', title: 'Opkaldsmenu', items: WAHL_MENU, sel: 0, onEnter: (i) => this.wahlMenu(i) });
     warnTone();
   }
@@ -188,6 +203,48 @@ export class CabRadio {
       if (!v) return;
       this.net.setMe({ train: v.length < 5 ? pad5(v) : v, registered: false });
       this.register();
+    } });
+  }
+
+  // ---------- funktioner der ikke er opkald ----------
+  toggleLoud() {
+    this.loud = !this.loud;
+    try { localStorage.setItem('gsmr-loud', this.loud ? '1' : '0'); } catch {}
+    this.applyVolume();
+    this.flash(this.loud ? 'Højttaler til' : 'Højttaler fra', 1500);
+  }
+
+  // Softkey 2: netværksstatus
+  netInfo() {
+    const { up, total } = this.net.brokerCount();
+    const online = this.net.list().length;
+    const items = ['Net: GSM-R DK', `Mødesteder: ${up} af ${total}`, `Signal: ${up ? Math.max(1, Math.round((up / total) * 5)) : 0} af 5`, `Online: ${online} andre`, `Version: ${VERSION}`];
+    this.push({ kind: 'list', title: 'Netværk', items, sel: 0, onEnter: () => {} });
+  }
+
+  // Softkey 6: logbog over hændelser (nyeste først)
+  logbook() {
+    const hh = (d) => `${String(d.getHours()).padStart(2, '0')}:${String(d.getMinutes()).padStart(2, '0')}`;
+    const items = this.events.length ? this.events.map((e) => `${hh(e.t)} ${e.text}`.slice(0, 34)) : ['(ingen hændelser endnu)'];
+    this.push({ kind: 'list', title: 'Logbog', items, sel: 0, onEnter: () => {} });
+  }
+
+  // Softkey 8: tilmeld/afmeld tog med ét tryk
+  toggleRegistration() {
+    if (!this.me.train) return this.flash('Ingen tognummer – tast 4', 2200);
+    if (this.registered) this.deregister(); else this.register();
+  }
+
+  // Softkey 9: indstillinger
+  settings() {
+    const onoff = (b) => (b ? 'til' : 'fra');
+    const items = [`Visning: ${this.light ? 'lys' : 'mørk'}`, `Tastelyd: ${onoff(this.keySound)}`, `Højttaler: ${onoff(this.loud)}`, 'Lydstyrke', 'Standby'];
+    this.push({ kind: 'list', title: 'Indstillinger', items, sel: 0, onEnter: (i) => {
+      if (i === 0) { this.light = !this.light; try { localStorage.setItem('gsmr-light', this.light ? '1' : '0'); } catch {} this.flash(`Visning: ${this.light ? 'lys' : 'mørk'}`, 1200); }
+      else if (i === 1) { this.keySound = !this.keySound; try { localStorage.setItem('gsmr-keysound', this.keySound ? '1' : '0'); } catch {} this.flash(`Tastelyd ${onoff(this.keySound)}`, 1200); }
+      else if (i === 2) this.toggleLoud();
+      else if (i === 3) { this.mode = 'volume'; this.draw(); }
+      else if (i === 4) { this.standby = true; this.draw(); }
     } });
   }
 
@@ -319,6 +376,9 @@ export class CabRadio {
   onCall({ state, call, ended, reason, resumed, heldEnded, remoteHeld }) {
     this.stopTone?.(); this.stopTone = null;
     const vis = this.visible();
+    if (state === 'ringing') this.standby = false;
+    if (state === 'dialling') this.note(`Ringer til ${call?.dialled ?? ''}`);
+    if (state === 'ringing') this.note(`Opkald fra ${call?.remote?.number ?? call?.remote?.name ?? ''}`);
     if (state === 'dialling' && vis) this.stopTone = ringback(); // LKF ringer: den gamle ringetone
     if (state === 'ringing') {
       // DFL ringer til LKF: brugerens optagelse; LKF ringer til LKF: den gamle ringetone
@@ -347,6 +407,7 @@ export class CabRadio {
     g.fillStyle = bg; g.fillRect(0, 0, W, H);
     g.strokeStyle = fg; g.fillStyle = fg; g.lineWidth = 1.5; g.textBaseline = 'top'; g.lineJoin = 'miter';
     const blink = Math.floor(Date.now() / 500) % 2 === 0;
+    if (this.standby) { g.fillStyle = '#000'; g.fillRect(0, 0, W, H); return; } // taste 3: skærmen er slukket
 
     // frame (after the photo)
     this.line(SIDE, TOP, RX, TOP);                 // under title
@@ -376,6 +437,7 @@ export class CabRadio {
 
     // volume: speaker + rising bars (after the photo)
     this.volumeIcon(blink);
+    if (this.loud) { g.font = SMALL; g.textAlign = 'left'; g.fillText('H', 337, 188); g.strokeRect(333.5, 186.5, 13, 14); g.font = FONT; } // højttaler til
 
     this.drawSide();
     g.textAlign = 'left'; g.font = FONT;
