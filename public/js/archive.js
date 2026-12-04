@@ -66,6 +66,13 @@ export class Archive extends EventTarget {
 
   async flush() {
     if (!this.queue.length || this.sending) return;
+    if (this.mode === 'drive' && this.scriptUrl) { // direkte til Drev, modtager er ikke nødvendig
+      this.sending = true;
+      try { while (this.queue.length) { const it = this.queue[0]; await this.postToDrive(it.blob, it.name); this.queue.shift(); this.saved++; this.driveError = null; } }
+      catch (err) { this.driveError = String(err.message ?? err); }
+      this.sending = false;
+      return this.changed();
+    }
     if (this.isTarget) {
       while (this.queue.length) { const it = this.queue.shift(); await this.save(it.blob, it.name); }
       return this.changed();
@@ -76,59 +83,15 @@ export class Archive extends EventTarget {
     this.changed();
   }
 
-  // ---- Google Drev (direkte upload; kun filer som denne side selv opretter, scope drive.file) ----
-  loadGsi() {
-    return window.google?.accounts?.oauth2 ? Promise.resolve() : new Promise((res, rej) => {
-      const sc = document.createElement('script');
-      sc.src = 'https://accounts.google.com/gsi/client'; sc.onload = res; sc.onerror = () => rej(new Error('Kunne ikke hente Google-login'));
-      document.head.appendChild(sc);
-    });
-  }
+  // ---- Google Drev via et lille Apps Script i ejerens eget Drev (ingen Google Cloud, ingen login på siden) ----
+  // Den første i gruppen indsætter scriptets web-adresse; hver optagelse sendes direkte fra den der optog til scriptet.
+  get scriptUrl() { return this.host().gscript || ''; }
 
-  // Skal kaldes fra et klik (browseren blokerer ellers loginvinduet).
-  async connectDrive(clientId, { silent = false } = {}) {
-    await this.loadGsi();
-    this.clientId = clientId;
-    const token = await new Promise((res, rej) => {
-      const t = setTimeout(() => rej(new Error('timeout')), silent ? 10000 : 120000);
-      this.gtc = google.accounts.oauth2.initTokenClient({
-        client_id: clientId, scope: 'https://www.googleapis.com/auth/drive.file',
-        callback: (r) => { clearTimeout(t); r.error ? rej(new Error(r.error)) : res(r); },
-        error_callback: (e) => { clearTimeout(t); rej(new Error(e.type ?? 'afbrudt')); },
-      });
-      this.gtc.requestAccessToken({ prompt: silent ? '' : 'consent' });
-    });
-    this.drive = { token: token.access_token, exp: Date.now() + (token.expires_in - 60) * 1000, folderId: this.drive?.folderId };
-    this.drive.folderId ??= await this.driveFolder();
-    this.changed();
-  }
-
-  get driveOn() { return !!this.drive; }
-
-  async driveApi(url, opts = {}) {
-    const r = await fetch(url, { ...opts, headers: { authorization: `Bearer ${this.drive.token}`, ...opts.headers } });
-    if (!r.ok) throw new Error('Drive ' + r.status);
-    return r.json();
-  }
-
-  async driveFolder() {
-    const NAME = 'GSM-R optagelser';
-    const q = encodeURIComponent(`name='${NAME}' and mimeType='application/vnd.google-apps.folder' and trashed=false`);
-    const found = await this.driveApi(`https://www.googleapis.com/drive/v3/files?q=${q}&fields=files(id)`);
-    if (found.files?.[0]) return found.files[0].id;
-    const made = await this.driveApi('https://www.googleapis.com/drive/v3/files?fields=id', {
-      method: 'POST', headers: { 'content-type': 'application/json' },
-      body: JSON.stringify({ name: NAME, mimeType: 'application/vnd.google-apps.folder' }),
-    });
-    return made.id;
-  }
-
-  async driveUpload(blob, name) {
-    if (Date.now() > this.drive.exp) await this.connectDrive(this.clientId, { silent: true });
-    const meta = new Blob([JSON.stringify({ name, parents: [this.drive.folderId] })], { type: 'application/json' });
-    const form = new FormData();
-    form.append('metadata', meta); form.append('file', blob);
-    await this.driveApi('https://www.googleapis.com/upload/drive/v3/files?uploadType=multipart&fields=id', { method: 'POST', body: form });
+  async postToDrive(blob, name) {
+    const url = this.scriptUrl;
+    const data = await new Promise((res, rej) => { const r = new FileReader(); r.onload = () => res(String(r.result).split(',')[1]); r.onerror = rej; r.readAsDataURL(blob); });
+    // no-cors: Apps Script svarer ikke med CORS-headere; kun netværksfejl kan ses herfra.
+    await fetch(url, { method: 'POST', mode: 'no-cors', headers: { 'content-type': 'text/plain;charset=utf-8' }, body: JSON.stringify({ name, type: blob.type || 'audio/webm', data }) });
   }
 
   // Hvor filerne gemmes hos modtageren: 'download' (almindelig download), 'folder' (mappe på pc) eller 'drive' (Google Drev)
@@ -137,10 +100,6 @@ export class Archive extends EventTarget {
   setMode(m) { try { localStorage.setItem('gsmr-store', m); } catch {} this.net.setMe({ store: m }); this.changed(); }
 
   async save(blob, name) {
-    if (this.mode === 'drive' && this.drive) {
-      try { await this.driveUpload(blob, name); this.saved++; this.driveError = null; return this.changed(); }
-      catch (err) { this.driveError = String(err.message ?? err); } // falder tilbage til download nedenfor
-    }
     if (this.mode === 'folder' && this.dir) {
       try {
         const fh = await this.dir.getFileHandle(name, { create: true });

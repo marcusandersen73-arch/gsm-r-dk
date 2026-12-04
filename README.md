@@ -130,15 +130,24 @@ Siden er helt statisk (tale går via WebRTC, mødested via offentlige MQTT-serve
 - En rød "Opkald optages"-markering vises for alle. Værten kan slå optagelse til/fra under ☰.
 - Filerne ligger kun på modtagerens pc. Vil du have dem i GitHub, lægger modtageren dem selv i et **privat** repo.
 
-### Gem optagelserne direkte i Google Drev
+### Gem optagelserne direkte i Google Drev (uden Google Cloud)
 
-Modtageren kan lade siden uploade filerne til sit eget Google Drev (mappen *GSM-R optagelser*). Der skal bruges et gratis klient-ID:
+Ejeren af Drevet laver et lille script i sit eget Drev, og den første i gruppen indsætter scriptets link under ☰. Derefter sender hver optagelse sig selv direkte til mappen *GSM-R optagelser* i ejerens Drev, også selvom ejerens egen pc er slukket.
 
-1. Gå til https://console.cloud.google.com og opret et projekt.
-2. *APIs & Services → Library*: slå **Google Drive API** til.
-3. *OAuth consent screen*: vælg *External*, udfyld navn og e-mail, og under *Test users* tilføj modtagerens Gmail-adresse.
-4. *Credentials → Create credentials → OAuth client ID → Web application*. Under *Authorized JavaScript origins* skriv sidens adresse, fx `https://marcusandersen73-arch.github.io`.
-5. Kopiér klient-ID'et (ender på `.apps.googleusercontent.com`).
-6. På siden: ☰ → *Google klient-ID* → indsæt → *Forbind Google Drev* og log ind.
+1. Gå til https://script.google.com, tryk *Nyt projekt*, og slet den kode, der står der.
+2. Indsæt:
 
-Siden kan kun se de filer, den selv opretter (scope `drive.file`). Loginnet gælder i ca. en time ad gangen. Udløber det, forsøger siden at forny det selv; lykkes det ikke, gemmes filen på pc'en i stedet, og modtageren trykker *Forbind igen*. Alternativ uden klient-ID: vælg en mappe inde i *Google Drev til computer* som mappe til lydfiler.
+```js
+function doPost(e) {
+  var d = JSON.parse(e.postData.contents);
+  var it = DriveApp.getFoldersByName('GSM-R optagelser');
+  var folder = it.hasNext() ? it.next() : DriveApp.createFolder('GSM-R optagelser');
+  folder.createFile(Utilities.newBlob(Utilities.base64Decode(d.data), d.type, d.name));
+  return ContentService.createTextOutput('ok');
+}
+```
+
+3. *Deploy → New deployment → ⚙ Web app*. *Execute as:* **Me**, *Who has access:* **Anyone**. Tryk *Deploy*, giv tilladelse (*Advanced → Go to … (unsafe)*), og kopiér **Web app URL** (ender på `/exec`).
+4. På siden: ☰ → *Gem lydfiler som* → *Online drev* → indsæt linket → *Send testfil*. Filen skal dukke op i Drev.
+
+Linket er hemmeligt: del det kun med gruppen. Alle med linket kan lægge filer i mappen. Ændrer du scriptet senere, skal du lave en ny deployment.
