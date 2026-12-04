@@ -171,7 +171,7 @@ export class DeskPhone {
     else if (v === 'emergency') {
       const e = this.emg.active;
       const n = this.net.list().filter((p) => p.role === 'LKF' && padZone(p.zone) === padZone(e.zone)).length + (this.me.role === 'LKF' ? 1 : 0);
-      l1 = 'NØDOPKALD Z' + padZone(e.zone); l2 = n ? `${n} tog` : "Ingen tog"; blink = true;
+      l1 = 'NØD Z' + padZone(e.zone) + ' · læg på røret'; l2 = n ? `${n} tog` : "Ingen tog"; blink = true;
     } else if (v === 'call') {
       const t = this.titleOf(c.remote, c.dialled ?? '');
       if (st === 'ringing') { l1 = 'Opkald'; l2 = t; blink = true; }
@@ -200,7 +200,7 @@ export class DeskPhone {
     this.$('.dp-l1').textContent = l1.slice(0, 22);
     const l2e = this.$('.dp-l2'); l2e.innerHTML = '<span></span>'; l2e.firstChild.textContent = l2.slice(-14); l2e.classList.toggle('blink', blink);
     const off = v === 'call' || this.offhook;
-    const eb = this.$('.dp-emg'); if (eb) { eb.querySelector('b').textContent = v === 'emergency' ? 'AFSLUT NØD' : 'NØDOPKALD'; eb.querySelector('small').textContent = v === 'emergency' ? 'tryk for at stoppe' : 'alle tog i zonen'; }
+    const eb = this.$('.dp-emg'); if (eb) { eb.querySelector('small').textContent = v === 'emergency' ? 'tryk på røret for at afslutte' : 'tryk her, så røret'; }
     this.$('.dp').classList.toggle('off', off); this.fit?.();
     if (this.cordOff !== off) {
       this.cordOff = off;
@@ -230,7 +230,7 @@ export class DeskPhone {
 
   handset(esc_ = false) {
     const v = this.view(), st = this.phone.state;
-    if (v === 'emergency') { if (esc_ && this.emg.canEnd) return this.emg.end(); this.offhook = !this.offhook; return this.draw(); } // røret alene afslutter ikke nødopkaldet (R eller den røde knap gør)
+    if (v === 'emergency') return this.emg.canEnd ? this.emg.end() : undefined; // læg på = tryk på røret
     if (v === 'call') return st === 'ringing' ? (esc_ ? this.phone.reject() : this.phone.accept()) : this.phone.hangup();
     // Nød: tryk på NØD og derefter røret → nødopkald til alle i zonen
     if (this.emgArmed && !esc_) { this.emgArmed = false; clearTimeout(this.emgT); this.offhook = true; beep(425, 120, 0.08); return this.emg.start(); }
@@ -247,7 +247,7 @@ export class DeskPhone {
     const v = this.view(), st = this.phone.state;
     if (f === 'emg') {
       if (this.me.role === 'SUP') return;
-      if (this.emg?.active) return this.emg.canEnd ? this.emg.end() : undefined;
+      if (this.emg?.active) return;
       this.emgArmed = !this.emgArmed; clearTimeout(this.emgT);
       if (this.emgArmed) this.emgT = setTimeout(() => { this.emgArmed = false; this.draw(); }, 10000);
       return this.draw();
