@@ -29,17 +29,16 @@ function catmull(P, per = 40) {
   return out;
 }
 function coilPath() {
-  const c = catmull(COIL_PTS), pts = [];
-  let len = 0;
-  const L = [0]; for (let i = 1; i < c.length; i++) { len += Math.hypot(c[i][0] - c[i - 1][0], c[i][1] - c[i - 1][1]); L.push(len); }
-  const turns = len / 17, n = Math.round(len / 1.2);
+  const c = catmull(COIL_PTS, 40), L = [0];
+  for (let i = 1; i < c.length; i++) L.push(L[i - 1] + Math.hypot(c[i][0] - c[i - 1][0], c[i][1] - c[i - 1][1]));
+  const len = L[L.length - 1], turns = len / 16, n = Math.round(len / 1.1), pts = [];
   for (let k = 0; k <= n; k++) {
     const d = (k / n) * len; let i = 1; while (i < L.length - 1 && L[i] < d) i++;
     const f = (d - L[i - 1]) / ((L[i] - L[i - 1]) || 1);
     const x = c[i - 1][0] + (c[i][0] - c[i - 1][0]) * f, y = c[i - 1][1] + (c[i][1] - c[i - 1][1]) * f;
     let tx = c[i][0] - c[i - 1][0], ty = c[i][1] - c[i - 1][1]; const l = Math.hypot(tx, ty) || 1; tx /= l; ty /= l;
     const a = (d / len) * turns * Math.PI * 2, nx = -ty, ny = tx;
-    pts.push([x + nx * Math.cos(a) * 19 + tx * Math.sin(a) * 13, y + ny * Math.cos(a) * 19 + ty * Math.sin(a) * 13]);
+    pts.push([x + nx * Math.cos(a) * 19 + tx * Math.sin(a) * 16, y + ny * Math.cos(a) * 19 + ty * Math.sin(a) * 16]);
   }
   return 'M' + pts.map((q) => q[0].toFixed(1) + ' ' + q[1].toFixed(1)).join(' L');
 }
@@ -56,7 +55,7 @@ export class DeskPhone {
     const keys = ['1', '2', '3', '4', '5', '6', '7', '8', '9', '*', '0', '#'];
     root.innerHTML = `
       <div class="dp-fit"><div class="dp" style="width:${W}px;height:${H}px">
-        <svg class="dp-cord" viewBox="0 0 ${W} ${H}" width="${W}" height="${H}"><path class="c1" fill="none" stroke="#0a0a0a" stroke-width="10.5" stroke-linecap="round" stroke-linejoin="round"/><path class="c2" fill="none" stroke="#333336" stroke-width="1.8" stroke-linecap="round" transform="translate(-2,-3)"/><path class="w" fill="none" stroke="#0a0a0a" stroke-width="3.5" stroke-linecap="round"/></svg>
+        <svg class="dp-cord" viewBox="0 0 ${W} ${H}" width="${W}" height="${H}"><path class="c1" fill="none" stroke="#0b0b0c" stroke-width="11" stroke-linecap="round" stroke-linejoin="round"/><path class="c2" fill="none" stroke="#3a3a3d" stroke-width="2" stroke-linecap="round" transform="translate(-2.5,-3)"/><path class="w" fill="none" stroke="#0b0b0c" stroke-width="3.5" stroke-linecap="round"/></svg>
         <div class="dp-body">
           <i class="dp-line" style="top:185px"></i><i class="dp-line" style="top:300px"></i>
           <div class="dp-lcd"><div class="dp-l1"></div><div class="dp-l2"></div></div>
@@ -88,10 +87,12 @@ export class DeskPhone {
     this.$ = (s) => root.querySelector(s);
     const fit = () => {
       const r = this.fitBox.getBoundingClientRect();
-      const sc = Math.min(1, (r.width - 16) / W, (r.height - 16) / H);
-      this.dev.style.transform = `translate(-50%, -50%) scale(${sc})`;
+      const fw = this.dev.classList.contains('off') ? W : 600;
+      const sc = Math.min(1, (r.width - 16) / fw, (r.height - 16) / H);
+      const shift = this.dev.classList.contains('off') ? 0 : 44 * sc;
+      this.dev.style.transform = `translate(calc(-50% + ${shift}px), -50%) scale(${sc})`;
     };
-    new ResizeObserver(fit).observe(this.fitBox); fit();
+    this.fit = fit; new ResizeObserver(fit).observe(this.fitBox); fit();
 
     root.querySelectorAll('[data-k]').forEach((b) => b.onpointerdown = (e) => { e.preventDefault(); this.digit(b.dataset.k); });
     root.querySelectorAll('[data-f]').forEach((b) => b.onclick = () => this.fn(b.dataset.f));
@@ -195,10 +196,10 @@ export class DeskPhone {
     this.$('.dp-l1').textContent = l1;
     const l2e = this.$('.dp-l2'); l2e.innerHTML = '<span></span>'; l2e.firstChild.textContent = l2.slice(-14); l2e.classList.toggle('blink', blink);
     const off = v !== 'idle';
-    this.$('.dp').classList.toggle('off', off);
+    this.$('.dp').classList.toggle('off', off); this.fit?.();
     if (this.cordOff !== off) {
       this.cordOff = off;
-      if (!this.coilDone) { const d = coilPath(); this.$('.c1').setAttribute('d', d); this.$('.c2').setAttribute('d', d); this.coilDone = true; }
+      if (!this.coilDone) { const d = coilPath(); for (const k of ['.c1', '.c2']) this.$(k).setAttribute('d', d); this.coilDone = true; }
       this.$('.w').setAttribute('d', wirePath(off ? { x: HS_REST.x + HS_UP.dx, y: HS_REST.y + HS_UP.dy } : HS_REST));
     }
     this.$('.dp').classList.toggle('ringing', v === 'call' && st === 'ringing' || v === 'emergency');
