@@ -16,6 +16,7 @@ const HS_REST = { x: 368, y: 528 }; // rørets nederste midte, hvor den tynde le
 const HS_C = { x: 366.5, y: 275.5 }; // rørets midte (drejepunkt)
 const HS_UP = { dx: -295, dy: 40, rot: -4 }; // løftet: ligger i venstre side
 // Spiralledning (fast): ind i telefonens venstre side, ned langs venstre kant, sløjfe i bunden og op til en lille løkke.
+const COIL_LIFT = [[290, 352], [270, 372], [268, 470], [266, 560], [250, 630], [205, 665], [150, 665], [110, 645], [85, 615], [80, 596]];
 const COIL_PTS = [[290, 352], [258, 356], [238, 402], [235, 520], [240, 640], [268, 718], [340, 748], [416, 722], [452, 664], [442, 618]];
 // Rørets nederste midte når røret er løftet t (0 = i hvile, 1 = helt løftet)
 function hsBottom(t) {
@@ -34,8 +35,8 @@ function catmull(P, per = 40) {
   out.push(P[P.length - 1]);
   return out;
 }
-function coilPath() {
-  const c = catmull(COIL_PTS, 40), L = [0];
+function coilPath(P) {
+  const c = catmull(P, 12), L = [0];
   for (let i = 1; i < c.length; i++) L.push(L[i - 1] + Math.hypot(c[i][0] - c[i - 1][0], c[i][1] - c[i - 1][1]));
   const len = L[L.length - 1], turns = len / 17, n = Math.round(len / 1.1), pts = [];
   for (let k = 0; k <= n; k++) {
@@ -48,8 +49,7 @@ function coilPath() {
   }
   return 'M' + pts.map((q) => q[0].toFixed(1) + ' ' + q[1].toFixed(1)).join(' L');
 }
-function wirePath(h) { // tynd ledning fra rørets bund til spiralens løkke
-  const e = COIL_PTS[COIL_PTS.length - 1];
+function wirePath(h, e) { // tynd ledning fra rørets bund til spiralens løkke
   const sag = Math.max(60, Math.min(160, Math.abs(e[0] - h.x) * 0.25 + 50));
   return `M${h.x.toFixed(1)} ${h.y.toFixed(1)} C ${h.x.toFixed(1)} ${(h.y + sag).toFixed(1)}, ${(e[0] + (h.x < e[0] ? -50 : 50)).toFixed(1)} ${e[1] + 45}, ${e[0]} ${e[1]}`;
 }
@@ -127,7 +127,9 @@ export class DeskPhone {
   setHs(t) {
     this.hs = t;
     this.$('.dp-handset').style.transform = t ? `translate(${HS_UP.dx * t}px, ${HS_UP.dy * t}px) rotate(${HS_UP.rot * t}deg)` : '';
-    this.$('.w').setAttribute('d', wirePath(hsBottom(t)));
+    const P = COIL_PTS.map((p, i) => [p[0] + (COIL_LIFT[i][0] - p[0]) * t, p[1] + (COIL_LIFT[i][1] - p[1]) * t]);
+    const d = coilPath(P); for (const k of ['.c1', '.c2']) this.$(k).setAttribute('d', d);
+    this.$('.w').setAttribute('d', wirePath(hsBottom(t), P[P.length - 1]));
   }
 
   animHs(to) {
@@ -230,7 +232,6 @@ export class DeskPhone {
     if (this.cordOff !== off) {
       const first = this.cordOff === undefined;
       this.cordOff = off;
-      if (!this.coilDone) { const d = coilPath(); for (const k of ['.c1', '.c2']) this.$(k).setAttribute('d', d); this.coilDone = true; }
       if (first) this.setHs(off ? 1 : 0); else this.animHs(off ? 1 : 0);
     }
     this.$('.dp').classList.toggle('ringing', v === 'call' && st === 'ringing' || v === 'emergency');
