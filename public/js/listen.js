@@ -125,6 +125,15 @@ export class Listen extends EventTarget {
     this.changed();
   }
 
+  // Supervisor afbryder et opkald (også nødopkald): beskeden går til den der startede opkaldet, som lægger på.
+  endCall(id) {
+    const c = this.calls.get(id);
+    if (!c || !this.isSup) return false;
+    if (this.cur?.id === id) this.stop();
+    this.net.send(c.src, 'sup-end', { call: id });
+    return true;
+  }
+
   setVolume(v) { if (this.cur) this.cur.audio.volume = v; }
 
   async onMsg(m) {
@@ -146,6 +155,13 @@ export class Listen extends EventTarget {
       t.talking = !!m.on;
       if (m.on) { if (t.remote) { if (t.src?.inject) t.src.inject(t.remote); } } else { t.src?.uninject?.(); }
       this.dispatchEvent(new CustomEvent('barge', { detail: !!m.on }));
+    } else if (m.type === 'sup-end') {
+      const req = this.net.peers.get(m.from);
+      if (req?.role !== 'SUP' || !req.sup) return; // kun en oplåst supervisor må afbryde
+      const s = this.source();
+      if (!s || s.id !== m.call) return;
+      if (s.kind === 'nød') this.emergency.leave(true); else this.phone.hangup();
+      this.dispatchEvent(new CustomEvent('supend', { detail: s }));
     } else if (m.type === 'listen-offer') {
       const req = this.net.peers.get(m.from);
       if (req?.role !== 'SUP' || !req.sup) return; // kun supervisorer må lytte med

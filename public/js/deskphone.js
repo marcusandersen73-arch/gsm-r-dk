@@ -238,7 +238,7 @@ export class DeskPhone {
         l1 = `${name} ${this.idx + 1}/${items.length}${it.tag ? ' ' + it.tag : ''}`; l2 = it.text;
       }
       const cur = this.sup?.listening;
-      if (this.mode === 'listen' && cur) l1 = cur.state !== 'listening' ? 'Forbinder…' : cur.talking ? 'TALER · SET stop' : 'Lytter · SET tal';
+      if (this.mode === 'listen' && cur) l1 = cur.state !== 'listening' ? 'Forbinder…' : cur.talking ? 'TALER · SET stop' : 'SET tal · ✕ afbryd';
     } else {
       const { up, total } = this.net.brokerCount();
       if (this.emgArmed) { l1 = 'Nød: tag røret'; l2 = 'Zone ' + padZone(this.me.zone); blink = true; }
@@ -306,6 +306,7 @@ export class DeskPhone {
     if (f === 'call') { if (this.view() === 'idle' && this.dialled) { this.offhook = true; return this.dialNumber(this.dialled); } return this.handset(); }
     if (f === 'hang') { if (this.sup?.listening) { this.sup.stop(); return this.draw(); } return this.handset(true); }
     if (f === 'clear') {
+      if (this.sup?.listening && this.me.sup) { this.sup.endCall(this.sup.listening.id); this.toast('Opkald afbrudt'); return this.draw(); }
       if (st === 'ringing') return this.phone.reject();
       if (this.mode === 'listen' && !this.me.sup) this.code = this.code.slice(0, -1);
       else if (this.mode !== 'dial') this.mode = 'dial';

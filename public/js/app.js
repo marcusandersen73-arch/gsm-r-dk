@@ -105,6 +105,7 @@ $('#setup').addEventListener('submit', async (e) => {
   const emergency = new Emergency(net, phone, me, { testTone, forceRelay: params.has('forcerelay') });
   const archive = new Archive(net, me);
   const listen = new Listen(net, me, phone, emergency);
+  listen.addEventListener('supend', () => { try { ui?.flash ? ui.flash('Afbrudt af supervisor', 4000) : ui?.toast?.('Afbrudt af supervisor'); } catch {} });
   for (const x of [phone, emergency]) { x.recEnabled = () => archive.enabled; x.onRecording = (b, m, ext) => archive.submit(b, m, ext); }
   const esc = (t) => String(t).replace(/[<&>]/g, (c) => ({ '<': '&lt;', '&': '&amp;', '>': '&gt;' }[c]));
   // "Opkald optages" vises kun mens et opkald (eller nødopkald) er i gang og optagelse er tændt.
@@ -198,10 +199,11 @@ $('#setup').addEventListener('submit', async (e) => {
     const draw = () => {
       const cur = listen.listening;
       bar.innerHTML = `<button data-v="radio" class="${view === 'radio' ? 'on' : ''}">GSM-R</button><button data-v="phone" class="${view === 'phone' ? 'on' : ''}">Telefon</button>`
-        + (cur ? `<span class="sup-chip ${cur.state === 'failed' ? 'bad' : ''}">🎧 ${cur.state === 'listening' ? 'Lytter med' : cur.state === 'failed' ? 'Kunne ikke forbinde' : 'Forbinder…'}: ${esc(cur.info.a)} → ${esc(cur.info.b)} ${cur.state === 'listening' && cur.mic ? `<button data-v="talk" class="${cur.talking ? 'on' : ''}">${cur.talking ? '🎤 Taler – stop' : '🎤 Bryd ind'}</button>` : ''}<button data-v="stop">■ Stop</button></span>` : '');
+        + (cur ? `<span class="sup-chip ${cur.state === 'failed' ? 'bad' : ''}">🎧 ${cur.state === 'listening' ? 'Lytter med' : cur.state === 'failed' ? 'Kunne ikke forbinde' : 'Forbinder…'}: ${esc(cur.info.a)} → ${esc(cur.info.b)} ${cur.state === 'listening' && cur.mic ? `<button data-v="talk" class="${cur.talking ? 'on' : ''}">${cur.talking ? '🎤 Taler – stop' : '🎤 Bryd ind'}</button>` : ''}<button data-v="kill">✕ Afbryd opkald</button><button data-v="stop">■ Stop</button></span>` : '');
       bar.querySelectorAll('button').forEach((b) => b.onclick = () => {
         if (b.dataset.v === 'stop') return listen.stop();
         if (b.dataset.v === 'talk') return listen.talk();
+        if (b.dataset.v === 'kill') return listen.endCall(listen.listening?.id);
         view = b.dataset.v;
         $('#dev-radio').hidden = view !== 'radio'; $('#dev-phone').hidden = view !== 'phone';
         document.body.classList.toggle('lkf', view === 'radio'); document.body.classList.toggle('dfl', view === 'phone');

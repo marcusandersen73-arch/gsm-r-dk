@@ -251,11 +251,12 @@ export class CabRadio {
     }
     const calls = this.sup.callList();
     const lis = this.sup.listening;
-    const head = lis ? ['Stop lyt med', lis.talking ? 'Stop tale' : 'Bryd ind (tal)'] : [];
+    const head = lis ? ['Stop lyt med', lis.talking ? 'Stop tale' : 'Bryd ind (tal)', 'Afbryd opkald'] : [];
     const items = [...head, ...(calls.length ? calls.map((c) => `Z${padZone(c.zone)} ${String(c.a).replace(/^Tog /, '').slice(0, 11)} > ${String(c.b).slice(0, 9)}${lis?.id === c.id ? ' *' : ''}`) : ['(ingen opkald lige nu)'])];
     this.push({ kind: 'list', title: 'Lyt med', items, sel: 0, onEnter: (i) => {
       if (lis && i === 0) { this.sup.stop(); return this.flash('Lytter ikke med mere'); }
       if (lis && i === 1) { const on = this.sup.talk(); return this.flash(on ? 'Du taler nu' : 'Tale slukket', 2500); }
+      if (lis && i === 2) { this.sup.endCall(lis.id); return this.flash('Opkald afbrudt', 2500); }
       const c = calls[i - head.length];
       if (c) { this.sup.listen(c.id); this.flash(`Lytter med – kun lyd (zone ${padZone(c.zone)})`, 2500); }
     } });
