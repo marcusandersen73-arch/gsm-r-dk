@@ -39,7 +39,7 @@ export class Listen extends EventTarget {
     const c = this.phone.call;
     if (c?.outgoing && this.phone.state === 'active') {
       const r = c.remote ?? {};
-      return { id: c.id, kind: 'opkald', zone: this.me.role === 'DFL' ? r.zone ?? this.me.zone : this.me.zone, a: labelOf(this.me), b: labelOf(r), t0: c.t0 ?? (c.t0 = Date.now()), tap: () => this.phone.tapStream() };
+      return { id: c.id, kind: 'opkald', zone: this.me.role === 'LKF' ? this.me.zone : r.zone ?? this.me.zone, a: labelOf(this.me), b: labelOf(r), t0: c.t0 ?? (c.t0 = Date.now()), tap: () => this.phone.tapStream() };
     }
     const e = this.emergency?.active;
     if (e && e.initiator === this.me.id) return { id: e.id, kind: 'nød', zone: e.zone, a: labelOf(this.me), b: 'Nødopkald', t0: e.started, tap: () => this.emergency.tapStream() };

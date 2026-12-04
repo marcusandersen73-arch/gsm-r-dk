@@ -36,7 +36,7 @@ export class Emergency extends EventTarget {
 
   // Red key pressed
   start() {
-    if (this.active) return;
+    if (this.active || this.me.role === 'SUP') return; // supervisor er ikke i nogen zone
     const info = { name: this.me.name, number: numberOf(this.me), train: this.me.train, role: this.me.role };
     this.join({ id: crypto.randomUUID(), zone: this.me.zone, initiator: this.me.id, info });
   }

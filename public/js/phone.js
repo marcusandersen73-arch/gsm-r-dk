@@ -146,7 +146,8 @@ export class DflPhone {
 
   contactsHtml() {
     const lkf = this.net.list().filter((p) => p.role === 'LKF');
-    const mine = lkf.filter((p) => padZone(p.zone) === padZone(this.me.zone));
+    const sup = this.me.role === 'SUP'; // supervisor er ikke i nogen zone: alle lokomotivførere vises samlet
+    const mine = sup ? [] : lkf.filter((p) => padZone(p.zone) === padZone(this.me.zone));
     const others = lkf.filter((p) => !mine.includes(p));
     const row = (p) => {
       const n = numberOf(p);
@@ -156,11 +157,11 @@ export class DflPhone {
         <button class="sp-callbtn" data-peer="${esc(p.id)}" title="Ring">${ICON.phone}</button></li>`;
     };
     return `
-      <header class="sp-head"><h1>Kontakter</h1><div class="sp-me">${esc(this.me.name)} · ${this.me.role === 'SUP' ? 'Supervisor' : 'DFL'} zone ${esc(padZone(this.me.zone))} · ${esc(dflNumber(this.me))}</div></header>
+      <header class="sp-head"><h1>Kontakter</h1><div class="sp-me">${esc(this.me.name)} · ${sup ? 'Supervisor · alle zoner' : 'DFL zone ' + esc(padZone(this.me.zone)) + ' · ' + esc(dflNumber(this.me))}</div></header>
       <div class="sp-scroll">
-        <h2>Min zone (${esc(padZone(this.me.zone))})</h2>
-        <ul class="sp-list">${mine.map(row).join('') || '<li class="sp-empty">Ingen lokomotivførere i zonen lige nu</li>'}</ul>
-        ${others.length ? `<h2>Andre zoner</h2><ul class="sp-list">${others.map(row).join('')}</ul>` : ''}
+        ${sup ? '' : `<h2>Min zone (${esc(padZone(this.me.zone))})</h2>
+        <ul class="sp-list">${mine.map(row).join('') || '<li class="sp-empty">Ingen lokomotivførere i zonen lige nu</li>'}</ul>`}
+        ${others.length ? `<h2>${sup ? 'Lokomotivførere (alle zoner)' : 'Andre zoner'}</h2><ul class="sp-list">${others.map(row).join('')}</ul>` : ''}
       </div>`;
   }
 

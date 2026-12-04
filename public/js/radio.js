@@ -193,22 +193,19 @@ export class CabRadio {
 
   // Supervisor: Zone-tasten åbner et valg: skift zone, eller lyt med opkald i alle zoner (kun lyd, man kan ikke tale).
   supMenu() {
-    if (!this.me.sup) { // låst: skift zone eller skriv supervisor-koden
-      return this.push({ kind: 'list', title: 'Zone / Supervisor', items: ['Skift zone', 'Supervisor-kode'], sel: 0, onEnter: (i) => {
-        if (i === 0) return this.enterZone();
-        this.push({ kind: 'entry', title: 'Supervisor', label: 'Kode:', value: '', max: 8, onEnter: async (v) => {
-          if (v && await this.sup.unlock(v)) this.flash('Supervisor låst op', 2500);
-          else { warnTone(); this.flash('Forkert kode', 2500); }
-        } });
+    if (!this.me.sup) { // låst: skriv supervisor-koden
+      return this.push({ kind: 'entry', title: 'Supervisor', label: 'Kode:', value: '', max: 8, onEnter: async (v) => {
+        if (v && await this.sup.unlock(v)) this.flash('Supervisor låst op', 2500);
+        else { warnTone(); this.flash('Forkert kode', 2500); }
       } });
     }
     const calls = this.sup.callList();
     const lis = this.sup.listening;
-    const items = ['Skift zone', ...(lis ? ['Stop lyt med'] : []), ...(calls.length ? calls.map((c) => `Z${padZone(c.zone)} ${String(c.a).replace(/^Tog /, '').slice(0, 11)} > ${String(c.b).slice(0, 9)}${lis?.id === c.id ? ' *' : ''}`) : ['(ingen opkald lige nu)'])];
-    this.push({ kind: 'list', title: 'Zone / Lyt med', items, sel: 0, onEnter: (i) => {
-      if (i === 0) return this.enterZone();
-      if (lis && i === 1) { this.sup.stop(); return this.flash('Lytter ikke med mere'); }
-      const c = calls[i - 1 - (lis ? 1 : 0)];
+    const head = lis ? ['Stop lyt med'] : [];
+    const items = [...head, ...(calls.length ? calls.map((c) => `Z${padZone(c.zone)} ${String(c.a).replace(/^Tog /, '').slice(0, 11)} > ${String(c.b).slice(0, 9)}${lis?.id === c.id ? ' *' : ''}`) : ['(ingen opkald lige nu)'])];
+    this.push({ kind: 'list', title: 'Lyt med', items, sel: 0, onEnter: (i) => {
+      if (lis && i === 0) { this.sup.stop(); return this.flash('Lytter ikke med mere'); }
+      const c = calls[i - head.length];
       if (c) { this.sup.listen(c.id); this.flash(`Lytter med – kun lyd (zone ${padZone(c.zone)})`, 2500); }
     } });
   }
@@ -375,7 +372,7 @@ export class CabRadio {
     if ((this.registered || blink) && this.me.train) g.fillText(this.me.train, W - 4, 7);
     // User's choice: the LKF radio number instead of the function code (FC); zone on its own row.
     g.fillText(`LKF ${this.me.num ?? '---'}  ${this.me.evu}`, W - 4, 33);
-    g.fillText(`Zone ${padZone(this.me.zone)}`, W - 4, 62); // zone: not on the real radio
+    g.fillText(this.me.role === 'SUP' ? 'Alle zoner' : `Zone ${padZone(this.me.zone)}`, W - 4, 62); // zone: not on the real radio
 
     // volume: speaker + rising bars (after the photo)
     this.volumeIcon(blink);

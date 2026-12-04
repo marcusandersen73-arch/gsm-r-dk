@@ -44,8 +44,8 @@ const showRole = () => {
   const r = $('input[name=role]:checked').value;
   const lkf = r === 'LKF';
   $('#evu-row').hidden = !(lkf || r === 'SUP');
-  $('#zone-row').hidden = lkf;
-  $('#zone').disabled = lkf; // a hidden invalid field would block Start without any message
+  $('#zone-row').hidden = lkf || r === 'SUP'; // LKF vælger zone i radioen, supervisor er ikke i nogen zone
+  $('#zone').disabled = lkf || r === 'SUP'; // a hidden invalid field would block Start without any message
 };
 document.querySelectorAll('input[name=role]').forEach((r) => r.addEventListener('change', showRole));
 showRole();
@@ -74,7 +74,7 @@ $('#setup').addEventListener('submit', async (e) => {
   // "joined" afgør hvem der er vært for optagelserne (den første i gruppen); bevares over automatisk genindlæsning.
   let joined = Date.now();
   try { const j = Number(sessionStorage.getItem('gsmr-joined')); if (autostart && j) joined = j; sessionStorage.setItem('gsmr-joined', String(joined)); } catch {}
-  const me = { id: crypto.randomUUID(), role, name: cfg.name || role, zone: cfg.zone, joined, rec: true, sup: role === 'SUP' && autostart && (() => { try { return sessionStorage.getItem('gsmr-sup-ok') === '1'; } catch { return false; } })(), canDir: typeof window.showDirectoryPicker === 'function', store: (() => { try { return localStorage.getItem('gsmr-store') || 'download'; } catch { return 'download'; } })(), gclient: (() => { try { return localStorage.getItem('gsmr-gclient') || ''; } catch { return ''; } })(), gscript: (() => { try { return localStorage.getItem('gsmr-gscript') || ''; } catch { return ''; } })() };
+  const me = { id: crypto.randomUUID(), role, name: cfg.name || role, zone: role === 'SUP' ? null : cfg.zone, joined, rec: true, sup: role === 'SUP' && autostart && (() => { try { return sessionStorage.getItem('gsmr-sup-ok') === '1'; } catch { return false; } })(), canDir: typeof window.showDirectoryPicker === 'function', store: (() => { try { return localStorage.getItem('gsmr-store') || 'download'; } catch { return 'download'; } })(), gclient: (() => { try { return localStorage.getItem('gsmr-gclient') || ''; } catch { return ''; } })(), gscript: (() => { try { return localStorage.getItem('gsmr-gscript') || ''; } catch { return ''; } })() };
   if (role !== 'DFL') { // LKF og supervisor (som har radioen) har radionummer og togdata
     // Keep the train number; keep the registration only across an automatic update reload.
     let t = {}; try { t = JSON.parse(localStorage.getItem(TRAIN_KEY)) ?? {}; } catch {}
@@ -82,7 +82,7 @@ $('#setup').addEventListener('submit', async (e) => {
   }
   const net = new Net(cfg.code, me);
   await net.start();
-  phone = new Phone(net, () => ({ number: numberOf(me), role: me.role, name: me.name, train: me.train, zone: me.zone }), { testTone, forceRelay: params.has('forcerelay') });
+  phone = new Phone(net, () => ({ number: numberOf(me), role: me.role, name: me.name, train: me.train, zone: me.zone ?? undefined }), { testTone, forceRelay: params.has('forcerelay') });
 
   $('#setup').hidden = true;
   $('#app').hidden = false;
@@ -100,7 +100,7 @@ $('#setup').addEventListener('submit', async (e) => {
   const wake = async () => { try { if (document.visibilityState === 'visible' && 'wakeLock' in navigator) lock = await navigator.wakeLock.request('screen'); } catch {} };
   document.addEventListener('visibilitychange', wake);
   wake();
-  const who = () => { $('#who').textContent = `${role} · ${me.name} · zone ${me.zone}`; };
+  const who = () => { $('#who').textContent = role === 'SUP' ? `${role} · ${me.name} · alle zoner` : `${role} · ${me.name} · zone ${me.zone}`; };
   who();
   const emergency = new Emergency(net, phone, me, { testTone, forceRelay: params.has('forcerelay') });
   const archive = new Archive(net, me);
@@ -226,7 +226,7 @@ $('#setup').addEventListener('submit', async (e) => {
   net.addEventListener('message', (e) => { if (e.detail.type === 'force-dereg' && ui.forcedOff) ui.forcedOff(); });
   const peers = () => {
     const l = net.list();
-    $('#peers').innerHTML = l.length ? l.map((p) => `<li>${p.role} ${p.name.replace(/</g, '&lt;')} · zone ${p.zone}${numberOf(p) ? ' · ' + numberOf(p) : ''}</li>`).join('') : '<li>Ingen andre online endnu</li>';
+    $('#peers').innerHTML = l.length ? l.map((p) => `<li>${p.role} ${p.name.replace(/</g, '&lt;')} ${p.role === 'SUP' ? '' : ' · zone ' + p.zone}${numberOf(p) ? ' · ' + numberOf(p) : ''}</li>`).join('') : '<li>Ingen andre online endnu</li>';
   };
   const brokers = () => { const b = net.brokerCount(); $('#brokers').textContent = `Mødesteder: ${b.up} af ${b.total} forbundet · version ${VERSION}`; };
   net.addEventListener('peers', peers);

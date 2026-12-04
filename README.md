@@ -165,7 +165,7 @@ Linket er hemmeligt: del det kun med gruppen. Alle med linket kan lægge filer i
 
 ## Supervisor (lyt med)
 
-- På startsiden vælges rollen **Supervisor**. En supervisor får både GSM-R-radioen og telefonen (skifteknapper øverst til venstre). Lyt med er låst, til koden er skrevet: i radioen på tast **0** (Zone) → *Supervisor-kode*, eller i telefonen på fanen *Lyt med*.
+- På startsiden vælges rollen **Supervisor**. En supervisor får både GSM-R-radioen og telefonen (skifteknapper øverst til venstre). Lyt med er låst, til koden er skrevet: i radioen på tast **0** (skriv koden og tryk ✓), eller i telefonen på fanen *Lyt med*.
 - Hver gang et opkald (eller nødopkald) går i gang i en hvilken som helst zone, vises en besked i radioen og telefonen.
 - **Radio:** tasten *0* (Zone) åbner "Zone / Lyt med": *Skift zone* eller en liste over opkald, hvor man vælger et og trykker ✓. **Telefon:** fanen *Lyt med*.
 - Man hører begge sider af samtalen, men sender aldrig selv lyd – supervisorens forbindelse er kun modtagende, og den der ringer op sender kun ud.
