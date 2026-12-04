@@ -82,7 +82,7 @@ export class DflPhone {
   addRecent(call, reason) {
     const who = call.remote ?? {};
     this.recents.unshift({
-      name: who.role === 'LKF' ? (who.train ? `Tog ${who.train}` : 'LKF') : 'DFL',
+      name: who.role === 'LKF' ? (who.train ? `Tog ${who.train}` : (who.num ?? '')) : (who.number ?? ''),
       sub: '',
       number: call.outgoing ? call.dialled : who.number,
       dir: call.outgoing ? 'out' : 'in',
@@ -151,9 +151,9 @@ export class DflPhone {
     const others = lkf.filter((p) => !mine.includes(p));
     const row = (p) => {
       const n = numberOf(p);
-      const title = p.registered && p.train ? `Tog ${p.train}` : (p.num ? 'LKF ' + p.num : 'LKF');
+      const title = p.registered && p.train ? `Tog ${p.train}` : (p.num ?? '');
       return `<li>${this.avatar(p.registered && p.train ? '🚆' : 'L')}
-        <div class="sp-who"><b>${esc(title)}</b><small>${esc('Lokomotivfører')}${p.num ? ' · nr ' + esc(p.num) : ''}${n && n !== p.num ? ' · ' + esc(n) : ''}</small></div>
+        <div class="sp-who"><b>${esc(title)}</b><small>${esc([p.num ? 'nr ' + p.num : '', n && n !== p.num ? n : ''].filter(Boolean).join(' · '))}</small></div>
         <button class="sp-callbtn" data-peer="${esc(p.id)}" title="Ring">${ICON.phone}</button></li>`;
     };
     return `
@@ -232,7 +232,7 @@ export class DflPhone {
   renderCall() {
     const st = this.phone.state, c = this.phone.call ?? {};
     const who = c.remote ?? {};
-    const title = who.role === 'LKF' ? (who.train ? `Tog ${who.train}` : 'Lokomotivfører') : (who.number ?? c.dialled ?? '');
+    const title = who.role === 'LKF' ? (who.train ? `Tog ${who.train}` : (who.number ?? '')) : (who.number ?? c.dialled ?? '');
     const sub = [c.outgoing ? c.dialled : who.number].filter(Boolean).join(' · ');
     const initial = who.role === 'LKF' ? '🚆' : (title?.[0] ?? '?').toUpperCase();
     if (st === 'ringing') {
@@ -283,7 +283,7 @@ export class DflPhone {
   // Emergency group call in my zone: DFL can always talk and can end it.
   renderEmergency() {
     const e = this.emg.active;
-    const from = e.info?.train ? `Tog ${e.info.train}` : 'LKF';
+    const from = e.info?.train ? `Tog ${e.info.train}` : (e.info?.number ?? '');
     const held = this.phone.call?.held ? `<div class="sp-sub">Samtalen med ${esc(this.phone.call.remote?.number ?? '')} er sat på hold</div>` : '';
     this.app.innerHTML = `
       <div class="sp-call emergency">

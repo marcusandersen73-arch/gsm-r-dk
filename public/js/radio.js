@@ -364,7 +364,7 @@ export class CabRadio {
       const dfls = this.net.list().filter((p) => p.role === 'DFL');
       if (dfls.length === 1) peer = dfls[0];
       else if (dfls.length > 1) {
-        return this.push({ kind: 'list', title: 'Vælg DFL', items: dfls.map((d) => `DFL (zone ${padZone(d.zone)})`), sel: 0,
+        return this.push({ kind: 'list', title: 'Vælg DFL', items: dfls.map((d) => `${numberOf(d) ?? ''} (zone ${padZone(d.zone)})`), sel: 0,
           onEnter: (i) => { this.home(); this.phone.dial(dfls[i], numberOf(dfls[i])); } });
       }
     }
