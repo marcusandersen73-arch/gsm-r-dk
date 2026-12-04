@@ -5,17 +5,16 @@ import { ringing, ringback, beep, keyClick } from './tones.js';
 import { resolve, numberOf, dflNumber, padZone } from './numbers.js';
 
 const esc = (s) => String(s ?? '').replace(/[&<>"]/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]));
-const W = 400, H = 610;
-function dots(cx, cy, k = 1) { let o = ''; for (let i = 0; i < 14; i++) { const a = i * 2.4, r = 3 + (i % 5) * 4.2 * k; o += `<circle cx="${(cx + Math.cos(a) * r * 1.4).toFixed(1)}" cy="${(cy + Math.sin(a) * r * 1.4).toFixed(1)}" r="2" fill="#000"/>`; } return o; }
+const W = 400, H = 620;
+function grille(cx, cy) { let o = ''; for (let r = -2; r <= 2; r++) for (let c = -2; c <= 2; c++) if (Math.abs(r) + Math.abs(c) < 4) o += `<circle cx="${cx + c * 9}" cy="${cy + r * 9}" r="2.2"/>`; return o; }
 // spiralledning: slynger sig fra rørets nederste ende ned langs bunden
 function coil() {
-  const pts = []; const N = 520;
+  const pts = []; const N = 700;
   for (let i = 0; i <= N; i++) {
     const t = i / N;
-    // midterlinje: fra (52,452) ned og højre langs bunden til (150,566)
-    const x = 52 + t * 80 + Math.sin(t * Math.PI) * 14, y = 452 + t * 125;
-    const a = t * 95;
-    pts.push([x + Math.cos(a) * 13, y + Math.sin(a) * 9]);
+    const x = 56 + 100 * t * t + 8 * Math.sin(t * 6), y = 410 + 185 * t;
+    const a = t * 62;
+    pts.push([x + Math.cos(a) * 24, y + Math.sin(a) * 15]);
   }
   return 'M' + pts.map((q) => q[0].toFixed(1) + ' ' + q[1].toFixed(1)).join(' L');
 }
@@ -31,7 +30,7 @@ export class DeskPhone {
     const keys = ['1', '2', '3', '4', '5', '6', '7', '8', '9', '*', '0', '#'];
     root.innerHTML = `
       <div class="dp-fit"><div class="dp" style="width:${W}px;height:${H}px">
-        <svg class="dp-cord" viewBox="0 0 ${W} ${H}" width="${W}" height="${H}"><path d="${coil()}" fill="none" stroke="#0d0d0f" stroke-width="9" stroke-linecap="round" stroke-linejoin="round"/><path d="${coil()}" fill="none" stroke="#3b3d42" stroke-width="2" stroke-linecap="round" transform="translate(-1.5,-1.5)"/></svg>
+        <svg class="dp-cord" viewBox="0 0 ${W} ${H}" width="${W}" height="${H}"><path d="${coil()}" fill="none" stroke="#0d0d0f" stroke-width="14" stroke-linecap="round" stroke-linejoin="round"/><path d="${coil()}" fill="none" stroke="#34363b" stroke-width="3" stroke-linecap="round" transform="translate(-2,-2)"/></svg>
         <div class="dp-body">
           <div class="dp-lcd"><div class="dp-l1"></div><div class="dp-l2"></div></div>
           <div class="dp-mid">
@@ -47,18 +46,12 @@ export class DeskPhone {
           <div class="dp-pad">${keys.map((k) => `<button data-k="${k}"><b>${k}</b><small>${LETTERS[k] ?? ''}</small></button>`).join('')}</div>
         </div>
         <div class="dp-handset" title="Røret: løft = besvar / ring, læg på = afslut">
-          <svg viewBox="0 0 120 470" width="120" height="470">
-            <defs><radialGradient id="dpg" cx="40%" cy="35%" r="70%"><stop offset="0" stop-color="#4a4c52"/><stop offset="1" stop-color="#15161a"/></radialGradient></defs>
-            <path d="M62 62 C 118 150, 118 320, 62 410" fill="none" stroke="#08080a" stroke-width="44" stroke-linecap="round"/>
-            <path d="M62 62 C 118 150, 118 320, 62 410" fill="none" stroke="url(#dpg)" stroke-width="38" stroke-linecap="round"/>
-            <path d="M62 62 C 118 150, 118 320, 62 410" fill="none" stroke="#ffffff10" stroke-width="3" stroke-linecap="round" transform="translate(-9,0)"/>
-            <ellipse cx="50" cy="56" rx="44" ry="48" fill="url(#dpg)" stroke="#000" stroke-width="2"/>
-            <ellipse cx="50" cy="56" rx="30" ry="33" fill="#101114"/>
-            ${dots(50, 56)}
-            <ellipse cx="52" cy="416" rx="36" ry="38" fill="url(#dpg)" stroke="#000" stroke-width="2"/>
-            <ellipse cx="52" cy="416" rx="23" ry="25" fill="#101114"/>
-            ${dots(52, 416, 0.75)}
-            <rect x="92" y="170" width="10" height="70" rx="5" fill="#222428"/>
+          <svg viewBox="0 0 104 400" width="104" height="400">
+            <defs><linearGradient id="dpg" x1="0" x2="1"><stop offset="0" stop-color="#2a2c30"/><stop offset=".45" stop-color="#141517"/><stop offset="1" stop-color="#0a0a0b"/></linearGradient></defs>
+            <path d="M4 22 Q4 4 26 4 H78 Q100 4 100 22 V76 Q88 96 86 124 V276 Q88 304 100 324 V378 Q100 396 78 396 H26 Q4 396 4 378 V324 Q16 304 18 276 V124 Q16 96 4 76 Z" fill="url(#dpg)" stroke="#3a3c41" stroke-width="2"/>
+            <path d="M18 112 Q20 96 12 82" fill="none" stroke="#ffffff22" stroke-width="2"/>
+            <g fill="#000">${grille(52, 40)}${grille(52, 360)}</g>
+            <rect x="74" y="170" width="8" height="60" rx="4" fill="#26282b"/>
           </svg>
         </div>
       </div></div>`;
