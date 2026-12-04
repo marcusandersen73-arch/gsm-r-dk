@@ -171,7 +171,7 @@ export class DeskPhone {
     else if (v === 'emergency') {
       const e = this.emg.active;
       const n = this.net.list().filter((p) => p.role === 'LKF' && padZone(p.zone) === padZone(e.zone)).length + (this.me.role === 'LKF' ? 1 : 0);
-      l1 = 'NØDOPKALD Z' + padZone(e.zone); l2 = `${n} tog`; blink = true;
+      l1 = 'NØDOPKALD Z' + padZone(e.zone); l2 = n ? `${n} tog` : "Ingen tog"; blink = true;
     } else if (v === 'call') {
       const t = this.titleOf(c.remote, c.dialled ?? '');
       if (st === 'ringing') { l1 = 'Opkald'; l2 = t; blink = true; }
