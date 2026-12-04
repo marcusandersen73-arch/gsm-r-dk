@@ -183,4 +183,4 @@ body.running.dfl #device { overflow: hidden; }
 .dp.off .dp-handset { transform: translate(-6px, -14px) rotate(-6deg); }
 .dp.ringing .dp-handset { animation: dpr .45s infinite alternate; }
 @keyframes dpr { from { transform: translateX(-3px) rotate(-1.5deg); } to { transform: translateX(3px) rotate(1.5deg); } }
-.dp-cord { position: absolute; left: 0; top: 0; z-index: 1; pointer-events: none; }
+.dp-cord { position: absolute; left: 0; top: 0; z-index: 3; pointer-events: none; }

@@ -5,7 +5,7 @@ import { ringing, ringback, beep, keyClick } from './tones.js';
 import { resolve, numberOf, dflNumber, padZone } from './numbers.js';
 
 const esc = (s) => String(s ?? '').replace(/[&<>"]/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]));
-const W = 400, H = 580;
+const W = 400, H = 610;
 function dots(cx, cy, k = 1) { let o = ''; for (let i = 0; i < 14; i++) { const a = i * 2.4, r = 3 + (i % 5) * 4.2 * k; o += `<circle cx="${(cx + Math.cos(a) * r * 1.4).toFixed(1)}" cy="${(cy + Math.sin(a) * r * 1.4).toFixed(1)}" r="2" fill="#000"/>`; } return o; }
 // spiralledning: slynger sig fra rørets nederste ende ned langs bunden
 function coil() {
@@ -13,9 +13,9 @@ function coil() {
   for (let i = 0; i <= N; i++) {
     const t = i / N;
     // midterlinje: fra (52,452) ned og højre langs bunden til (150,566)
-    const x = 52 + t * 130 - Math.sin(t * Math.PI) * 30, y = 452 + t * 100 + Math.sin(t * Math.PI) * 18;
-    const a = t * 60;
-    pts.push([x + Math.cos(a) * 20, y + Math.sin(a) * 12]);
+    const x = 52 + t * 80 + Math.sin(t * Math.PI) * 14, y = 452 + t * 125;
+    const a = t * 95;
+    pts.push([x + Math.cos(a) * 13, y + Math.sin(a) * 9]);
   }
   return 'M' + pts.map((q) => q[0].toFixed(1) + ' ' + q[1].toFixed(1)).join(' L');
 }
@@ -31,7 +31,7 @@ export class DeskPhone {
     const keys = ['1', '2', '3', '4', '5', '6', '7', '8', '9', '*', '0', '#'];
     root.innerHTML = `
       <div class="dp-fit"><div class="dp" style="width:${W}px;height:${H}px">
-        <svg class="dp-cord" viewBox="0 0 ${W} ${H}" width="${W}" height="${H}"><path d="${coil()}" fill="none" stroke="#0d0d0f" stroke-width="7" stroke-linecap="round" stroke-linejoin="round"/><path d="${coil()}" fill="none" stroke="#3b3d42" stroke-width="2" stroke-linecap="round" transform="translate(-1.5,-1.5)"/></svg>
+        <svg class="dp-cord" viewBox="0 0 ${W} ${H}" width="${W}" height="${H}"><path d="${coil()}" fill="none" stroke="#0d0d0f" stroke-width="9" stroke-linecap="round" stroke-linejoin="round"/><path d="${coil()}" fill="none" stroke="#3b3d42" stroke-width="2" stroke-linecap="round" transform="translate(-1.5,-1.5)"/></svg>
         <div class="dp-body">
           <div class="dp-lcd"><div class="dp-l1"></div><div class="dp-l2"></div></div>
           <div class="dp-mid">
