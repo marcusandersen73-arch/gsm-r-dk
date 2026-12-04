@@ -31,7 +31,7 @@ function catmull(P, per = 40) {
 function coilPath() {
   const c = catmull(COIL_PTS, 40), L = [0];
   for (let i = 1; i < c.length; i++) L.push(L[i - 1] + Math.hypot(c[i][0] - c[i - 1][0], c[i][1] - c[i - 1][1]));
-  const len = L[L.length - 1], turns = len / 16, n = Math.round(len / 1.1), pts = [];
+  const len = L[L.length - 1], turns = len / 17, n = Math.round(len / 1.1), pts = [];
   for (let k = 0; k <= n; k++) {
     const d = (k / n) * len; let i = 1; while (i < L.length - 1 && L[i] < d) i++;
     const f = (d - L[i - 1]) / ((L[i] - L[i - 1]) || 1);
@@ -55,7 +55,7 @@ export class DeskPhone {
     const keys = ['1', '2', '3', '4', '5', '6', '7', '8', '9', '*', '0', '#'];
     root.innerHTML = `
       <div class="dp-fit"><div class="dp" style="width:${W}px;height:${H}px">
-        <svg class="dp-cord" viewBox="0 0 ${W} ${H}" width="${W}" height="${H}"><path class="c1" fill="none" stroke="#0b0b0c" stroke-width="11" stroke-linecap="round" stroke-linejoin="round"/><path class="c2" fill="none" stroke="#3a3a3d" stroke-width="2" stroke-linecap="round" transform="translate(-2.5,-3)"/><path class="w" fill="none" stroke="#0b0b0c" stroke-width="3.5" stroke-linecap="round"/></svg>
+        <svg class="dp-cord" viewBox="0 0 ${W} ${H}" width="${W}" height="${H}"><path class="c1" fill="none" stroke="#0d0d0d" stroke-width="11" stroke-linecap="round" stroke-linejoin="round"/><path class="c2" fill="none" stroke="#3a3a3a" stroke-opacity=".8" stroke-width="1.8" stroke-linecap="round" transform="translate(-2.5,-3)"/><path class="w" fill="none" stroke="#0b0b0c" stroke-width="3.5" stroke-linecap="round"/></svg>
         <div class="dp-body">
           <i class="dp-line" style="top:185px"></i><i class="dp-line" style="top:300px"></i>
           <div class="dp-lcd"><div class="dp-l1"></div><div class="dp-l2"></div></div>
@@ -76,10 +76,10 @@ export class DeskPhone {
         <div class="dp-cradle"></div>
         <div class="dp-handset" title="Røret: løft = besvar / ring, læg på = afslut">
           <svg viewBox="0 0 123 503" width="123" height="503">
-            <defs><linearGradient id="dpg" x1="0" x2="1"><stop offset="0" stop-color="#2a2a2c"/><stop offset=".25" stop-color="#171718"/><stop offset="1" stop-color="#0c0c0d"/></linearGradient></defs>
-            <rect x="1.5" y="1.5" width="120" height="500" rx="24" fill="url(#dpg)" stroke="#303236" stroke-width="2"/>
-            <path d="M12 30 Q12 12 30 12 H93" fill="none" stroke="#ffffff1c" stroke-width="2"/>
-            <circle cx="62" cy="70" r="16" fill="#e4e4e6"/><circle cx="62" cy="70" r="8" fill="#0b0b0c"/>
+            <defs><linearGradient id="dpg" x1="0" x2="1"><stop offset="0" stop-color="#1c1c1d"/><stop offset=".5" stop-color="#101010"/><stop offset="1" stop-color="#0b0b0b"/></linearGradient></defs>
+            <rect x="1.5" y="1.5" width="120" height="500" rx="24" fill="url(#dpg)" stroke="#1d1d1d" stroke-width="1"/>
+            <path d="M12 30 Q12 12 30 12 H93" fill="none" stroke="#ffffff14" stroke-width="3"/>
+            <circle cx="62" cy="70" r="16" fill="#cfcfd1"/><circle cx="62" cy="70" r="8" fill="#0b0b0c"/>
           </svg>
         </div>
       </div></div>`;

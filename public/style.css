@@ -154,35 +154,35 @@ body.running.dfl #device { overflow: hidden; }
 .sp-callbtn.stop { background: #8a1c1c; }
 
 /* ---- DFL bordtelefon ---- */
-body.dfl, body.dfl #device { background: #f3f3f3; }
+body.dfl, body.dfl #device { background: #fbfbfb; }
 .dp-fit { position: absolute; inset: 0; }
 .dp { position: absolute; left: 50%; top: 50%; transform-origin: center; user-select: none; -webkit-user-select: none; font-family: "Segoe UI", Roboto, Arial, sans-serif; }
-.dp-body { z-index: 1; position: absolute; left: 150px; top: 10px; width: 413px; height: 530px; background: linear-gradient(170deg, #141416, #050506 70%); border-radius: 24px 30px 24px 24px; box-shadow: 0 5px 12px #0005; }
-.dp-line { position: absolute; left: 138px; right: 0; height: 2px; background: #1d1e20; box-shadow: 0 1px 0 #2a2b2e; }
-.dp-lcd { position: absolute; left: 175px; top: 72px; width: 192px; height: 88px; background: #030304; border-radius: 4px; padding: 5px; box-sizing: border-box; box-shadow: 0 0 0 2px #1c1d1f; }
-.dp-lcd > div { background: #bcc7b2; padding: 0 7px; color: #141c0e; font-family: "Courier New", monospace; }
+.dp-body { z-index: 1; position: absolute; left: 150px; top: 10px; width: 413px; height: 530px; background: #161616; border-radius: 24px 30px 24px 24px; box-shadow: 0 3px 8px #0003; }
+.dp-line { position: absolute; left: 138px; right: 0; height: 2px; background: #0a0a0a; box-shadow: 0 1px 0 #1c1c1c; }
+.dp-lcd { position: absolute; left: 175px; top: 72px; width: 192px; height: 88px; background: #050505; border-radius: 4px; padding: 5px; box-sizing: border-box; box-shadow: 0 0 0 1px #1a1a1a; }
+.dp-lcd > div { background: #c9d0c8; padding: 0 7px; color: #0d0f0c; box-shadow: inset 0 2px 5px #0004; font-family: "Courier New", monospace; }
 .dp-l1 { font-size: 12px; height: 22px; line-height: 22px; white-space: nowrap; overflow: hidden; border-bottom: 1px solid #141c0e22; }
 .dp-l2 { height: 44px; line-height: 44px; white-space: nowrap; overflow: hidden; font-size: 30px; font-weight: 700; }
 .dp-l2 span { display: inline-block; width: 139%; transform: scaleX(.72); transform-origin: 0 50%; }
 .dp-l2.blink { animation: dpb 1s steps(1) infinite; }
 @keyframes dpb { 50% { opacity: .3; } }
-.dp button { font: inherit; color: #f4f4f4; background: linear-gradient(#404143, #28292b); border: 0; border-radius: 5px; box-shadow: 0 2px 0 #000a, inset 0 0 0 1px #55585d; cursor: pointer; padding: 0; }
+.dp button { font: inherit; color: #e9e9e9; background: #2d2d2e; border: 0; border-radius: 4px; box-shadow: 0 1px 0 #000, inset 0 1px 0 #444; cursor: pointer; padding: 0; }
 .dp button:active { transform: translateY(1px); }
-.dp button.on { background: linear-gradient(#8a6720, #54400f); }
+.dp button.on { background: #6b5320; }
 .dp .b { position: absolute; width: 46px; height: 20px; font-size: 9px; display: flex; align-items: center; justify-content: center; letter-spacing: .3px; }
-.dp .k { position: absolute; width: 58px; height: 26px; display: flex; align-items: center; justify-content: center; gap: 3px; border-radius: 5px; }
+.dp .k { background: #383838; position: absolute; width: 58px; height: 26px; display: flex; align-items: center; justify-content: center; gap: 3px; border-radius: 5px; }
 .dp .k b { font-size: 22px; font-weight: 600; line-height: 1; }
 .dp .k small { font-size: 6.5px; color: #e0e0e0; align-self: flex-end; margin-bottom: 3px; }
 .dp-nav { position: absolute; left: 229px; top: 201px; width: 86px; height: 84px; }
-.dp-nav button { position: absolute; font-size: 9px; background: linear-gradient(#2e3033, #17181a); }
+.dp-nav button { position: absolute; font-size: 9px; background: #262627; }
 .dp-nav .u { left: 10px; top: 0; width: 66px; height: 29px; border-radius: 16px 16px 4px 4px; } .dp-nav .d { left: 10px; bottom: 0; width: 66px; height: 29px; border-radius: 4px 4px 16px 16px; }
 .dp-nav .l { left: 0; top: 18px; width: 27px; height: 48px; border-radius: 16px 4px 4px 16px; } .dp-nav .r { right: 0; top: 18px; width: 27px; height: 48px; border-radius: 4px 16px 16px 4px; }
-.dp-nav .s { left: 27px; top: 26px; width: 32px; height: 32px; border-radius: 50%; font-size: 9px; font-weight: 700; background: linear-gradient(#3d3e41, #222325); z-index: 1; }
+.dp-nav .s { left: 27px; top: 26px; width: 32px; height: 32px; border-radius: 50%; font-size: 9px; font-weight: 700; background: #2f2f30; z-index: 1; }
 /* rør (ligger i kroppen) – løftet lægges ved siden af */
-.dp-handset { position: absolute; left: 165px; top: 24px; width: 123px; height: 503px; cursor: pointer; z-index: 2; filter: drop-shadow(0 3px 5px #0008); }
-.dp-cradle { position: absolute; z-index: 1; left: 165px; top: 24px; width: 123px; height: 503px; border-radius: 25px; background: #020203; box-shadow: inset 0 0 0 2px #121315; pointer-events: none; }
-.dp.off .dp-handset { transform: translate(430px, 24px) rotate(4deg); }
-.dp.ringing .dp-handset { animation: dpr .45s infinite alternate; }
+.dp-handset { position: absolute; left: 165px; top: 24px; width: 123px; height: 503px; cursor: pointer; z-index: 2; filter: drop-shadow(0 2px 3px #0006); }
+.dp-cradle { position: absolute; z-index: 1; left: 165px; top: 24px; width: 123px; height: 503px; border-radius: 25px; background: #0a0a0a; box-shadow: inset 0 2px 6px #000; pointer-events: none; }
+.dp.off .dp-handset { position: absolute; left: 165px; top: 24px; width: 123px; height: 503px; cursor: pointer; z-index: 2; filter: drop-shadow(0 2px 3px #0006); }
+.dp.ringing .dp-handset { position: absolute; left: 165px; top: 24px; width: 123px; height: 503px; cursor: pointer; z-index: 2; filter: drop-shadow(0 2px 3px #0006); }
 @keyframes dpr { from { transform: translateX(-2px) rotate(-.8deg); } to { transform: translateX(2px) rotate(.8deg); } }
 .dp-cord { position: absolute; left: 0; top: 0; z-index: 0; pointer-events: none; }
 
