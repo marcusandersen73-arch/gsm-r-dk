@@ -8,7 +8,7 @@ const esc = (s) => String(s ?? '').replace(/[&<>"]/g, (c) => ({ '&': '&amp;', '<
 const LETTERS = { 2: 'ABC', 3: 'DEF', 4: 'GHI', 5: 'JKL', 6: 'MNO', 7: 'PQRS', 8: 'TUV', 9: 'WXYZ' };
 const RECENTS_KEY = 'gsmr-recents';
 const W = 600, H = 760;
-const REST = { x: 158, y: 400 }, UP = { x: -150, y: 40 };
+const REST = { x: 165, y: 365 }, UP = { x: -150, y: 40 };
 const WIRE_END = { x: 300, y: 544 };
 // Spiralledning: tyk spiral fra rørets nederste venstre side, stor sløjfe ned og til højre, derefter en tynd ledning op til bunden af telefonen.
 function coil(B) {
@@ -18,7 +18,7 @@ function coil(B) {
   for (let i = 0; i <= N; i++) {
     const t = i / N, [x, y] = at(t), [x2, y2] = at(Math.min(1, t + 0.002));
     let tx = x2 - x, ty = y2 - y; const l = Math.hypot(tx, ty) || 1; tx /= l; ty /= l;
-    const a = t * 30 * Math.PI * 2;
+    const a = t * 36 * Math.PI * 2;
     const nx = -ty, ny = tx;
     pts.push([x + nx * Math.cos(a) * 17 + tx * Math.sin(a) * 15, y + ny * Math.cos(a) * 17 + ty * Math.sin(a) * 15]);
   }
@@ -36,34 +36,34 @@ export class DeskPhone {
     root.innerHTML = `
       <div class="dp-fit"><div class="dp" style="width:${W}px;height:${H}px">
         <svg class="dp-cord" viewBox="0 0 ${W} ${H}" width="${W}" height="${H}">
-          <path class="w" fill="none" stroke="#0b0b0c" stroke-width="4" stroke-linecap="round"/>
-          <path class="c1" fill="none" stroke="#101113" stroke-width="11" stroke-linecap="round" stroke-linejoin="round"/>
-          <path class="c2" fill="none" stroke="#5a5d64" stroke-width="3" stroke-linecap="round" transform="translate(-2,-3)"/>
+          <path class="w" fill="none" stroke="#111" stroke-width="4" stroke-linecap="round"/>
+          <path class="c1" fill="none" stroke="#0a0a0b" stroke-width="13" stroke-linecap="round" stroke-linejoin="round"/>
+          <path class="c2" fill="none" stroke="#3a3c41" stroke-width="2.5" stroke-linecap="round" transform="translate(-2,-3)"/>
         </svg>
         <div class="dp-body">
+          <i class="dp-line" style="top:185px"></i><i class="dp-line" style="top:300px"></i>
           <div class="dp-lcd"><div class="dp-l1"></div><div class="dp-l2"></div></div>
-          <div class="dp-mid">
-            <button class="w" data-f="redial">Genkald</button>
-            <div class="dp-nav">
-              <button class="u" data-f="up">▲</button><button class="d" data-f="down">▼</button>
-              <button class="l" data-f="recents" title="Seneste">↙</button><button class="r" data-f="clear" title="Slet">✕</button>
-              <button class="s" data-f="set">SET</button>
-            </div>
-            <button class="w" data-f="mute">Lyd fra</button>
-            <button class="w" data-f="hold">Hold</button>
-            <span></span>
-            <button class="w" data-f="contacts">Kontakt</button>
+          <button class="b" style="left:175px;top:205px" data-f="recents">Seneste</button>
+          <button class="b" style="left:324px;top:205px" data-f="mute">Lyd fra</button>
+          <button class="b" style="left:175px;top:263px" data-f="hold">Hold</button>
+          <button class="b" style="left:324px;top:263px" data-f="contacts">Kontakt</button>
+          <div class="dp-nav">
+            <button class="u" data-f="up">▲</button><button class="d" data-f="down">▼</button>
+            <button class="l" data-f="redial" title="Genkald">✆</button><button class="r" data-f="clear" title="Slet">✕</button>
+            <button class="s" data-f="set">SET</button>
           </div>
-          <div class="dp-pad ${sup ? '' : 'tall'}">${keys.map((k) => `<button data-k="${k}"><b>${k}</b><small>${LETTERS[k] ?? ''}</small></button>`).join('')}</div>
-          ${sup ? '<div class="dp-bot"><button data-f="listen">Lyt med</button></div>' : ''}
+          ${keys.map((k, i) => `<button class="k" style="left:${175 + (i % 3) * 68}px;top:${320 + Math.floor(i / 3) * 38}px" data-k="${k}"><b>${k}</b><small>${LETTERS[k] ?? ''}</small></button>`).join('')}
+          <button class="b" style="left:175px;top:483px" data-f="clear">R</button>
+          <button class="b" style="left:243px;top:483px" data-f="redial">↺</button>
+          <button class="b" style="left:311px;top:483px" data-f="${sup ? 'listen' : 'mute'}">${sup ? 'Lyt' : '🔈'}</button>
         </div>
         <div class="dp-cradle"></div>
         <div class="dp-handset" title="Røret: løft = besvar / ring, læg på = afslut">
-          <svg viewBox="0 0 126 504" width="126" height="504">
-            <defs><linearGradient id="dpg" x1="0" x2="1"><stop offset="0" stop-color="#202124"/><stop offset=".35" stop-color="#0d0d0f"/><stop offset="1" stop-color="#050506"/></linearGradient></defs>
-            <rect x="2" y="2" width="122" height="500" rx="26" fill="url(#dpg)" stroke="#34363a" stroke-width="2"/>
-            <rect x="8" y="8" width="110" height="488" rx="21" fill="none" stroke="#ffffff12" stroke-width="2"/>
-            <circle cx="63" cy="52" r="15" fill="#d8d8da"/><circle cx="63" cy="52" r="9" fill="#0d0d0f"/>
+          <svg viewBox="0 0 123 510" width="123" height="510">
+            <defs><linearGradient id="dpg" x1="0" x2="1"><stop offset="0" stop-color="#1c1d1f"/><stop offset=".3" stop-color="#0b0b0c"/><stop offset="1" stop-color="#030303"/></linearGradient></defs>
+            <rect x="1.5" y="1.5" width="120" height="507" rx="24" fill="url(#dpg)" stroke="#303236" stroke-width="2"/>
+            <path d="M12 30 Q12 12 30 12 H93" fill="none" stroke="#ffffff1c" stroke-width="2"/>
+            <circle cx="62" cy="70" r="16" fill="#e4e4e6"/><circle cx="62" cy="70" r="8" fill="#0b0b0c"/>
           </svg>
         </div>
       </div></div>`;
