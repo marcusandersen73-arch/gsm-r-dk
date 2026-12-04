@@ -56,7 +56,7 @@ export class Emergency extends EventTarget {
       try {
         const a = this.active;
         a.rec = new CallRecorder();
-        a.recMeta = { kind: 'nodopkald', started: Date.now(), from: numberOf(this.me) || this.me.name, to: 'zone' + padZone(zone) };
+        a.recMeta = { kind: 'nodopkald', started: Date.now(), from: [numberOf(this.me), this.me.name].filter(Boolean).join('_'), to: 'zone' + padZone(zone) };
         getMic(this.opts).then((mic) => a.rec?.addStream(mic));
       } catch (err) { console.error('optagelse', err); }
     }

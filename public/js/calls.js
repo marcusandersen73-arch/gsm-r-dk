@@ -221,7 +221,7 @@ export class Phone extends EventTarget {
     if (!c || !this.recEnabled?.() || !window.MediaRecorder) return;
     try {
       c.rec = new CallRecorder();
-      c.recMeta = { kind: 'opkald', started: Date.now(), from: this.me().number || this.me().name, to: c.remote?.number || c.remote?.name };
+      c.recMeta = { kind: 'opkald', started: Date.now(), from: [this.me().number, this.me().name].filter(Boolean).join('_'), to: [c.remote?.number, c.remote?.name].filter(Boolean).join('_') };
       c.rec.addStream(c.stream);
       c.rec.addStream(c.relay?.recStream);
       c.rec.addStream(await getMic(this.opts));

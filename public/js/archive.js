@@ -52,7 +52,7 @@ export class Archive extends EventTarget {
   fileName(meta, ext) {
     const d = new Date(meta.started);
     const stamp = `${d.getFullYear()}-${pad(d.getMonth() + 1)}-${pad(d.getDate())}_${pad(d.getHours())}-${pad(d.getMinutes())}-${pad(d.getSeconds())}`;
-    const clean = (s) => String(s ?? '').replace(/[^\p{L}\p{N}]+/gu, '').slice(0, 14);
+    const clean = (s) => String(s ?? '').replace(/[^\p{L}\p{N}_-]+/gu, '').slice(0, 34);
     const sec = Math.round((meta.ended - meta.started) / 1000);
     return `${stamp}_${meta.kind}_${clean(meta.from)}-${clean(meta.to)}_${sec}s.${ext}`;
   }

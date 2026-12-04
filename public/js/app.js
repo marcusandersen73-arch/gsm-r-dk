@@ -60,7 +60,7 @@ $('#setup').addEventListener('submit', async (e) => {
   unlockAudio();
   const role = $('input[name=role]:checked').value;
   const prev = load();
-  const cfg = { code: $('#code').value.trim(), name: '', zone: padZone($('#zone').value), evu: $('#evu').value.trim() || 'Andet', role, lkfZone: prev.lkfZone };
+  const cfg = { code: $('#code').value.trim(), name: $('#name').value.trim(), zone: padZone($('#zone').value), evu: $('#evu').value.trim() || 'Andet', role, lkfZone: prev.lkfZone };
   if (cfg.code.length < 4) { alert('Gruppekoden skal være mindst 4 tegn.'); return; }
   save(cfg);
   if (role === 'LKF') cfg.zone = padZone(params.get('zone') ?? cfg.lkfZone ?? '1');
