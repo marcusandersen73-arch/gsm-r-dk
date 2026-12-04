@@ -1,7 +1,8 @@
 // DFL telephone: an ordinary desk phone (not a smartphone): handset with coiled cord, small LCD, keypad.
 // Generic look, no brand. Same interface as the old DflPhone: new DeskPhone(root, {net, phone, me, emergency, sup}), toast().
 //   Handset = off-hook: click to answer / hang up / dial. LCD shows time, dialled number, contacts, recent calls.
-import { ringing, ringback, beep, keyClick } from './tones.js';
+import { ringing, ringback, beep, keyClick, setMasterVolume } from './tones.js';
+const VOLS = [0.08, 0.2, 0.4, 0.7, 1];
 import { resolve, numberOf, dflNumber, padZone } from './numbers.js';
 
 const esc = (s) => String(s ?? '').replace(/[&<>"]/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]));
@@ -56,7 +57,7 @@ function wirePath(h, e) { // tynd ledning fra rørets bund til spiralens løkke
 export class DeskPhone {
   constructor(root, { net, phone, me, emergency, sup }) {
     this.root = root; this.sup = sup; this.net = net; this.phone = phone; this.me = me; this.emg = emergency;
-    this.mode = 'dial'; // dial | contacts | recents | listen
+    this.applyVol(); this.mode = 'dial'; // dial | contacts | recents | listen
     this.idx = 0; this.dialled = ''; this.code = ''; this.offhook = false; this.emgArmed = false;
     try { this.recents = JSON.parse(localStorage.getItem(RECENTS_KEY)) ?? []; } catch { this.recents = []; }
     const keys = ['1', '2', '3', '4', '5', '6', '7', '8', '9', '*', '0', '#'];
@@ -68,7 +69,7 @@ export class DeskPhone {
           ${sup ? '' : '<button class="dp-emg" data-f="emg"><svg viewBox="0 0 24 24" width="18" height="18"><path fill="#fff" d="M12 2 1 21h22zM11 9h2v6h-2zm0 8h2v2h-2z"/></svg><span><b>NØDOPKALD</b><small>alle tog i zonen</small></span></button>'}
           <div class="dp-lcd"><div class="dp-l1"></div><div class="dp-l2"></div></div>
           <button class="b" style="left:175px;top:205px" data-f="${sup ? 'listen' : 'recents'}" title="${sup ? 'Lyt med' : 'Seneste opkald'}">P</button>
-          <button class="b" style="left:324px;top:205px" data-f="mute" title="Lyd fra">${SPK()}</button>
+          <button class="b" style="left:324px;top:205px" data-f="vol" title="Lydstyrke ned (▲▼ under opkald)">${SPK()}</button>
           <button class="b" style="left:175px;top:263px" data-f="hold">HOLD</button>
           <button class="b" style="left:324px;top:263px" data-f="contacts" title="Kontakter">Memory</button>
           <div class="dp-nav">
@@ -141,6 +142,11 @@ export class DeskPhone {
       if (now - t0 < D) this.raf = requestAnimationFrame(step);
     };
     this.raf = requestAnimationFrame(step);
+  }
+
+  applyVol() {
+    const l = +(localStorage.dpvol ?? 5), v = VOLS[l - 1];
+    setMasterVolume(v); if (this.phone.audio) this.phone.audio.volume = v;
   }
 
   visible() { return this.root.getClientRects().length > 0; }
@@ -288,6 +294,12 @@ export class DeskPhone {
       else if (this.mode !== 'dial') this.mode = 'dial';
       else this.dialled = this.dialled.slice(0, -1);
       return this.draw();
+    }
+    if (f === 'vol' || ((f === 'up' || f === 'down') && v === 'call')) {
+      let l = +(localStorage.dpvol ?? 5);
+      l = f === 'up' ? Math.min(5, l + 1) : f === 'down' ? Math.max(1, l - 1) : (l > 1 ? l - 1 : 5);
+      localStorage.dpvol = l; this.applyVol(); beep(800, 150, 0.1);
+      return this.toast('Lyd ' + '▮'.repeat(l) + '▯'.repeat(5 - l), l + '/5');
     }
     if (f === 'mute') { if (v === 'call') this.phone.setMuted(!this.phone.call?.muted); return this.draw(); }
     if (f === 'hold') { if (v === 'call' && st === 'active') { this.phone.call.held ? this.phone.resume() : this.phone.hold(); } return this.draw(); }
