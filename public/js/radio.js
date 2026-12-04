@@ -4,7 +4,7 @@
 //   top key )1( and softkey 1 = call DFL, 4 = train number, 0 = zone, 11 (X) = back/cancel,
 //   12 (wedge) = volume, 13 (sun) = light/dark display, ▲▼ alone = volume, 14 (✓) = OK.
 // Texts are Danish (own translation, not from a Danish source).
-import { keyClick, warnTone, ringback, ringbackLkf, ringing, beep } from './tones.js';
+import { keyClick, warnTone, ringback, ringbackLkf, ringing, beep, setMasterVolume } from './tones.js';
 import { resolve, pad5, padZone, numberOf } from './numbers.js';
 import { VERSION } from './update.js';
 
@@ -132,7 +132,8 @@ export class CabRadio {
     setTimeout(() => { if (this.msg?.text === text) this.msg = null; then?.(); this.draw(); }, ms);
     this.draw();
   }
-  applyVolume() { const v = [0.2, 0.4, 0.6, 0.8, 1][this.volume - 1]; this.phone.audio.volume = v; this.phone.call?.relay?.setVolume(v); this.emg?.setVolume(v); }
+  applyVolume() { const v = [0.03, 0.1, 0.25, 0.55, 1][this.volume - 1]; // trin der kan høres (lyd følger ikke en ret linje)
+    setMasterVolume(v); this.phone.audio.volume = v; this.phone.call?.relay?.setVolume(v); this.emg?.setVolume(v); }
 
   // ---------- keys ----------
   key(k) {

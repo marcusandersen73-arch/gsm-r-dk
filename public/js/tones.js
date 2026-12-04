@@ -2,12 +2,16 @@
 let ac;
 const ctx = () => (ac ??= new AudioContext());
 
+// Hovedlydstyrke for alle toner og tastelyde (0..1). Radioens ▲▼ sætter den.
+let master = 1;
+export const setMasterVolume = (v) => { master = v; };
+
 export function unlockAudio() { ctx().resume?.(); }
 
 export function beep(freq = 880, ms = 120, vol = 0.15, at = 0) {
   const a = ctx();
   const o = a.createOscillator(); const g = a.createGain();
-  o.frequency.value = freq; g.gain.value = vol;
+  o.frequency.value = freq; g.gain.value = vol * master * 2.5;
   o.connect(g).connect(a.destination);
   const t = a.currentTime + at / 1000;
   o.start(t); o.stop(t + ms / 1000);
