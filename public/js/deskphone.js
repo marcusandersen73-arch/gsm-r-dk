@@ -58,7 +58,7 @@ export class DeskPhone {
         <svg class="dp-cord" viewBox="0 0 ${W} ${H}" width="${W}" height="${H}"><path class="c1" fill="none" stroke="#0d0d0d" stroke-width="11" stroke-linecap="round" stroke-linejoin="round"/><path class="c2" fill="none" stroke="#3a3a3a" stroke-opacity=".8" stroke-width="1.8" stroke-linecap="round" transform="translate(-2.5,-3)"/><path class="w" fill="none" stroke="#0b0b0c" stroke-width="3.5" stroke-linecap="round"/></svg>
         <div class="dp-body">
           <i class="dp-line" style="top:185px"></i><i class="dp-line" style="top:300px"></i>
-          ${sup ? '' : '<button class="dp-emg" data-f="emg">NØDOPKALD · ZONEN</button>'}
+          ${sup ? '' : '<button class="dp-emg" data-f="emg"><svg viewBox="0 0 24 24" width="18" height="18"><path fill="#fff" d="M12 2 1 21h22zM11 9h2v6h-2zm0 8h2v2h-2z"/></svg><span><b>NØDOPKALD</b><small>alle tog i zonen</small></span></button>'}
           <div class="dp-lcd"><div class="dp-l1"></div><div class="dp-l2"></div></div>
           <button class="b" style="left:175px;top:205px" data-f="${sup ? 'listen' : 'recents'}" title="${sup ? 'Lyt med' : 'Seneste opkald'}">P</button>
           <button class="b" style="left:324px;top:205px" data-f="mute" title="Lyd fra">${SPK()}</button>
@@ -170,7 +170,8 @@ export class DeskPhone {
     if (this.msg) { l1 = this.msg; l2 = this.msgSub ?? ''; }
     else if (v === 'emergency') {
       const e = this.emg.active;
-      l1 = 'NØDOPKALD ' + padZone(e.zone); l2 = e.info?.train ? `Tog ${e.info.train}` : (e.info?.number ?? ''); blink = true;
+      const n = this.net.list().filter((p) => p.role === 'LKF' && padZone(p.zone) === padZone(e.zone)).length + (this.me.role === 'LKF' ? 1 : 0);
+      l1 = 'NØDOPKALD Z' + padZone(e.zone); l2 = `${n} tog`; blink = true;
     } else if (v === 'call') {
       const t = this.titleOf(c.remote, c.dialled ?? '');
       if (st === 'ringing') { l1 = 'Opkald'; l2 = t; blink = true; }

@@ -187,5 +187,10 @@ body.dfl, body.dfl #device { background: #fbfbfb; }
 .dp-cord { position: absolute; left: 0; top: 0; z-index: 0; pointer-events: none; }
 
 .dp .b.w58 { width: 58px; height: 22px; }
-.dp-emg { white-space: nowrap; padding: 0; position: absolute; left: 175px; top: 28px; width: 192px; height: 26px; font-size: 10px; font-weight: 700; letter-spacing: .6px; color: #fff; background: #b3201a !important; box-shadow: 0 1px 0 #000, inset 0 1px 0 #e06a60 !important; border-radius: 5px; }
-.dp-emg:active { background: #8c1712 !important; }
+
+.dp .dp-emg { position: absolute; left: 175px; top: 20px; width: 192px; height: 38px; display: flex; align-items: center; justify-content: center; gap: 9px; padding: 0; color: #fff; border-radius: 19px;
+  background: linear-gradient(#d3322a, #9a1710) !important; box-shadow: 0 2px 0 #3a0a07, inset 0 0 0 1.5px #5a0f0a, inset 0 2px 0 #f06a5e !important; }
+.dp-emg span { display: flex; flex-direction: column; align-items: flex-start; line-height: 1.05; white-space: nowrap; }
+.dp-emg b { font-size: 12px; letter-spacing: 1.2px; font-weight: 800; }
+.dp-emg small { font-size: 8px; letter-spacing: .6px; opacity: .85; margin-top: 1px; }
+.dp .dp-emg:active { background: linear-gradient(#a8241d, #7a100b) !important; }

@@ -132,7 +132,7 @@ export class CabRadio {
     setTimeout(() => { if (this.msg?.text === text) this.msg = null; then?.(); this.draw(); }, ms);
     this.draw();
   }
-  applyVolume() { const v = this.loud ? 1 : [0.2, 0.4, 0.6, 0.8, 1][this.volume - 1]; this.phone.audio.volume = v; this.phone.call?.relay?.setVolume(v); this.emg?.setVolume(v); }
+  applyVolume() { const v = [0.2, 0.4, 0.6, 0.8, 1][this.volume - 1]; this.phone.audio.volume = v; this.phone.call?.relay?.setVolume(v); this.emg?.setVolume(v); }
 
   // ---------- keys ----------
   key(k) {
@@ -141,15 +141,8 @@ export class CabRadio {
     if (k === 'enter') k = 's14';
     const st = this.phone.state;
 
-    // Volume (wedge key 12): change with ▲▼, confirm with ✓, X or 12. Sun (13): light/dark display.
-    if (this.mode === 'volume') {
-      if (k === 'up') this.volume = Math.min(5, this.volume + 1);
-      else if (k === 'down') this.volume = Math.max(1, this.volume - 1);
-      else if (['s14', 's11', 's12'].includes(k)) this.mode = null;
-      else warnTone();
-      this.applyVolume(); return this.draw();
-    }
-    if (k === 's12') { this.mode = 'volume'; return this.draw(); }
+    // Lydstyrken ændres kun med ▲▼ (og vises ved højttaler-ikonet).
+    if (k === 's12') { this.flash('Lydstyrke: tryk ▲ ▼', 1500); return; }
     if (k === 's13') {
       this.light = !this.light;
       try { localStorage.setItem('gsmr-light', this.light ? '1' : '0'); } catch {}
@@ -238,13 +231,12 @@ export class CabRadio {
   // Softkey 9: indstillinger
   settings() {
     const onoff = (b) => (b ? 'til' : 'fra');
-    const items = [`Visning: ${this.light ? 'lys' : 'mørk'}`, `Tastelyd: ${onoff(this.keySound)}`, `Højttaler: ${onoff(this.loud)}`, 'Lydstyrke', 'Standby'];
+    const items = [`Visning: ${this.light ? 'lys' : 'mørk'}`, `Tastelyd: ${onoff(this.keySound)}`, `Højttaler: ${onoff(this.loud)}`, 'Standby'];
     this.push({ kind: 'list', title: 'Indstillinger', items, sel: 0, onEnter: (i) => {
       if (i === 0) { this.light = !this.light; try { localStorage.setItem('gsmr-light', this.light ? '1' : '0'); } catch {} this.flash(`Visning: ${this.light ? 'lys' : 'mørk'}`, 1200); }
       else if (i === 1) { this.keySound = !this.keySound; try { localStorage.setItem('gsmr-keysound', this.keySound ? '1' : '0'); } catch {} this.flash(`Tastelyd ${onoff(this.keySound)}`, 1200); }
       else if (i === 2) this.toggleLoud();
-      else if (i === 3) { this.mode = 'volume'; this.draw(); }
-      else if (i === 4) { this.standby = true; this.draw(); }
+      else if (i === 3) { this.standby = true; this.draw(); }
     } });
   }
 
@@ -475,7 +467,6 @@ export class CabRadio {
   volumeIcon(blink) {
     const g = this.g;
     g.beginPath(); g.moveTo(334, 156); g.lineTo(341, 156); g.lineTo(352, 145); g.lineTo(352, 183); g.lineTo(341, 172); g.lineTo(334, 172); g.closePath(); g.stroke();
-    if (this.mode === 'volume' && !blink) return;
     const cx0 = 385, cx1 = 394, top = 92, bot = 208, n = 5, seg = (bot - top) / n;
     const yLvl = bot - this.volume * seg;
     // wedge: wide at the top, narrow at the bottom
@@ -496,7 +487,7 @@ export class CabRadio {
     const [r11, r12, r13, r14] = SIDE_ROWS.map(([a, b]) => (a + b) / 2);
     g.save(); g.lineWidth = 5; g.lineCap = 'butt';
     g.beginPath(); g.moveTo(cx - 11, r11 - 11); g.lineTo(cx + 11, r11 + 11); g.moveTo(cx + 11, r11 - 11); g.lineTo(cx - 11, r11 + 11); g.stroke();
-    if (!(this.mode === 'volume' && Math.floor(Date.now() / 500) % 2)) {
+    if (true) {
       g.beginPath(); g.moveTo(cx - 14, r12 + 14); g.lineTo(cx + 14, r12 + 14); g.lineTo(cx + 14, r12 - 14); g.closePath(); g.fill();
     }
     g.lineWidth = 2.5;
