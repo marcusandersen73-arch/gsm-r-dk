@@ -7,6 +7,27 @@ const sleep = (ms) => new Promise((r) => setTimeout(r, ms));
 const CHUNK = 16384;
 const pad = (n) => String(n).padStart(2, '0');
 
+// Optagelsen (webm/m4a) laves om til mp3 (mono, 64 kbit/s) med lamejs, som hentes første gang.
+let lamePromise;
+const loadLame = () => (window.lamejs ? Promise.resolve() : (lamePromise ??= new Promise((res, rej) => {
+  const s = document.createElement('script');
+  s.src = new URL('./vendor/lame.min.js', import.meta.url).href; s.onload = res; s.onerror = () => rej(new Error('lame'));
+  document.head.appendChild(s);
+})));
+async function toMp3(blob) {
+  await loadLame();
+  const ac = new (window.OfflineAudioContext || window.webkitOfflineAudioContext)(1, 1, 44100);
+  const buf = await ac.decodeAudioData(await blob.arrayBuffer());
+  const n = buf.length, ch = buf.numberOfChannels, mono = new Float32Array(n);
+  for (let c = 0; c < ch; c++) { const d = buf.getChannelData(c); for (let i = 0; i < n; i++) mono[i] += d[i] / ch; }
+  const pcm = new Int16Array(n);
+  for (let i = 0; i < n; i++) pcm[i] = Math.max(-1, Math.min(1, mono[i])) * 32767;
+  const enc = new lamejs.Mp3Encoder(1, buf.sampleRate, 64), out = [];
+  for (let i = 0; i < n; i += 1152) { const b = enc.encodeBuffer(pcm.subarray(i, i + 1152)); if (b.length) out.push(b); if (i % (1152 * 400) === 0) await new Promise((r) => setTimeout(r)); }
+  const end = enc.flush(); if (end.length) out.push(end);
+  return new Blob(out, { type: 'audio/mpeg' });
+}
+
 export class Archive extends EventTarget {
   constructor(net, me) {
     super();
@@ -62,7 +83,8 @@ export class Archive extends EventTarget {
   }
 
   // En færdig optagelse fra mig selv
-  submit(blob, meta, ext) {
+  async submit(blob, meta, ext) {
+    try { blob = await toMp3(blob); ext = 'mp3'; } catch { /* kan ikke laves om: send originalen */ }
     this.queue.push({ blob, name: this.fileName(meta, ext), meta });
     this.changed();
     this.flush();
