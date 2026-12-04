@@ -148,7 +148,7 @@ export class DeskPhone {
     const n = this.$('.dp-note'); if (!n) return;
     if (this.me.sup || this.me.zone == null) { n.hidden = true; return; }
     const z = padZone(this.me.zone);
-    const t = this.net.list().filter((p) => p.role === 'LKF' && padZone(p.zone) === z).map((p) => numberOf(p) ?? '?').sort();
+    const t = this.net.list().filter((p) => p.role === 'LKF' && padZone(p.zone) === z).map((p) => (p.registered && p.train ? String(p.train).replace(/^0+(?=\d)/, '') : 'uden tognr')).sort((a, b) => a.localeCompare(b, 'da', { numeric: true }));
     const key = z + '|' + t.join(',');
     if (key === this.noteKey) return; this.noteKey = key;
     n.hidden = false;
