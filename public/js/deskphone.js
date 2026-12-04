@@ -111,7 +111,7 @@ export class DeskPhone {
     net.addEventListener('brokers', () => this.draw());
     sup?.addEventListener('change', () => this.draw());
     phone.addEventListener('state', (e) => this.onCall(e.detail));
-    emergency?.addEventListener('state', () => this.draw());
+    emergency?.addEventListener('state', () => { if (!emergency.active) this.offhook = false; this.draw(); });
     setInterval(() => this.draw(), 1000);
     this.draw();
   }
@@ -199,7 +199,8 @@ export class DeskPhone {
     }
     this.$('.dp-l1').textContent = l1.slice(0, 22);
     const l2e = this.$('.dp-l2'); l2e.innerHTML = '<span></span>'; l2e.firstChild.textContent = l2.slice(-14); l2e.classList.toggle('blink', blink);
-    const off = v !== 'idle' || this.offhook;
+    const off = v === 'call' || this.offhook;
+    const eb = this.$('.dp-emg'); if (eb) { eb.querySelector('b').textContent = v === 'emergency' ? 'AFSLUT NØD' : 'NØDOPKALD'; eb.querySelector('small').textContent = v === 'emergency' ? 'tryk for at stoppe' : 'alle tog i zonen'; }
     this.$('.dp').classList.toggle('off', off); this.fit?.();
     if (this.cordOff !== off) {
       this.cordOff = off;
@@ -230,7 +231,7 @@ export class DeskPhone {
 
   handset(esc_ = false) {
     const v = this.view(), st = this.phone.state;
-    if (v === 'emergency') return this.emg.canEnd ? this.emg.end() : undefined;
+    if (v === 'emergency') { if (esc_ && this.emg.canEnd) return this.emg.end(); this.offhook = !this.offhook; return this.draw(); } // røret alene afslutter ikke nødopkaldet (R eller den røde knap gør)
     if (v === 'call') return st === 'ringing' ? (esc_ ? this.phone.reject() : this.phone.accept()) : this.phone.hangup();
     if (this.offhook || esc_) { this.offhook = false; this.dialled = ''; this.mode = 'dial'; return this.draw(); }
     this.offhook = true; this.mode = 'dial'; beep(425, 120, 0.08);
