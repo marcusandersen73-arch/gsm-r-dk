@@ -5,7 +5,7 @@ import { numberOf } from './numbers.js';
 import { checkSupCode } from './sup.js';
 
 const BEAT = 4000, EXPIRE = 12000;
-export const labelOf = (p) => !p ? '?' : p.role === 'LKF' ? (p.registered && p.train ? `Tog ${p.train}` : (p.num ?? p.name)) : (p.name ?? p.role);
+export const labelOf = (p) => !p ? '?' : p.role === 'LKF' ? (p.registered && p.train ? `Tog ${p.train}` : (p.num ?? 'LKF')) : p.role;
 
 export class Listen extends EventTarget {
   constructor(net, me, phone, emergency) {

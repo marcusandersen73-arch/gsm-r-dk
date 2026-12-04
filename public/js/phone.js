@@ -82,8 +82,8 @@ export class DflPhone {
   addRecent(call, reason) {
     const who = call.remote ?? {};
     this.recents.unshift({
-      name: who.role === 'LKF' ? (who.train ? `Tog ${who.train}` : who.name ?? 'LKF') : who.name ?? '',
-      sub: who.role === 'LKF' ? who.name : '',
+      name: who.role === 'LKF' ? (who.train ? `Tog ${who.train}` : 'LKF') : 'DFL',
+      sub: '',
       number: call.outgoing ? call.dialled : who.number,
       dir: call.outgoing ? 'out' : 'in',
       missed: !call.outgoing && !call.t0 && reason !== 'rejected-by-me',
@@ -131,7 +131,7 @@ export class DflPhone {
     this.app.querySelectorAll('[data-tab]').forEach((b) => b.onclick = () => { this.tab = b.dataset.tab; this.render(); });
     this.app.querySelectorAll('[data-peer]').forEach((b) => b.onclick = () => {
       const p = this.net.peers.get(b.dataset.peer);
-      if (p) this.phone.dial(p, numberOf(p) ?? p.name);
+      if (p) this.phone.dial(p, numberOf(p) ?? p.role);
     });
     this.app.querySelectorAll('[data-listen]').forEach((b) => b.onclick = () => { b.dataset.listen === 'stop' ? this.sup.stop() : this.sup.listen(b.dataset.listen); });
     this.app.querySelectorAll('[data-unlock]').forEach((b) => b.onclick = async () => {
@@ -151,13 +151,13 @@ export class DflPhone {
     const others = lkf.filter((p) => !mine.includes(p));
     const row = (p) => {
       const n = numberOf(p);
-      const title = p.registered && p.train ? `Tog ${p.train}` : p.name;
-      return `<li>${this.avatar(p.registered && p.train ? '🚆' : (p.name?.[0] ?? '?').toUpperCase())}
-        <div class="sp-who"><b>${esc(title)}</b><small>${esc(p.registered && p.train ? p.name : 'Lokomotivfører')}${p.num ? ' · nr ' + esc(p.num) : ''}${n && n !== p.num ? ' · ' + esc(n) : ''}</small></div>
+      const title = p.registered && p.train ? `Tog ${p.train}` : (p.num ? 'LKF ' + p.num : 'LKF');
+      return `<li>${this.avatar(p.registered && p.train ? '🚆' : 'L')}
+        <div class="sp-who"><b>${esc(title)}</b><small>${esc('Lokomotivfører')}${p.num ? ' · nr ' + esc(p.num) : ''}${n && n !== p.num ? ' · ' + esc(n) : ''}</small></div>
         <button class="sp-callbtn" data-peer="${esc(p.id)}" title="Ring">${ICON.phone}</button></li>`;
     };
     return `
-      <header class="sp-head"><h1>Kontakter</h1><div class="sp-me">${esc(this.me.name)} · ${sup ? 'Supervisor · alle zoner' : 'DFL zone ' + esc(padZone(this.me.zone)) + ' · ' + esc(dflNumber(this.me))}</div></header>
+      <header class="sp-head"><h1>Kontakter</h1><div class="sp-me">${sup ? 'Supervisor · alle zoner' : 'DFL zone ' + esc(padZone(this.me.zone)) + ' · ' + esc(dflNumber(this.me))}</div></header>
       <div class="sp-scroll">
         ${sup ? '' : `<h2>Min zone (${esc(padZone(this.me.zone))})</h2>
         <ul class="sp-list">${mine.map(row).join('') || '<li class="sp-empty">Ingen lokomotivførere i zonen lige nu</li>'}</ul>`}
@@ -192,7 +192,7 @@ export class DflPhone {
       <div class="sp-scroll">
         <ul class="sp-list">${this.recents.map((r) => `<li class="${r.missed ? 'missed' : ''}">
           <span class="sp-dir">${r.dir === 'out' ? ICON.out : ICON.in}</span>
-          <div class="sp-who"><b>${esc(r.name || r.number)}</b><small>${r.missed ? 'Ubesvaret' : r.dir === 'out' ? 'Udgående' : 'Indgående'}${r.number ? ' · ' + esc(r.number) : ''}</small></div>
+          <div class="sp-who"><b>${esc(r.number ?? '')}</b><small>${r.missed ? 'Ubesvaret' : r.dir === 'out' ? 'Udgående' : 'Indgående'}${r.number ? ' · ' + esc(r.number) : ''}</small></div>
           <span class="sp-when">${fmt(r.t)}</span>
           ${r.number ? `<button class="sp-callbtn small" data-dial="${esc(r.number)}" title="Ring">${ICON.phone}</button>` : ''}</li>`).join('') || '<li class="sp-empty">Ingen opkald endnu</li>'}</ul>
       </div>`;
@@ -232,8 +232,8 @@ export class DflPhone {
   renderCall() {
     const st = this.phone.state, c = this.phone.call ?? {};
     const who = c.remote ?? {};
-    const title = who.role === 'LKF' ? (who.train ? `Tog ${who.train}` : who.name ?? 'Lokomotivfører') : (who.name ?? c.dialled ?? '');
-    const sub = [who.role === 'LKF' && who.train ? who.name : '', c.outgoing ? c.dialled : who.number].filter(Boolean).join(' · ');
+    const title = who.role === 'LKF' ? (who.train ? `Tog ${who.train}` : 'Lokomotivfører') : (who.number ?? c.dialled ?? '');
+    const sub = [c.outgoing ? c.dialled : who.number].filter(Boolean).join(' · ');
     const initial = who.role === 'LKF' ? '🚆' : (title?.[0] ?? '?').toUpperCase();
     if (st === 'ringing') {
       this.app.innerHTML = `
@@ -283,12 +283,12 @@ export class DflPhone {
   // Emergency group call in my zone: DFL can always talk and can end it.
   renderEmergency() {
     const e = this.emg.active;
-    const from = e.info?.train ? `Tog ${e.info.train}` : (e.info?.name ?? 'LKF');
-    const held = this.phone.call?.held ? `<div class="sp-sub">Samtalen med ${esc(this.phone.call.remote?.name ?? '')} er sat på hold</div>` : '';
+    const from = e.info?.train ? `Tog ${e.info.train}` : 'LKF';
+    const held = this.phone.call?.held ? `<div class="sp-sub">Samtalen med ${esc(this.phone.call.remote?.number ?? '')} er sat på hold</div>` : '';
     this.app.innerHTML = `
       <div class="sp-call emergency">
         <div class="sp-call-top"><div class="sp-label">NØDOPKALD · gruppe 299</div><div class="sp-name">${esc(from)}</div>
-          <div class="sp-sub">${e.info?.name && e.info?.train ? esc(e.info.name) + ' · ' : ''}zone ${esc(padZone(e.zone))}</div>${held}</div>
+          <div class="sp-sub">zone ${esc(padZone(e.zone))}</div>${held}</div>
         <div class="sp-big-av sos">SOS</div>
         <div class="sp-sub center">Du kan tale – alle i zonen lytter</div>
         <div class="sp-endrow"><div><button class="sp-round red" data-a="end">${ICON.hang}</button><span>Afslut nødopkald</span></div></div>

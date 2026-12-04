@@ -364,7 +364,7 @@ export class CabRadio {
       const dfls = this.net.list().filter((p) => p.role === 'DFL');
       if (dfls.length === 1) peer = dfls[0];
       else if (dfls.length > 1) {
-        return this.push({ kind: 'list', title: 'Vælg DFL', items: dfls.map((d) => `${d.name} (zone ${padZone(d.zone)})`), sel: 0,
+        return this.push({ kind: 'list', title: 'Vælg DFL', items: dfls.map((d) => `DFL (zone ${padZone(d.zone)})`), sel: 0,
           onEnter: (i) => { this.home(); this.phone.dial(dfls[i], numberOf(dfls[i])); } });
       }
     }
@@ -378,7 +378,7 @@ export class CabRadio {
     const vis = this.visible();
     if (state === 'ringing') this.standby = false;
     if (state === 'dialling') this.note(`Ringer til ${call?.dialled ?? ''}`);
-    if (state === 'ringing') this.note(`Opkald fra ${call?.remote?.number ?? call?.remote?.name ?? ''}`);
+    if (state === 'ringing') this.note(`Opkald fra ${call?.remote?.number ?? ''}`);
     if (state === 'dialling' && vis) this.stopTone = ringback(); // LKF ringer: den gamle ringetone
     if (state === 'ringing') {
       // DFL ringer til LKF: brugerens optagelse; LKF ringer til LKF: den gamle ringetone
@@ -568,7 +568,7 @@ export class CabRadio {
   drawEmergency(blink) {
     const g = this.g; const e = this.emg.active;
     const mine = e.initiator === this.me.id;
-    const from = mine ? 'Eget nødopkald' : (e.info?.train ? `Tog ${e.info.train}` : (e.info?.name ?? ''));
+    const from = mine ? 'Eget nødopkald' : (e.info?.train ? `Tog ${e.info.train}` : (e.info?.number ?? ''));
     g.font = BIG; g.fillText('Nødopkald!', SIDE + 6, TOP + 6);
     g.font = FONT;
     g.fillText(`Gruppe 299 · zone ${padZone(e.zone)}`, SIDE + 6, TOP + 32);
@@ -587,7 +587,7 @@ export class CabRadio {
     if (st === 'ringing') g.fillText('Opkald fra', SIDE + 6, TOP + 8);
     g.font = BIG; g.fillText(remoteNo ?? '', SIDE + 6, TOP + 30);
     g.font = FONT;
-    const sub = [c.remote?.name, c.relay ? 'via mødested' : '', c.remoteHeld ? 'PÅ HOLD' : '', this.phone.heldCall ? '1 opkald på hold' : ''].filter(Boolean).join(' · ');
+    const sub = [c.relay ? 'via mødested' : '', c.remoteHeld ? 'PÅ HOLD' : '', this.phone.heldCall ? '1 opkald på hold' : ''].filter(Boolean).join(' · ');
     if (sub) g.fillText(sub, SIDE + 6, TOP + 56);
     if (st === 'active') { g.fillRect(SIDE + 5, TOP + 84, 66, 22); g.fillStyle = this.bg; g.fillText('Tal nu!', SIDE + 10, TOP + 88); g.fillStyle = this.fg; }
     // big icon: caller function (DFL = )2(, p.203) or call state (p.204)
