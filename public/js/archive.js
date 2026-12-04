@@ -2,6 +2,7 @@
 // Opkaldets deltager sender optagelsen direkte (WebRTC datakanal) til modtageren, som gemmer filen på sin pc.
 // Kan modtageren ikke nås, gemmes optagelsen og sendes igen, så længe siden er åben.
 import { ICE, iceDone } from './calls.js';
+import { DEFAULT_SCRIPT } from './config.js';
 
 const sleep = (ms) => new Promise((r) => setTimeout(r, ms));
 const CHUNK = 16384;
@@ -63,7 +64,7 @@ export class Archive extends EventTarget {
   }
   get isTarget() { return this.target().id === this.me.id; }
   setRecipient(id) { this.net.setMe({ recipient: id }); this.changed(); this.flush(); }
-  get enabled() { return this.host().rec !== false; }
+  get enabled() { return DEFAULT_SCRIPT ? true : this.host().rec !== false; }
 
   setEnabled(on) { this.net.setMe({ rec: on }); this.changed(); }
 
@@ -170,7 +171,7 @@ export class Archive extends EventTarget {
 
   // ---- Google Drev via et lille Apps Script i ejerens eget Drev (ingen Google Cloud, ingen login på siden) ----
   // Den første i gruppen indsætter scriptets web-adresse; hver optagelse sendes direkte fra den der optog til scriptet.
-  get scriptUrl() { return this.target().gscript || ''; }
+  get scriptUrl() { return DEFAULT_SCRIPT || this.target().gscript || ''; }
 
   async postToDrive(blob, name) {
     const url = this.scriptUrl;
@@ -181,7 +182,7 @@ export class Archive extends EventTarget {
 
   // Hvor filerne gemmes hos modtageren: 'download' (almindelig download), 'folder' (mappe på pc) eller 'drive' (Google Drev)
   // Lagringsstedet vælges af modtageren selv (værten vælger kun hvem der er modtager).
-  get mode() { return this.target().store ?? 'download'; }
+  get mode() { return DEFAULT_SCRIPT ? 'script' : (this.target().store ?? 'download'); }
   setMode(m) { try { localStorage.setItem('gsmr-store', m); } catch {} this.net.setMe({ store: m }); this.changed(); }
 
   async save(blob, name) {

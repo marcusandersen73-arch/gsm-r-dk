@@ -1,4 +1,5 @@
 // Start screen: group code, role and zone. Then shows the LKF cab radio or the DFL phone.
+import { DEFAULT_SCRIPT } from './config.js';
 import { Net } from './net.js';
 import { Phone, getMic } from './calls.js';
 import { CabRadio } from './radio.js';
@@ -132,6 +133,7 @@ $('#setup').addEventListener('submit', async (e) => {
     const gid = t.gclient || '';
     const names = { download: 'Downloads', folder: 'Mine filer (mappe på computer)', drive: 'Google Drev (Google-login)', script: 'Google Drev (script)' };
     let html = '';
+    if (DEFAULT_SCRIPT) { $('#rec').innerHTML = 'Alle optagelser sendes automatisk til et fast Google Drev, hele tiden. Intet at vælge.'; return; }
     if (chief) {
       const opts = all.map((p) => `<option value="${esc(p.id)}" ${p.id === t.id ? 'selected' : ''}>${esc(p.name)} (${esc(p.role)})${p.id === me.id ? ' – dig' : ''}</option>`).join('');
       html += `<b>Du bestemmer optagelserne</b><br><label><input type="checkbox" id="rec-on" ${me.rec ? 'checked' : ''}> Optag opkald</label>`
