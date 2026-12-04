@@ -156,31 +156,37 @@ body.running.dfl #device { overflow: hidden; }
 /* ---- DFL bordtelefon ---- */
 .dp-fit { position: absolute; inset: 0; }
 .dp { position: absolute; left: 50%; top: 50%; transform-origin: center; user-select: none; -webkit-user-select: none; font-family: "Segoe UI", Roboto, Arial, sans-serif; }
-.dp-body { z-index: 1; position: absolute; left: 0; right: 0; top: 0; bottom: 0; background: linear-gradient(165deg, #2b2d31, #0d0e10 60%, #17181b); border-radius: 26px 26px 40px 40px; padding: 20px 16px 18px 130px; box-shadow: 0 20px 50px #000c, inset 0 0 0 2px #3f4247; display: flex; flex-direction: column; gap: 12px; }
-.dp-lcd { background: #0a0a0b; border-radius: 6px; padding: 6px; height: 88px; box-shadow: inset 0 0 0 2px #2c2e32; }
-.dp-lcd > div { background: #aebd9c; padding: 0 8px; color: #1b2314; font-family: "Courier New", monospace; }
-.dp-l1 { font-size: 13px; height: 22px; line-height: 22px; white-space: nowrap; overflow: hidden; border-radius: 3px 3px 0 0; border-bottom: 1px solid #1b231433; }
-.dp-l2 { font-size: 30px; font-weight: 700; letter-spacing: 1px; height: 44px; line-height: 44px; white-space: nowrap; overflow: hidden; border-radius: 0 0 3px 3px; }
+.dp-body { z-index: 1; position: absolute; left: 150px; top: 10px; width: 410px; height: 530px; background: linear-gradient(165deg, #1b1c1e, #070708 60%, #111214); border-radius: 30px 30px 40px 40px; padding: 60px 22px 20px 154px; box-shadow: 0 18px 40px #000c, inset 0 0 0 2px #2b2d30; display: flex; flex-direction: column; gap: 14px; }
+.dp-lcd { background: #050506; border-radius: 4px; padding: 5px; height: 92px; box-shadow: 0 0 0 2px #1d1e20; }
+.dp-lcd > div { background: #b8c5ad; padding: 0 8px; color: #141c0e; font-family: "Courier New", monospace; }
+.dp-l1 { font-size: 13px; height: 24px; line-height: 24px; white-space: nowrap; overflow: hidden; border-bottom: 1px solid #141c0e22; }
+.dp-l2 { font-size: 30px; font-weight: 700; letter-spacing: 1px; height: 46px; line-height: 46px; white-space: nowrap; overflow: hidden; }
 .dp-l2.blink { animation: dpb 1s steps(1) infinite; }
 @keyframes dpb { 50% { opacity: .3; } }
-.dp button { font: inherit; color: #f1f1f1; background: linear-gradient(#3b3d42, #1d1e21); border: 0; border-radius: 8px; box-shadow: 0 2px 0 #000a, inset 0 0 0 1px #55585e; cursor: pointer; }
+.dp button { font: inherit; color: #f1f1f1; background: linear-gradient(#3a3c40, #1c1d20); border: 0; border-radius: 6px; box-shadow: 0 2px 0 #000a, inset 0 0 0 1px #4d5055; cursor: pointer; }
 .dp button:active { transform: translateY(1px); }
 .dp button.on { background: linear-gradient(#8a6720, #54400f); }
-.dp-mid { display: grid; grid-template-columns: 54px 1fr 54px; gap: 4px; align-items: center; }
-.dp-col { display: flex; flex-direction: column; justify-content: space-between; height: 106px; }
-.dp-col button { height: 34px; font-size: 10px; padding: 0; }
-.dp-circle { position: relative; width: 112px; height: 112px; margin: 0 auto; border-radius: 50%; background: radial-gradient(#26272b, #111214); box-shadow: inset 0 0 0 2px #4a4d52, 0 2px 0 #000a; }
-.dp-circle button { position: absolute; width: 36px; height: 30px; padding: 0; background: none; box-shadow: none; font-size: 13px; color: #ddd; }
-.dp-circle .u { left: 38px; top: 3px; } .dp-circle .d { left: 38px; bottom: 3px; } .dp-circle .l { left: 2px; top: 41px; } .dp-circle .r { right: 2px; top: 41px; }
-.dp-circle .s { left: 33px; top: 33px; width: 46px; height: 46px; border-radius: 50%; font-size: 12px; font-weight: 700; background: radial-gradient(#4b4e54, #202226); box-shadow: 0 2px 0 #000a, inset 0 0 0 1px #62666c; }
-.dp-sup { height: 28px; font-size: 12px; align-self: center; padding: 0 22px; }
-.dp-pad { display: grid; grid-template-columns: repeat(3, 1fr); gap: 8px; flex: 1; min-height: 0; }
-.dp-pad button { display: flex; flex-direction: column; align-items: center; justify-content: center; border-radius: 10px; background: linear-gradient(#34363b, #17181b); box-shadow: 0 3px 0 #000a, inset 0 0 0 1px #4d5056; }
-.dp-pad button b { font-size: 22px; line-height: 1; font-weight: 600; }
-.dp-pad button small { font-size: 9px; color: #b5b5b5; height: 10px; letter-spacing: 1px; }
-/* rør (står i venstre side) og spiralledning */
-.dp-handset { position: absolute; left: 14px; top: 16px; width: 104px; height: 400px; cursor: pointer; z-index: 2; transition: transform .25s; transform-origin: 50% 100%; filter: drop-shadow(0 4px 6px #000a); }
-.dp.off .dp-handset { position: absolute; left: 14px; top: 16px; width: 104px; height: 400px; cursor: pointer; z-index: 2; transition: transform .25s; transform-origin: 50% 100%; filter: drop-shadow(0 4px 6px #000a); }
-.dp.ringing .dp-handset { position: absolute; left: 14px; top: 16px; width: 104px; height: 400px; cursor: pointer; z-index: 2; transition: transform .25s; transform-origin: 50% 100%; filter: drop-shadow(0 4px 6px #000a); }
-@keyframes dpr { from { transform: translateX(-3px) rotate(-1.5deg); } to { transform: translateX(3px) rotate(1.5deg); } }
+.dp-mid { display: grid; grid-template-columns: 58px 1fr 58px; grid-template-rows: 1fr 1fr; gap: 8px 6px; align-items: center; height: 104px; border-top: 1px solid #1f2023; padding-top: 10px; }
+.dp-mid .w { height: 26px; font-size: 10px; padding: 0; }
+.dp-mid > .w:nth-of-type(1) { grid-column: 1; grid-row: 1; } .dp-mid > .dp-nav { grid-column: 2; grid-row: 1 / 3; }
+.dp-mid > .w:nth-of-type(2) { grid-column: 3; grid-row: 1; } .dp-mid > .w:nth-of-type(3) { grid-column: 1; grid-row: 2; }
+.dp-mid > span { display: none; } .dp-mid > .w:nth-of-type(4) { grid-column: 3; grid-row: 2; }
+.dp-nav { position: relative; width: 100px; height: 96px; margin: 0 auto; }
+.dp-nav button { position: absolute; padding: 0; font-size: 12px; background: linear-gradient(#303236, #18191b); }
+.dp-nav .u { left: 24px; top: 0; width: 52px; height: 28px; border-radius: 14px 14px 4px 4px; } .dp-nav .d { left: 24px; bottom: 0; width: 52px; height: 28px; border-radius: 4px 4px 14px 14px; }
+.dp-nav .l { left: 0; top: 24px; width: 28px; height: 48px; border-radius: 14px 4px 4px 14px; } .dp-nav .r { right: 0; top: 24px; width: 28px; height: 48px; border-radius: 4px 14px 14px 4px; }
+.dp-nav .s { left: 25px; top: 25px; width: 50px; height: 46px; border-radius: 10px; font-size: 12px; font-weight: 700; background: linear-gradient(#42454a, #222428); z-index: 1; }
+.dp-pad { display: grid; grid-template-columns: repeat(3, 1fr); grid-auto-rows: 36px; gap: 8px; border-top: 1px solid #1f2023; padding-top: 12px; }
+.dp-pad.tall { grid-auto-rows: 42px; }
+.dp-pad button { display: flex; align-items: center; justify-content: center; gap: 3px; padding-top: 0; border-radius: 7px; background: linear-gradient(#3c3e42, #202124); }
+.dp-pad button b { font-size: 21px; line-height: 1; font-weight: 600; }
+.dp-pad button small { font-size: 8px; color: #cfcfcf; letter-spacing: .5px; }
+.dp-bot { display: flex; justify-content: center; margin-top: 2px; }
+.dp-bot button { height: 24px; padding: 0 30px; font-size: 11px; }
+/* rør (ligger i kroppen) – løftet lægges ved siden af */
+.dp-handset { position: absolute; left: 158px; top: 18px; width: 126px; height: 504px; cursor: pointer; z-index: 2; filter: drop-shadow(0 5px 8px #000b); }
+.dp-cradle { position: absolute; z-index: 1; left: 158px; top: 18px; width: 126px; height: 504px; border-radius: 26px; background: #030304; box-shadow: inset 0 0 0 2px #151618; pointer-events: none; }
+.dp.off .dp-handset { transform: translate(-150px, 40px) rotate(-3deg); }
+.dp.ringing .dp-handset { animation: dpr .45s infinite alternate; }
+@keyframes dpr { from { transform: translateX(-2px) rotate(-.8deg); } to { transform: translateX(2px) rotate(.8deg); } }
 .dp-cord { position: absolute; left: 0; top: 0; z-index: 3; pointer-events: none; }

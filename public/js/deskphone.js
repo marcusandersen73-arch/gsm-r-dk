@@ -5,21 +5,26 @@ import { ringing, ringback, beep, keyClick } from './tones.js';
 import { resolve, numberOf, dflNumber, padZone } from './numbers.js';
 
 const esc = (s) => String(s ?? '').replace(/[&<>"]/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]));
-const W = 400, H = 620;
-function grille(cx, cy) { let o = ''; for (let r = -2; r <= 2; r++) for (let c = -2; c <= 2; c++) if (Math.abs(r) + Math.abs(c) < 4) o += `<circle cx="${cx + c * 9}" cy="${cy + r * 9}" r="2.2"/>`; return o; }
-// spiralledning: slynger sig fra rørets nederste ende ned langs bunden
-function coil() {
-  const pts = []; const N = 700;
-  for (let i = 0; i <= N; i++) {
-    const t = i / N;
-    const x = 56 + 100 * t * t + 8 * Math.sin(t * 6), y = 410 + 185 * t;
-    const a = t * 62;
-    pts.push([x + Math.cos(a) * 24, y + Math.sin(a) * 15]);
-  }
-  return 'M' + pts.map((q) => q[0].toFixed(1) + ' ' + q[1].toFixed(1)).join(' L');
-}
 const LETTERS = { 2: 'ABC', 3: 'DEF', 4: 'GHI', 5: 'JKL', 6: 'MNO', 7: 'PQRS', 8: 'TUV', 9: 'WXYZ' };
 const RECENTS_KEY = 'gsmr-recents';
+const W = 600, H = 760;
+const REST = { x: 158, y: 400 }, UP = { x: -150, y: 40 };
+const WIRE_END = { x: 300, y: 544 };
+// Spiralledning: tyk spiral fra rørets nederste venstre side, stor sløjfe ned og til højre, derefter en tynd ledning op til bunden af telefonen.
+function coil(B) {
+  const P = [B, { x: B.x - 120, y: B.y + 230 }, { x: B.x + 90, y: 735 }, { x: B.x + 235, y: 650 }];
+  const at = (t) => { const u = 1 - t; return [0, 1].map((k) => { const c = k ? 'y' : 'x'; return u * u * u * P[0][c] + 3 * u * u * t * P[1][c] + 3 * u * t * t * P[2][c] + t * t * t * P[3][c]; }); };
+  const pts = []; const N = 900;
+  for (let i = 0; i <= N; i++) {
+    const t = i / N, [x, y] = at(t), [x2, y2] = at(Math.min(1, t + 0.002));
+    let tx = x2 - x, ty = y2 - y; const l = Math.hypot(tx, ty) || 1; tx /= l; ty /= l;
+    const a = t * 30 * Math.PI * 2;
+    const nx = -ty, ny = tx;
+    pts.push([x + nx * Math.cos(a) * 17 + tx * Math.sin(a) * 15, y + ny * Math.cos(a) * 17 + ty * Math.sin(a) * 15]);
+  }
+  const wire = `M${P[3].x} ${P[3].y} Q ${P[3].x - 40} ${P[3].y - 70} ${WIRE_END.x} ${WIRE_END.y}`;
+  return { coil: 'M' + pts.map((q) => q[0].toFixed(1) + ' ' + q[1].toFixed(1)).join(' L'), wire };
+}
 
 export class DeskPhone {
   constructor(root, { net, phone, me, emergency, sup }) {
@@ -30,28 +35,35 @@ export class DeskPhone {
     const keys = ['1', '2', '3', '4', '5', '6', '7', '8', '9', '*', '0', '#'];
     root.innerHTML = `
       <div class="dp-fit"><div class="dp" style="width:${W}px;height:${H}px">
-        <svg class="dp-cord" viewBox="0 0 ${W} ${H}" width="${W}" height="${H}"><path d="${coil()}" fill="none" stroke="#0d0d0f" stroke-width="14" stroke-linecap="round" stroke-linejoin="round"/><path d="${coil()}" fill="none" stroke="#34363b" stroke-width="3" stroke-linecap="round" transform="translate(-2,-2)"/></svg>
+        <svg class="dp-cord" viewBox="0 0 ${W} ${H}" width="${W}" height="${H}">
+          <path class="w" fill="none" stroke="#0b0b0c" stroke-width="4" stroke-linecap="round"/>
+          <path class="c1" fill="none" stroke="#101113" stroke-width="11" stroke-linecap="round" stroke-linejoin="round"/>
+          <path class="c2" fill="none" stroke="#5a5d64" stroke-width="3" stroke-linecap="round" transform="translate(-2,-3)"/>
+        </svg>
         <div class="dp-body">
           <div class="dp-lcd"><div class="dp-l1"></div><div class="dp-l2"></div></div>
           <div class="dp-mid">
-            <div class="dp-col"><button data-f="redial">Genkald</button><button data-f="hold">Hold</button></div>
-            <div class="dp-circle">
+            <button class="w" data-f="redial">Genkald</button>
+            <div class="dp-nav">
               <button class="u" data-f="up">▲</button><button class="d" data-f="down">▼</button>
-              <button class="l" data-f="clear">◀</button><button class="r" data-f="recents">▶</button>
+              <button class="l" data-f="recents" title="Seneste">↙</button><button class="r" data-f="clear" title="Slet">✕</button>
               <button class="s" data-f="set">SET</button>
             </div>
-            <div class="dp-col"><button data-f="mute">Lyd fra</button><button data-f="contacts">Kontakt</button></div>
+            <button class="w" data-f="mute">Lyd fra</button>
+            <button class="w" data-f="hold">Hold</button>
+            <span></span>
+            <button class="w" data-f="contacts">Kontakt</button>
           </div>
-          ${sup ? '<button class="dp-sup" data-f="listen">Lyt med</button>' : ''}
-          <div class="dp-pad">${keys.map((k) => `<button data-k="${k}"><b>${k}</b><small>${LETTERS[k] ?? ''}</small></button>`).join('')}</div>
+          <div class="dp-pad ${sup ? '' : 'tall'}">${keys.map((k) => `<button data-k="${k}"><b>${k}</b><small>${LETTERS[k] ?? ''}</small></button>`).join('')}</div>
+          ${sup ? '<div class="dp-bot"><button data-f="listen">Lyt med</button></div>' : ''}
         </div>
+        <div class="dp-cradle"></div>
         <div class="dp-handset" title="Røret: løft = besvar / ring, læg på = afslut">
-          <svg viewBox="0 0 104 400" width="104" height="400">
-            <defs><linearGradient id="dpg" x1="0" x2="1"><stop offset="0" stop-color="#2a2c30"/><stop offset=".45" stop-color="#141517"/><stop offset="1" stop-color="#0a0a0b"/></linearGradient></defs>
-            <path d="M4 22 Q4 4 26 4 H78 Q100 4 100 22 V76 Q88 96 86 124 V276 Q88 304 100 324 V378 Q100 396 78 396 H26 Q4 396 4 378 V324 Q16 304 18 276 V124 Q16 96 4 76 Z" fill="url(#dpg)" stroke="#3a3c41" stroke-width="2"/>
-            <path d="M18 112 Q20 96 12 82" fill="none" stroke="#ffffff22" stroke-width="2"/>
-            <g fill="#000">${grille(52, 40)}${grille(52, 360)}</g>
-            <rect x="74" y="170" width="8" height="60" rx="4" fill="#26282b"/>
+          <svg viewBox="0 0 126 504" width="126" height="504">
+            <defs><linearGradient id="dpg" x1="0" x2="1"><stop offset="0" stop-color="#202124"/><stop offset=".35" stop-color="#0d0d0f"/><stop offset="1" stop-color="#050506"/></linearGradient></defs>
+            <rect x="2" y="2" width="122" height="500" rx="26" fill="url(#dpg)" stroke="#34363a" stroke-width="2"/>
+            <rect x="8" y="8" width="110" height="488" rx="21" fill="none" stroke="#ffffff12" stroke-width="2"/>
+            <circle cx="63" cy="52" r="15" fill="#d8d8da"/><circle cx="63" cy="52" r="9" fill="#0d0d0f"/>
           </svg>
         </div>
       </div></div>`;
@@ -160,12 +172,18 @@ export class DeskPhone {
       if (this.mode === 'listen' && cur) l1 = cur.state === 'listening' ? 'LYTTER MED · SET stopper' : 'Forbinder…';
     } else {
       const { up, total } = this.net.brokerCount();
-      l1 = `${clock}  ${'▂▄▆█'.slice(0, up ? Math.max(1, Math.round((up / total) * 4)) : 0).padEnd(4, '·')}`;
+      l1 = `${new Date().toLocaleDateString('da-DK', { month: '2-digit', day: '2-digit' }).replace('/', '-').replace('.', '-')} ${clock} ${'▂▄▆█'.slice(0, up ? Math.max(1, Math.round((up / total) * 4)) : 0).padEnd(4, '·')}`;
       l2 = this.dialled || (this.me.role === 'SUP' ? 'Supervisor' : dflNumber(this.me));
     }
     this.$('.dp-l1').textContent = l1;
     const l2e = this.$('.dp-l2'); l2e.textContent = l2.slice(-16); l2e.classList.toggle('blink', blink);
-    this.$('.dp').classList.toggle('off', v !== 'idle');
+    const off = v !== 'idle';
+    this.$('.dp').classList.toggle('off', off);
+    if (this.cordOff !== off) {
+      this.cordOff = off;
+      const d = coil(off ? { x: REST.x + UP.x, y: REST.y + UP.y } : REST);
+      this.$('.c1').setAttribute('d', d.coil); this.$('.c2').setAttribute('d', d.coil); this.$('.w').setAttribute('d', d.wire);
+    }
     this.$('.dp').classList.toggle('ringing', v === 'call' && st === 'ringing' || v === 'emergency');
     this.$('[data-f=mute]').classList.toggle('on', !!c.muted);
     this.$('[data-f=hold]').classList.toggle('on', !!c.held);
