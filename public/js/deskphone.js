@@ -64,6 +64,7 @@ export class DeskPhone {
     root.innerHTML = `
       <div class="dp-fit"><div class="dp" style="width:${W}px;height:${H}px">
         <svg class="dp-cord" viewBox="0 0 ${W} ${H}" width="${W}" height="${H}"><path class="c1" fill="none" stroke="#0d0d0d" stroke-width="11" stroke-linecap="round" stroke-linejoin="round"/><path class="c2" fill="none" stroke="#3a3a3a" stroke-opacity=".8" stroke-width="1.8" stroke-linecap="round" transform="translate(-2.5,-3)"/><path class="w" fill="none" stroke="#0b0b0c" stroke-width="3.5" stroke-linecap="round"/></svg>
+        <div class="dp-note" hidden></div>
         <div class="dp-body">
           <i class="dp-line" style="top:185px"></i><i class="dp-line" style="top:300px"></i>
           ${sup ? '' : '<button class="dp-emg" data-f="emg"><svg viewBox="0 0 24 24" width="18" height="18"><path fill="#fff" d="M12 2 1 21h22zM11 9h2v6h-2zm0 8h2v2h-2z"/></svg><span><b>NØDOPKALD</b><small>alle tog i zonen</small></span></button>'}
@@ -140,6 +141,23 @@ export class DeskPhone {
       if (now - t0 < D) this.raf = requestAnimationFrame(step);
     };
     this.raf = requestAnimationFrame(step);
+  }
+
+  // Lille seddel: tog i ens zone
+  zoneNote() {
+    const n = this.$('.dp-note'); if (!n) return;
+    if (this.me.sup || this.me.zone == null) { n.hidden = true; return; }
+    const z = padZone(this.me.zone);
+    const t = this.net.list().filter((p) => p.role === 'LKF' && padZone(p.zone) === z).map((p) => numberOf(p) ?? '?').sort();
+    const key = z + '|' + t.join(',');
+    if (key === this.noteKey) return; this.noteKey = key;
+    n.hidden = false;
+    n.innerHTML = '<b></b><ul></ul>';
+    n.firstChild.textContent = `Tog i zone ${z}`;
+    const ul = n.lastChild;
+    for (const x of t.slice(0, 6)) { const li = document.createElement('li'); li.textContent = x; ul.append(li); }
+    if (t.length > 6) { const li = document.createElement('li'); li.textContent = `+${t.length - 6} flere`; ul.append(li); }
+    if (!t.length) { const li = document.createElement('li'); li.textContent = 'Ingen tog'; ul.append(li); }
   }
 
   applyVol() {
@@ -228,6 +246,7 @@ export class DeskPhone {
       else l1 = `${new Date().toLocaleDateString('da-DK', { month: '2-digit', day: '2-digit' }).replace('/', '-').replace('.', '-')} ${clock} ${'▂▄▆█'.slice(0, up ? Math.max(1, Math.round((up / total) * 4)) : 0).padEnd(4, '·')}`;
       if (!this.offhook && !this.emgArmed) l2 = this.dialled || (this.me.role === 'SUP' ? 'Supervisor' : dflNumber(this.me));
     }
+    this.zoneNote();
     this.$('.dp-l1').textContent = l1.slice(0, 22);
     const l2e = this.$('.dp-l2'); l2e.innerHTML = '<span></span>'; l2e.firstChild.textContent = l2.slice(-14); l2e.classList.toggle('blink', blink);
     const off = v === 'call' || v === 'emergency' || this.offhook;

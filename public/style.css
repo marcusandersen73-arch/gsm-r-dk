@@ -194,5 +194,10 @@ body.dfl, body.dfl #device { background: #fbfbfb; }
 .dp-emg small { font-size: 8px; letter-spacing: .6px; opacity: .85; margin-top: 1px; }
 .dp .dp-emg:active { background: linear-gradient(#a8241d, #7a100b) !important; }
 
+.dp-note { position: absolute; left: 488px; top: 590px; width: 205px; min-height: 120px; padding: 14px 16px; box-sizing: border-box; background: #ffe98a; color: #3b3200; transform: rotate(-2.5deg); box-shadow: 0 5px 10px #0004; font-family: "Segoe Print", "Bradley Hand", "Comic Sans MS", cursive; font-size: 17px; z-index: 3; pointer-events: none; }
+.dp-note[hidden] { display: none; }
+.dp-note b { display: block; font-size: 19px; border-bottom: 1px solid #3b32004d; margin-bottom: 6px; }
+.dp-note ul { list-style: none; margin: 0; padding: 0; }
+.dp-note li { line-height: 1.35; }
 /* Ingen animationer */
 *, *::before, *::after { animation: none !important; transition: none !important; }
