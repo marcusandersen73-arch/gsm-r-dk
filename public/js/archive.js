@@ -148,7 +148,7 @@ export class Archive extends EventTarget {
 
   // ---- Google Drev via et lille Apps Script i ejerens eget Drev (ingen Google Cloud, ingen login på siden) ----
   // Den første i gruppen indsætter scriptets web-adresse; hver optagelse sendes direkte fra den der optog til scriptet.
-  get scriptUrl() { return this.host().gscript || ''; }
+  get scriptUrl() { return this.target().gscript || ''; }
 
   async postToDrive(blob, name) {
     const url = this.scriptUrl;
@@ -158,8 +158,8 @@ export class Archive extends EventTarget {
   }
 
   // Hvor filerne gemmes hos modtageren: 'download' (almindelig download), 'folder' (mappe på pc) eller 'drive' (Google Drev)
-  // Lagringsstedet vælges af den første i gruppen (sammen med modtageren) og gælder hos modtageren.
-  get mode() { return this.host().store ?? 'download'; }
+  // Lagringsstedet vælges af modtageren selv (værten vælger kun hvem der er modtager).
+  get mode() { return this.target().store ?? 'download'; }
   setMode(m) { try { localStorage.setItem('gsmr-store', m); } catch {} this.net.setMe({ store: m }); this.changed(); }
 
   async save(blob, name) {
