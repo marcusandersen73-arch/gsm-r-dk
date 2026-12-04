@@ -23,6 +23,12 @@ export function resolve(dial, me, peers) {
   if (/^13\d\d$/.test(d)) return peers.find((p) => p.role === 'DFL' && padZone(p.zone) === padZone(me.zone)) ?? null;
   const exact = peers.find((p) => numberOf(p) === d || (p.role === 'LKF' && p.num === d));
   if (exact) return exact;
+  // Zone (2 cifre) + tognummer, fx 0123 = zone 01, tog 23 – virker på tværs af zoner
+  if (d.length >= 3) {
+    const tn = d.slice(2).replace(/^0+/, '');
+    const hit = tn && peers.find((p) => p.role === 'LKF' && p.train && padZone(p.zone) === d.slice(0, 2) && String(p.train).replace(/^0+/, '') === tn);
+    if (hit) return hit;
+  }
   // Man kan også taste bare tognummeret (fx 23, uanset foranstillede nuller)
   const t = d.replace(/^0+/, '');
   return t ? peers.find((p) => p.role === 'LKF' && p.train && String(p.train).replace(/^0+/, '') === t) ?? null : null;
