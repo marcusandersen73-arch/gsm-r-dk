@@ -157,30 +157,33 @@ body.running.dfl #device { overflow: hidden; }
 body.dfl, body.dfl #device { background: #f3f3f3; }
 .dp-fit { position: absolute; inset: 0; }
 .dp { position: absolute; left: 50%; top: 50%; transform-origin: center; user-select: none; -webkit-user-select: none; font-family: "Segoe UI", Roboto, Arial, sans-serif; }
-.dp-body { z-index: 1; position: absolute; left: 150px; top: 10px; width: 413px; height: 530px; background: linear-gradient(170deg, #141416, #050506 70%); border-radius: 28px 28px 36px 36px; box-shadow: 0 6px 16px #0006, inset 0 0 0 2px #222326; }
+.dp-body { z-index: 1; position: absolute; left: 150px; top: 10px; width: 413px; height: 530px; background: linear-gradient(170deg, #141416, #050506 70%); border-radius: 24px 30px 24px 24px; box-shadow: 0 5px 12px #0005; }
 .dp-line { position: absolute; left: 138px; right: 0; height: 2px; background: #1d1e20; box-shadow: 0 1px 0 #2a2b2e; }
 .dp-lcd { position: absolute; left: 175px; top: 72px; width: 192px; height: 88px; background: #030304; border-radius: 4px; padding: 5px; box-sizing: border-box; box-shadow: 0 0 0 2px #1c1d1f; }
 .dp-lcd > div { background: #bcc7b2; padding: 0 7px; color: #141c0e; font-family: "Courier New", monospace; }
 .dp-l1 { font-size: 12px; height: 22px; line-height: 22px; white-space: nowrap; overflow: hidden; border-bottom: 1px solid #141c0e22; }
-.dp-l2 { font-size: 26px; font-weight: 700; letter-spacing: 0; height: 44px; line-height: 44px; white-space: nowrap; overflow: hidden; }
+.dp-l2 { height: 44px; line-height: 44px; white-space: nowrap; overflow: hidden; font-size: 30px; font-weight: 700; }
+.dp-l2 span { display: inline-block; width: 139%; transform: scaleX(.72); transform-origin: 0 50%; }
 .dp-l2.blink { animation: dpb 1s steps(1) infinite; }
 @keyframes dpb { 50% { opacity: .3; } }
-.dp button { font: inherit; color: #f4f4f4; background: linear-gradient(#3a3b3e, #242527); border: 0; border-radius: 5px; box-shadow: 0 2px 0 #000a, inset 0 0 0 1px #55585d; cursor: pointer; padding: 0; }
+.dp button { font: inherit; color: #f4f4f4; background: linear-gradient(#404143, #28292b); border: 0; border-radius: 5px; box-shadow: 0 2px 0 #000a, inset 0 0 0 1px #55585d; cursor: pointer; padding: 0; }
 .dp button:active { transform: translateY(1px); }
 .dp button.on { background: linear-gradient(#8a6720, #54400f); }
-.dp .b { position: absolute; width: 46px; height: 21px; font-size: 9px; display: flex; align-items: center; justify-content: center; letter-spacing: .3px; }
-.dp .k { position: absolute; width: 58px; height: 27px; display: flex; align-items: center; justify-content: center; gap: 3px; border-radius: 5px; }
-.dp .k b { font-size: 17px; font-weight: 600; line-height: 1; }
-.dp .k small { font-size: 6.5px; color: #e0e0e0; margin-top: 7px; }
-.dp-nav { position: absolute; left: 236px; top: 212px; width: 70px; height: 64px; }
+.dp .b { position: absolute; width: 46px; height: 20px; font-size: 9px; display: flex; align-items: center; justify-content: center; letter-spacing: .3px; }
+.dp .k { position: absolute; width: 58px; height: 26px; display: flex; align-items: center; justify-content: center; gap: 3px; border-radius: 5px; }
+.dp .k b { font-size: 22px; font-weight: 600; line-height: 1; }
+.dp .k small { font-size: 6.5px; color: #e0e0e0; align-self: flex-end; margin-bottom: 3px; }
+.dp-nav { position: absolute; left: 229px; top: 201px; width: 86px; height: 84px; }
 .dp-nav button { position: absolute; font-size: 9px; background: linear-gradient(#2e3033, #17181a); }
-.dp-nav .u { left: 14px; top: 0; width: 42px; height: 18px; border-radius: 10px 10px 3px 3px; } .dp-nav .d { left: 14px; bottom: 0; width: 42px; height: 18px; border-radius: 3px 3px 10px 10px; }
-.dp-nav .l { left: 0; top: 14px; width: 18px; height: 36px; border-radius: 10px 3px 3px 10px; } .dp-nav .r { right: 0; top: 14px; width: 18px; height: 36px; border-radius: 3px 10px 10px 3px; }
-.dp-nav .s { left: 17px; top: 17px; width: 36px; height: 30px; border-radius: 8px; font-size: 10px; font-weight: 700; background: linear-gradient(#45484d, #25272a); z-index: 1; }
+.dp-nav .u { left: 10px; top: 0; width: 66px; height: 29px; border-radius: 16px 16px 4px 4px; } .dp-nav .d { left: 10px; bottom: 0; width: 66px; height: 29px; border-radius: 4px 4px 16px 16px; }
+.dp-nav .l { left: 0; top: 18px; width: 27px; height: 48px; border-radius: 16px 4px 4px 16px; } .dp-nav .r { right: 0; top: 18px; width: 27px; height: 48px; border-radius: 4px 16px 16px 4px; }
+.dp-nav .s { left: 27px; top: 26px; width: 32px; height: 32px; border-radius: 50%; font-size: 9px; font-weight: 700; background: linear-gradient(#3d3e41, #222325); z-index: 1; }
 /* rør (ligger i kroppen) – løftet lægges ved siden af */
-.dp-handset { position: absolute; left: 165px; top: 15px; width: 123px; height: 510px; cursor: pointer; z-index: 2; filter: drop-shadow(0 3px 5px #0008); }
-.dp-cradle { position: absolute; z-index: 1; left: 165px; top: 15px; width: 123px; height: 510px; border-radius: 25px; background: #020203; box-shadow: inset 0 0 0 2px #121315; pointer-events: none; }
-.dp.off .dp-handset { transform: translate(-150px, 40px) rotate(-3deg); }
+.dp-handset { position: absolute; left: 165px; top: 24px; width: 123px; height: 503px; cursor: pointer; z-index: 2; filter: drop-shadow(0 3px 5px #0008); }
+.dp-cradle { position: absolute; z-index: 1; left: 165px; top: 24px; width: 123px; height: 503px; border-radius: 25px; background: #020203; box-shadow: inset 0 0 0 2px #121315; pointer-events: none; }
+.dp.off .dp-handset { transform: translate(430px, 24px) rotate(4deg); }
 .dp.ringing .dp-handset { animation: dpr .45s infinite alternate; }
 @keyframes dpr { from { transform: translateX(-2px) rotate(-.8deg); } to { transform: translateX(2px) rotate(.8deg); } }
-.dp-cord { position: absolute; left: 0; top: 0; z-index: 3; pointer-events: none; }
+.dp-cord { position: absolute; left: 0; top: 0; z-index: 0; pointer-events: none; }
+
+.dp .b.w58 { width: 58px; height: 22px; }

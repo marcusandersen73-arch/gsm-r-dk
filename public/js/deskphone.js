@@ -10,25 +10,43 @@ const RECENTS_KEY = 'gsmr-recents';
 const SPK = (c = '#f4f4f4') => `<svg viewBox="0 0 24 24" width="14" height="14"><path fill="${c}" d="M3 9v6h4l5 4V5L7 9z"/><path fill="none" stroke="${c}" stroke-width="2" stroke-linecap="round" d="M15.5 8.5a5 5 0 0 1 0 7M18 6a8.5 8.5 0 0 1 0 12"/></svg>`;
 const TEL = '<svg viewBox="0 0 24 24" width="13" height="13"><path fill="#f4f4f4" d="M6.6 10.8a15.1 15.1 0 0 0 6.6 6.6l2.2-2.2c.3-.3.7-.4 1-.2 1.1.4 2.3.6 3.6.6.6 0 1 .4 1 1V20c0 .6-.4 1-1 1A17 17 0 0 1 3 4c0-.6.4-1 1-1h3.5c.6 0 1 .4 1 1 0 1.3.2 2.5.6 3.6.1.3 0 .7-.2 1z"/></svg>';
 const REDIAL = '<svg viewBox="0 0 24 24" width="14" height="14"><path fill="none" stroke="#f4f4f4" stroke-width="2.2" stroke-linecap="round" d="M5 12a7 7 0 1 0 2.2-5.1M4.5 4v4.5H9"/><path stroke="#f4f4f4" stroke-width="2" stroke-linecap="round" d="M12 8.5V12l2.5 1.5"/></svg>';
-const W = 600, H = 760;
-const REST = { x: 165, y: 365 }, UP = { x: -150, y: 40 };
-const WIRE_END = { x: 300, y: 544 };
-// Spiralledning: tyk spiral fra rørets nederste venstre side, stor sløjfe ned og til højre, derefter en tynd ledning op til bunden af telefonen.
-function coil(B) {
-  const P = [B, { x: B.x - 120, y: B.y + 230 }, { x: B.x + 90, y: 735 }, { x: B.x + 235, y: 650 }];
-  const at = (t) => { const u = 1 - t; return [0, 1].map((k) => { const c = k ? 'y' : 'x'; return u * u * u * P[0][c] + 3 * u * u * t * P[1][c] + 3 * u * t * t * P[2][c] + t * t * t * P[3][c]; }); };
-  const pts = []; const N = 900;
-  for (let i = 0; i <= N; i++) {
-    const t = i / N, [x, y] = at(t), [x2, y2] = at(Math.min(1, t + 0.002));
-    let tx = x2 - x, ty = y2 - y; const l = Math.hypot(tx, ty) || 1; tx /= l; ty /= l;
-    const a = t * 36 * Math.PI * 2;
-    const nx = -ty, ny = tx;
-    pts.push([x + nx * Math.cos(a) * 17 + tx * Math.sin(a) * 15, y + ny * Math.cos(a) * 17 + ty * Math.sin(a) * 15]);
+const W = 720, H = 780;
+// Handset: hvilestilling (i kroppen) og løftet (ved siden af til højre)
+const HS_REST = { x: 228, y: 528 }; // rørets nederste midte, hvor den tynde ledning udgår
+const HS_UP = { dx: 430, dy: 24 };
+// Spiralledning (fast): ind i telefonens venstre side, ned langs venstre kant, sløjfe i bunden og op til en lille løkke.
+const COIL_PTS = [[150, 352], [118, 356], [98, 402], [95, 520], [100, 640], [128, 718], [200, 748], [276, 722], [312, 664], [302, 618]];
+function catmull(P, per = 40) {
+  const out = [];
+  for (let i = 0; i < P.length - 1; i++) {
+    const p0 = P[Math.max(0, i - 1)], p1 = P[i], p2 = P[i + 1], p3 = P[Math.min(P.length - 1, i + 2)];
+    for (let k = 0; k < per; k++) {
+      const t = k / per, t2 = t * t, t3 = t2 * t;
+      out.push([0, 1].map((j) => 0.5 * ((2 * p1[j]) + (-p0[j] + p2[j]) * t + (2 * p0[j] - 5 * p1[j] + 4 * p2[j] - p3[j]) * t2 + (-p0[j] + 3 * p1[j] - 3 * p2[j] + p3[j]) * t3)));
+    }
   }
-  const wire = `M${P[3].x} ${P[3].y} Q ${P[3].x - 40} ${P[3].y - 70} ${WIRE_END.x} ${WIRE_END.y}`;
-  return { coil: 'M' + pts.map((q) => q[0].toFixed(1) + ' ' + q[1].toFixed(1)).join(' L'), wire };
+  out.push(P[P.length - 1]);
+  return out;
 }
-
+function coilPath() {
+  const c = catmull(COIL_PTS), pts = [];
+  let len = 0;
+  const L = [0]; for (let i = 1; i < c.length; i++) { len += Math.hypot(c[i][0] - c[i - 1][0], c[i][1] - c[i - 1][1]); L.push(len); }
+  const turns = len / 17, n = Math.round(len / 1.2);
+  for (let k = 0; k <= n; k++) {
+    const d = (k / n) * len; let i = 1; while (i < L.length - 1 && L[i] < d) i++;
+    const f = (d - L[i - 1]) / ((L[i] - L[i - 1]) || 1);
+    const x = c[i - 1][0] + (c[i][0] - c[i - 1][0]) * f, y = c[i - 1][1] + (c[i][1] - c[i - 1][1]) * f;
+    let tx = c[i][0] - c[i - 1][0], ty = c[i][1] - c[i - 1][1]; const l = Math.hypot(tx, ty) || 1; tx /= l; ty /= l;
+    const a = (d / len) * turns * Math.PI * 2, nx = -ty, ny = tx;
+    pts.push([x + nx * Math.cos(a) * 19 + tx * Math.sin(a) * 13, y + ny * Math.cos(a) * 19 + ty * Math.sin(a) * 13]);
+  }
+  return 'M' + pts.map((q) => q[0].toFixed(1) + ' ' + q[1].toFixed(1)).join(' L');
+}
+function wirePath(h) { // tynd ledning fra rørets bund til spiralens løkke
+  const end = COIL_PTS[COIL_PTS.length - 1];
+  return `M${h.x} ${h.y} C ${h.x + (h.x < 400 ? 4 : -40)} ${h.y + 80}, ${end[0] + 40} ${end[1] + (h.x < 400 ? -10 : 70)}, ${end[0]} ${end[1]}`;
+}
 export class DeskPhone {
   constructor(root, { net, phone, me, emergency, sup }) {
     this.root = root; this.sup = sup; this.net = net; this.phone = phone; this.me = me; this.emg = emergency;
@@ -38,11 +56,7 @@ export class DeskPhone {
     const keys = ['1', '2', '3', '4', '5', '6', '7', '8', '9', '*', '0', '#'];
     root.innerHTML = `
       <div class="dp-fit"><div class="dp" style="width:${W}px;height:${H}px">
-        <svg class="dp-cord" viewBox="0 0 ${W} ${H}" width="${W}" height="${H}">
-          <path class="w" fill="none" stroke="#111" stroke-width="4" stroke-linecap="round"/>
-          <path class="c1" fill="none" stroke="#0a0a0b" stroke-width="13" stroke-linecap="round" stroke-linejoin="round"/>
-          <path class="c2" fill="none" stroke="#3a3c41" stroke-width="2.5" stroke-linecap="round" transform="translate(-2,-3)"/>
-        </svg>
+        <svg class="dp-cord" viewBox="0 0 ${W} ${H}" width="${W}" height="${H}"><path class="c1" fill="none" stroke="#0a0a0a" stroke-width="10.5" stroke-linecap="round" stroke-linejoin="round"/><path class="c2" fill="none" stroke="#333336" stroke-width="1.8" stroke-linecap="round" transform="translate(-2,-3)"/><path class="w" fill="none" stroke="#0a0a0a" stroke-width="3.5" stroke-linecap="round"/></svg>
         <div class="dp-body">
           <i class="dp-line" style="top:185px"></i><i class="dp-line" style="top:300px"></i>
           <div class="dp-lcd"><div class="dp-l1"></div><div class="dp-l2"></div></div>
@@ -56,15 +70,15 @@ export class DeskPhone {
             <button class="s" data-f="set">SET</button>
           </div>
           ${keys.map((k, i) => `<button class="k" style="left:${175 + (i % 3) * 68}px;top:${320 + Math.floor(i / 3) * 38}px" data-k="${k}"><b>${k}</b><small>${LETTERS[k] ?? ''}</small></button>`).join('')}
-          <button class="b" style="left:175px;top:483px" data-f="hang" title="Læg på / afvis">R</button>
-          <button class="b" style="left:243px;top:483px" data-f="redial" title="Genkald">${REDIAL}</button>
-          <button class="b" style="left:311px;top:483px" data-f="${sup ? 'recents' : 'mute'}" title="${sup ? 'Seneste opkald' : 'Lyd fra'}">${SPK('#4cd964')}</button>
+          <button class="b w58" style="left:175px;top:482px" data-f="hang" title="Læg på / afvis">R</button>
+          <button class="b w58" style="left:243px;top:482px" data-f="redial" title="Genkald">${REDIAL}</button>
+          <button class="b w58" style="left:311px;top:482px" data-f="${sup ? 'recents' : 'mute'}" title="${sup ? 'Seneste opkald' : 'Lyd fra'}">${SPK('#4cd964')}</button>
         </div>
         <div class="dp-cradle"></div>
         <div class="dp-handset" title="Røret: løft = besvar / ring, læg på = afslut">
-          <svg viewBox="0 0 123 510" width="123" height="510">
-            <defs><linearGradient id="dpg" x1="0" x2="1"><stop offset="0" stop-color="#1c1d1f"/><stop offset=".3" stop-color="#0b0b0c"/><stop offset="1" stop-color="#030303"/></linearGradient></defs>
-            <rect x="1.5" y="1.5" width="120" height="507" rx="24" fill="url(#dpg)" stroke="#303236" stroke-width="2"/>
+          <svg viewBox="0 0 123 503" width="123" height="503">
+            <defs><linearGradient id="dpg" x1="0" x2="1"><stop offset="0" stop-color="#2a2a2c"/><stop offset=".25" stop-color="#171718"/><stop offset="1" stop-color="#0c0c0d"/></linearGradient></defs>
+            <rect x="1.5" y="1.5" width="120" height="500" rx="24" fill="url(#dpg)" stroke="#303236" stroke-width="2"/>
             <path d="M12 30 Q12 12 30 12 H93" fill="none" stroke="#ffffff1c" stroke-width="2"/>
             <circle cx="62" cy="70" r="16" fill="#e4e4e6"/><circle cx="62" cy="70" r="8" fill="#0b0b0c"/>
           </svg>
@@ -179,13 +193,13 @@ export class DeskPhone {
       l2 = this.dialled || (this.me.role === 'SUP' ? 'Supervisor' : dflNumber(this.me));
     }
     this.$('.dp-l1').textContent = l1;
-    const l2e = this.$('.dp-l2'); l2e.textContent = l2.slice(-16); l2e.classList.toggle('blink', blink);
+    const l2e = this.$('.dp-l2'); l2e.innerHTML = '<span></span>'; l2e.firstChild.textContent = l2.slice(-14); l2e.classList.toggle('blink', blink);
     const off = v !== 'idle';
     this.$('.dp').classList.toggle('off', off);
     if (this.cordOff !== off) {
       this.cordOff = off;
-      const d = coil(off ? { x: REST.x + UP.x, y: REST.y + UP.y } : REST);
-      this.$('.c1').setAttribute('d', d.coil); this.$('.c2').setAttribute('d', d.coil); this.$('.w').setAttribute('d', d.wire);
+      if (!this.coilDone) { const d = coilPath(); this.$('.c1').setAttribute('d', d); this.$('.c2').setAttribute('d', d); this.coilDone = true; }
+      this.$('.w').setAttribute('d', wirePath(off ? { x: HS_REST.x + HS_UP.dx, y: HS_REST.y + HS_UP.dy } : HS_REST));
     }
     this.$('.dp').classList.toggle('ringing', v === 'call' && st === 'ringing' || v === 'emergency');
     this.$('[data-f=mute]').classList.toggle('on', !!c.muted);
