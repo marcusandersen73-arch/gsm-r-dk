@@ -111,8 +111,16 @@ $('#setup').addEventListener('submit', async (e) => {
   const updBanner = () => { $('#rec-banner').hidden = !(archive.enabled && (phone.state === 'active' || phone.heldCall || emergency.active)); };
   phone.addEventListener('state', updBanner);
   emergency.addEventListener('state', updBanner);
+  const connectGd = async () => {
+    const id = ($('#rec-client')?.value || archive.host().gclient || archive.clientId || (() => { try { return localStorage.getItem('gsmr-gclient'); } catch { return ''; } })() || '').trim();
+    if (!id) return alert('Skriv Google klient-ID først (☰ → Online drev).');
+    try { await archive.connectDrive(id); archive.driveError = null; renderRec(); archive.flush(); } catch (err) { alert('Kunne ikke forbinde Google Drev: ' + (err.message ?? err)); }
+  };
+  $('#drive-banner').addEventListener('click', connectGd);
+  setInterval(() => { $('#drive-banner').hidden = !archive.needsDrive; }, 5000);
   const renderRec = () => {
     updBanner();
+    $('#drive-banner').hidden = !archive.needsDrive;
     if (['rec-to', 'rec-script', 'rec-client'].includes(document.activeElement?.id)) return; // ikke tegn om mens man vælger/skriver
     const t = archive.target();
     const h = archive.host();
@@ -165,11 +173,7 @@ $('#setup').addEventListener('submit', async (e) => {
       try { localStorage.setItem('gsmr-gclient', v); } catch {}
       if (chief) net.setMe({ gclient: v });
     });
-    $('#rec-gd')?.addEventListener('click', async () => {
-      const id = ($('#rec-client')?.value || gid || archive.clientId || '').trim();
-      if (!id) return alert('Skriv Google klient-ID først (se README).');
-      try { await archive.connectDrive(id); archive.driveError = null; renderRec(); } catch (err) { alert('Kunne ikke forbinde Google Drev: ' + (err.message ?? err)); }
-    });
+    $('#rec-gd')?.addEventListener('click', connectGd);
     $('#rec-script')?.addEventListener('change', (e) => {
       const v = e.target.value.trim();
       try { localStorage.setItem('gsmr-gscript', v); } catch {}

@@ -15,6 +15,10 @@ export class Archive extends EventTarget {
     this.saved = 0;       // antal filer gemt hos mig (som vært)
     this.dir = null;      // valgt mappe (File System Access)
     this.pending = new Map();
+    try { // behold Google-login når siden genindlæses (fx ved opdatering)
+      const d = JSON.parse(sessionStorage.getItem('gsmr-drive') ?? 'null');
+      if (d && d.exp > Date.now()) { this.drive = { token: d.token, exp: d.exp, folderId: d.folderId }; this.clientId = d.clientId; }
+    } catch {}
     this.sending = false;
     net.addEventListener('message', (e) => this.onMsg(e.detail));
     net.addEventListener('peers', () => { this.changed(); this.flush(); });
@@ -107,10 +111,14 @@ export class Archive extends EventTarget {
     });
     this.drive = { token: token.access_token, exp: Date.now() + (token.expires_in - 60) * 1000, folderId: this.drive?.folderId };
     this.drive.folderId ??= await this.driveFolder();
+    try { sessionStorage.setItem('gsmr-drive', JSON.stringify({ ...this.drive, clientId })); } catch {}
     this.changed();
   }
 
-  get driveOn() { return !!this.drive; }
+  // Skal Google Drev forbindes (eller forbindes igen) før optagelser kan gemmes der?
+  get needsDrive() { return this.mode === 'drive' && this.isTarget && (!this.drive || Date.now() > this.drive.exp); }
+
+  get driveOn() { return !!this.drive && Date.now() <= this.drive.exp; }
 
   async driveApi(url, opts = {}) {
     const r = await fetch(url, { ...opts, headers: { authorization: `Bearer ${this.drive.token}`, ...opts.headers } });
