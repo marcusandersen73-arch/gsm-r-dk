@@ -179,11 +179,13 @@ body.dfl, body.dfl #device { background: #fbfbfb; }
 .dp-nav .l { left: 0; top: 18px; width: 27px; height: 48px; border-radius: 16px 4px 4px 16px; } .dp-nav .r { right: 0; top: 18px; width: 27px; height: 48px; border-radius: 4px 16px 16px 4px; }
 .dp-nav .s { left: 27px; top: 26px; width: 32px; height: 32px; border-radius: 50%; font-size: 9px; font-weight: 700; background: #2f2f30; z-index: 1; }
 /* rør (ligger i kroppen) – løftet lægges ved siden af */
-.dp-handset { position: absolute; left: 165px; top: 24px; width: 123px; height: 503px; cursor: pointer; z-index: 2; filter: drop-shadow(0 2px 3px #0006); }
+.dp-handset { position: absolute; left: 165px; top: 24px; width: 123px; height: 503px; cursor: pointer; z-index: 2; filter: drop-shadow(0 2px 3px #0006); transition: transform .3s; }
 .dp-cradle { position: absolute; z-index: 1; left: 165px; top: 24px; width: 123px; height: 503px; border-radius: 25px; background: #0a0a0a; box-shadow: inset 0 2px 6px #000; pointer-events: none; }
-.dp.off .dp-handset { position: absolute; left: 165px; top: 24px; width: 123px; height: 503px; cursor: pointer; z-index: 2; filter: drop-shadow(0 2px 3px #0006); }
-.dp.ringing .dp-handset { position: absolute; left: 165px; top: 24px; width: 123px; height: 503px; cursor: pointer; z-index: 2; filter: drop-shadow(0 2px 3px #0006); }
+.dp.off .dp-handset { transform: translate(430px, 24px) rotate(4deg); }
+.dp.ringing .dp-handset { animation: dpr .45s infinite alternate; }
 @keyframes dpr { from { transform: translateX(-2px) rotate(-.8deg); } to { transform: translateX(2px) rotate(.8deg); } }
 .dp-cord { position: absolute; left: 0; top: 0; z-index: 0; pointer-events: none; }
 
 .dp .b.w58 { width: 58px; height: 22px; }
+.dp-emg { white-space: nowrap; padding: 0; position: absolute; left: 175px; top: 28px; width: 192px; height: 26px; font-size: 10px; font-weight: 700; letter-spacing: .6px; color: #fff; background: #b3201a !important; box-shadow: 0 1px 0 #000, inset 0 1px 0 #e06a60 !important; border-radius: 5px; }
+.dp-emg:active { background: #8c1712 !important; }

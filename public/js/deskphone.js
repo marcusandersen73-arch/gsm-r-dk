@@ -50,7 +50,7 @@ export class DeskPhone {
   constructor(root, { net, phone, me, emergency, sup }) {
     this.root = root; this.sup = sup; this.net = net; this.phone = phone; this.me = me; this.emg = emergency;
     this.mode = 'dial'; // dial | contacts | recents | listen
-    this.idx = 0; this.dialled = ''; this.code = '';
+    this.idx = 0; this.dialled = ''; this.code = ''; this.offhook = false; this.emgArmed = false;
     try { this.recents = JSON.parse(localStorage.getItem(RECENTS_KEY)) ?? []; } catch { this.recents = []; }
     const keys = ['1', '2', '3', '4', '5', '6', '7', '8', '9', '*', '0', '#'];
     root.innerHTML = `
@@ -58,6 +58,7 @@ export class DeskPhone {
         <svg class="dp-cord" viewBox="0 0 ${W} ${H}" width="${W}" height="${H}"><path class="c1" fill="none" stroke="#0d0d0d" stroke-width="11" stroke-linecap="round" stroke-linejoin="round"/><path class="c2" fill="none" stroke="#3a3a3a" stroke-opacity=".8" stroke-width="1.8" stroke-linecap="round" transform="translate(-2.5,-3)"/><path class="w" fill="none" stroke="#0b0b0c" stroke-width="3.5" stroke-linecap="round"/></svg>
         <div class="dp-body">
           <i class="dp-line" style="top:185px"></i><i class="dp-line" style="top:300px"></i>
+          ${sup ? '' : '<button class="dp-emg" data-f="emg">NØDOPKALD · ZONEN</button>'}
           <div class="dp-lcd"><div class="dp-l1"></div><div class="dp-l2"></div></div>
           <button class="b" style="left:175px;top:205px" data-f="${sup ? 'listen' : 'recents'}" title="${sup ? 'Lyt med' : 'Seneste opkald'}">P</button>
           <button class="b" style="left:324px;top:205px" data-f="mute" title="Lyd fra">${SPK()}</button>
@@ -142,7 +143,7 @@ export class DeskPhone {
     if (state === 'active' && call && call.connected && !call.t0) { call.t0 = Date.now(); beep(1000, 80, 0.1); }
     if (ended) {
       this.addRecent(ended, reason);
-      this.dialled = ''; this.mode = 'dial';
+      this.dialled = ''; this.mode = 'dial'; this.offhook = false;
       this.toast({ busy: 'Optaget', rejected: 'Afvist', noanswer: 'Intet svar', hangup: 'Afsluttet', failed: 'Afbrudt', error: 'Fejl' }[reason]);
     }
     this.draw();
@@ -155,7 +156,7 @@ export class DeskPhone {
     if (this.mode === 'contacts') {
       const lkf = this.net.list().filter((p) => p.role === 'LKF');
       const mine = this.me.role === 'SUP' ? [] : lkf.filter((p) => padZone(p.zone) === padZone(this.me.zone));
-      return [...mine, ...lkf.filter((p) => !mine.includes(p))].map((p) => ({ text: this.titleOf(p), peer: p }));
+      return [...mine, ...lkf.filter((p) => !mine.includes(p))].map((p) => ({ text: this.titleOf(p), peer: p, tag: 'Z' + padZone(p.zone) }));
     }
     if (this.mode === 'recents') return this.recents.map((r) => ({ text: r.number ?? '', dial: r.number, tag: r.missed ? '✕' : r.dir === 'out' ? '↗' : '↙' }));
     if (this.mode === 'listen' && this.me.sup) return this.sup.callList().map((c) => ({ text: `${c.a}>${c.b}`, listen: c.id, tag: 'Z' + padZone(c.zone) }));
@@ -190,12 +191,14 @@ export class DeskPhone {
       if (this.mode === 'listen' && cur) l1 = cur.state !== 'listening' ? 'Forbinder…' : cur.talking ? 'TALER · SET stop' : 'Lytter · SET tal';
     } else {
       const { up, total } = this.net.brokerCount();
-      l1 = `${new Date().toLocaleDateString('da-DK', { month: '2-digit', day: '2-digit' }).replace('/', '-').replace('.', '-')} ${clock} ${'▂▄▆█'.slice(0, up ? Math.max(1, Math.round((up / total) * 4)) : 0).padEnd(4, '·')}`;
-      l2 = this.dialled || (this.me.role === 'SUP' ? 'Supervisor' : dflNumber(this.me));
+      if (this.emgArmed) { l1 = 'Tryk NØD igen'; l2 = 'Zone ' + padZone(this.me.zone); blink = true; }
+      else if (this.offhook) { l1 = 'Tast nummer'; l2 = this.dialled; }
+      else l1 = `${new Date().toLocaleDateString('da-DK', { month: '2-digit', day: '2-digit' }).replace('/', '-').replace('.', '-')} ${clock} ${'▂▄▆█'.slice(0, up ? Math.max(1, Math.round((up / total) * 4)) : 0).padEnd(4, '·')}`;
+      if (!this.offhook && !this.emgArmed) l2 = this.dialled || (this.me.role === 'SUP' ? 'Supervisor' : dflNumber(this.me));
     }
     this.$('.dp-l1').textContent = l1.slice(0, 22);
     const l2e = this.$('.dp-l2'); l2e.innerHTML = '<span></span>'; l2e.firstChild.textContent = l2.slice(-14); l2e.classList.toggle('blink', blink);
-    const off = v !== 'idle';
+    const off = v !== 'idle' || this.offhook;
     this.$('.dp').classList.toggle('off', off); this.fit?.();
     if (this.cordOff !== off) {
       this.cordOff = off;
@@ -221,19 +224,28 @@ export class DeskPhone {
     if (this.mode !== 'dial') { this.mode = 'dial'; }
     if (this.dialled.length < 10) this.dialled += k;
     this.draw();
+    if (this.offhook && /^\d{8}$/.test(this.dialled)) this.dialNumber(this.dialled);
   }
 
   handset(esc_ = false) {
     const v = this.view(), st = this.phone.state;
-    if (v === 'emergency') return this.emg.end();
+    if (v === 'emergency') return this.emg.canEnd ? this.emg.end() : undefined;
     if (v === 'call') return st === 'ringing' ? (esc_ ? this.phone.reject() : this.phone.accept()) : this.phone.hangup();
-    if (esc_) return;
-    this.fn('set', true);
+    if (this.offhook || esc_) { this.offhook = false; this.dialled = ''; this.mode = 'dial'; return this.draw(); }
+    this.offhook = true; this.mode = 'dial'; beep(425, 120, 0.08);
+    if (this.dialled) this.dialNumber(this.dialled);
+    this.draw();
   }
 
   async fn(f, fromHandset = false) {
     keyClick();
     const v = this.view(), st = this.phone.state;
+    if (f === 'emg') {
+      if (this.me.role === 'SUP') return;
+      if (this.emg?.active) return this.emg.canEnd ? this.emg.end() : undefined;
+      if (!this.emgArmed) { this.emgArmed = true; clearTimeout(this.emgT); this.emgT = setTimeout(() => { this.emgArmed = false; this.draw(); }, 3500); return this.draw(); }
+      this.emgArmed = false; clearTimeout(this.emgT); this.offhook = false; return this.emg.start();
+    }
     if (f === 'call') return this.handset();
     if (f === 'hang') { if (this.sup?.listening) { this.sup.stop(); return this.draw(); } return this.handset(true); }
     if (f === 'clear') {
