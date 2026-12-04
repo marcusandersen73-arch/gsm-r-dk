@@ -89,7 +89,7 @@ export class Listen extends EventTarget {
     this.stop();
     const sid = crypto.randomUUID();
     const pc = new RTCPeerConnection({ iceServers: ICE });
-    const audio = new Audio(); audio.autoplay = true;
+    const audio = new Audio(); audio.autoplay = true; audio.volume = this.vol ?? 1;
     const cur = { id, sid, pc, audio, info: c, state: 'connecting' };
     this.cur = cur;
     pc.ontrack = (e) => { audio.srcObject = e.streams[0] ?? new MediaStream([e.track]); audio.play().catch(() => {}); cur.state = 'listening'; this.changed(); };
@@ -139,7 +139,7 @@ export class Listen extends EventTarget {
     return true;
   }
 
-  setVolume(v) { if (this.cur) this.cur.audio.volume = v; }
+  setVolume(v) { this.vol = v; if (this.cur) this.cur.audio.volume = v; }
 
   async onMsg(m) {
     if (m.type === 'live') {
@@ -177,6 +177,7 @@ export class Listen extends EventTarget {
       if (!stream) return;
       const pc = new RTCPeerConnection({ iceServers: ICE });
       const entry = { pc, call: m.call, src: s, audio: new Audio(), remote: null };
+      entry.audio.volume = this.vol ?? 1;
       entry.audio.autoplay = true;
       pc.ontrack = (ev) => { entry.remote = ev.streams[0] ?? new MediaStream([ev.track]); entry.audio.srcObject = entry.remote; entry.audio.play().catch(() => {}); if (entry.talking && s.inject) s.inject(entry.remote); };
       this.taps.set(m.sid, entry);

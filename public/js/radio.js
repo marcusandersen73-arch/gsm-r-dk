@@ -152,7 +152,7 @@ export class CabRadio {
     this.draw();
   }
   applyVolume() { const v = [0.03, 0.1, 0.25, 0.55, 1][this.volume - 1]; // trin der kan høres (lyd følger ikke en ret linje)
-    setMasterVolume(v); this.phone.audio.volume = v; this.phone.call?.relay?.setVolume(v); this.emg?.setVolume(v); }
+    setMasterVolume(v); this.phone.audio.volume = v; this.phone.call?.relay?.setVolume(v); this.emg?.setVolume(v); this.sup?.setVolume?.(v); }
 
   // ---------- keys ----------
   key(k) {
@@ -399,6 +399,7 @@ export class CabRadio {
 
   onCall({ state, call, ended, reason, resumed, heldEnded, remoteHeld }) {
     this.stopTone?.(); this.stopTone = null;
+    this.applyVolume(); // stemmen følger altid radioens lydstyrke
     const vis = this.visible();
     if (state === 'ringing') this.standby = false;
     if (state === 'dialling') this.note(`Ringer til ${call?.dialled ?? ''}`);

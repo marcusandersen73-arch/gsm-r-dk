@@ -163,6 +163,7 @@ export class DeskPhone {
   applyVol() {
     const l = +(localStorage.dpvol ?? 5), v = VOLS[l - 1];
     setMasterVolume(v); if (this.phone.audio) this.phone.audio.volume = v;
+    this.phone.call?.relay?.setVolume?.(v); this.emg?.setVolume?.(v); this.sup?.setVolume?.(v);
   }
 
   visible() { return this.root.getClientRects().length > 0; }
@@ -187,6 +188,7 @@ export class DeskPhone {
 
   onCall({ state, call, ended, reason, detail }) {
     this.stopTone?.(); this.stopTone = null;
+    this.applyVol();
     if (state === 'ringing' && this.visible()) this.stopTone = ringing();
     if (state === 'dialling' && this.visible()) this.stopTone = ringback();
     if (state === 'active' && call && call.connected && !call.t0) { call.t0 = Date.now(); beep(1000, 80, 0.1); }
