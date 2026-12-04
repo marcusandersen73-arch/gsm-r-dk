@@ -204,7 +204,7 @@ export class CabRadio {
     }
     const calls = this.sup.callList();
     const lis = this.sup.listening;
-    const items = ['Skift zone', ...(lis ? ['Stop lyt med'] : []), ...(calls.length ? calls.map((c) => `Z${padZone(c.zone)} ${String(c.a).slice(0, 8)} > ${String(c.b).slice(0, 8)}${lis?.id === c.id ? ' *' : ''}`) : ['(ingen opkald lige nu)'])];
+    const items = ['Skift zone', ...(lis ? ['Stop lyt med'] : []), ...(calls.length ? calls.map((c) => `Z${padZone(c.zone)} ${String(c.a).replace(/^Tog /, '').slice(0, 11)} > ${String(c.b).slice(0, 9)}${lis?.id === c.id ? ' *' : ''}`) : ['(ingen opkald lige nu)'])];
     this.push({ kind: 'list', title: 'Zone / Lyt med', items, sel: 0, onEnter: (i) => {
       if (i === 0) return this.enterZone();
       if (lis && i === 1) { this.sup.stop(); return this.flash('Lytter ikke med mere'); }

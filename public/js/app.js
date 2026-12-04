@@ -211,7 +211,7 @@ $('#setup').addEventListener('submit', async (e) => {
     // Nyt opkald et sted: besked i både radio og telefon (selve lyt-med-valget ligger under Zone-tasten og i fanen "Lyt med").
     listen.addEventListener('newcall', (e) => {
       const c = e.detail;
-      ui.flash(`Nyt opkald zone ${padZone(c.zone)} – tryk 0 for lyt med`, 3500);
+      ui.flash(`Opkald zone ${padZone(c.zone)} – tast 0`, 3500);
       dfl.toast(`Nyt opkald zone ${padZone(c.zone)}: ${c.a} → ${c.b} – fanen Lyt med`);
     });
   } else {
