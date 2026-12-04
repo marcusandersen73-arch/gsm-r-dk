@@ -201,5 +201,6 @@ body.dfl, body.dfl #device { background: #fbfbfb; }
 .dp-note li { line-height: 1.35; }
 #drive-banner { position: fixed; top: 44px; left: 50%; transform: translateX(-50%); z-index: 13; background: #1a73e8; color: #fff; border: 0; font-size: 14px; font-weight: 600; padding: 8px 16px; border-radius: 18px; box-shadow: 0 2px 8px #0005; }
 #drive-banner[hidden] { display: none; }
+.sup-note { position: fixed; left: 12px; top: 56px; width: 210px; max-height: 60vh; overflow: auto; z-index: 14; pointer-events: auto; font-size: 15px; }
 /* Ingen animationer */
 *, *::before, *::after { animation: none !important; transition: none !important; }

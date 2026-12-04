@@ -258,8 +258,8 @@ export class DeskPhone {
       if (first) this.setHs(off ? 1 : 0); else this.setHs(off ? 1 : 0);
     }
     this.$('.dp').classList.toggle('ringing', v === 'call' && st === 'ringing' || v === 'emergency');
-    this.$('[data-f=mute]').classList.toggle('on', !!c.muted);
-    this.$('[data-f=hold]').classList.toggle('on', !!c.held);
+    this.$('[data-f=mute]')?.classList.toggle('on', !!c.muted);
+    this.$('[data-f=hold]')?.classList.toggle('on', !!c.held);
   }
 
   dialNumber(n) {

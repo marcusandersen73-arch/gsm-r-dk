@@ -195,14 +195,18 @@ $('#setup').addEventListener('submit', async (e) => {
     ui = new CabRadio($('#dev-radio'), { net, phone, me, emergency, sup: listen });
     const dfl = new DeskPhone($('#dev-phone'), { net, phone, me, emergency, sup: listen });
     const bar = $('#sup-bar'); bar.hidden = false;
-    let view = 'radio';
+    let view = 'radio', showTrains = false;
+    const trains = () => net.list().filter((q) => q.role === 'LKF').map((q) => ({ z: padZone(q.zone), t: q.registered && q.train ? String(q.train).replace(/^0+(?=\d)/, '') : 'uden tognr' }))
+      .sort((a, b) => a.z.localeCompare(b.z) || a.t.localeCompare(b.t, 'da', { numeric: true }));
     const draw = () => {
       const cur = listen.listening;
-      bar.innerHTML = `<button data-v="radio" class="${view === 'radio' ? 'on' : ''}">GSM-R</button><button data-v="phone" class="${view === 'phone' ? 'on' : ''}">Telefon</button>`
+      const tr = trains();
+      bar.innerHTML = `<button data-v="radio" class="${view === 'radio' ? 'on' : ''}">GSM-R</button><button data-v="phone" class="${view === 'phone' ? 'on' : ''}">Telefon</button><button data-v="trains" class="${showTrains ? 'on' : ''}">Tog (${tr.length})</button>`
         + (cur ? `<span class="sup-chip ${cur.state === 'failed' ? 'bad' : ''}">🎧 ${cur.state === 'listening' ? 'Lytter med' : cur.state === 'failed' ? 'Kunne ikke forbinde' : 'Forbinder…'}: ${esc(cur.info.a)} → ${esc(cur.info.b)} ${cur.state === 'listening' && cur.mic ? `<button data-v="talk" class="${cur.talking ? 'on' : ''}">${cur.talking ? '🎤 Taler – stop' : '🎤 Bryd ind'}</button>` : ''}<button data-v="kill">✕ Afbryd opkald</button><button data-v="stop">■ Stop</button></span>` : '');
       bar.querySelectorAll('button').forEach((b) => b.onclick = () => {
         if (b.dataset.v === 'stop') return listen.stop();
         if (b.dataset.v === 'talk') return listen.talk();
+        if (b.dataset.v === 'trains') { showTrains = !showTrains; draw(); return drawNote(); }
         if (b.dataset.v === 'kill') return listen.endCall(listen.listening?.id);
         view = b.dataset.v;
         $('#dev-radio').hidden = view !== 'radio'; $('#dev-phone').hidden = view !== 'phone';
@@ -210,6 +214,18 @@ $('#setup').addEventListener('submit', async (e) => {
         draw();
       });
     };
+    let note = document.getElementById('sup-trains');
+    if (!note) { note = document.createElement('div'); note.id = 'sup-trains'; note.className = 'dp-note sup-note'; document.body.appendChild(note); }
+    const drawNote = () => {
+      note.hidden = !showTrains;
+      if (!showTrains) return;
+      const tr = trains(); note.replaceChildren();
+      const h = document.createElement('b'); h.textContent = 'Tog der er inde'; note.append(h);
+      const ul = document.createElement('ul'); note.append(ul);
+      for (const x of tr.slice(0, 40)) { const li = document.createElement('li'); li.textContent = `Zone ${x.z}: ${x.t}`; ul.append(li); }
+      if (!tr.length) { const li = document.createElement('li'); li.textContent = 'Ingen tog'; ul.append(li); }
+    };
+    net.addEventListener('peers', () => { draw(); drawNote(); });
     document.body.classList.add('lkf');
     listen.addEventListener('change', draw);
     draw();
