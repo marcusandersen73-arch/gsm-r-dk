@@ -1,7 +1,7 @@
 // DFL telephone: an ordinary desk phone (not a smartphone): handset with coiled cord, small LCD, keypad.
 // Generic look, no brand. Same interface as the old DflPhone: new DeskPhone(root, {net, phone, me, emergency, sup}), toast().
 //   Handset = off-hook: click to answer / hang up / dial. LCD shows time, dialled number, contacts, recent calls.
-import { ringing, ringbackCall, beep, keyClick, setMasterVolume } from './tones.js';
+import { ringing, ringback, beep, keyClick, setMasterVolume } from './tones.js';
 const VOLS = [0.08, 0.2, 0.4, 0.7, 1];
 import { resolve, numberOf, dflNumber, padZone } from './numbers.js';
 
@@ -190,7 +190,7 @@ export class DeskPhone {
     this.stopTone?.(); this.stopTone = null;
     this.applyVol();
     if (state === 'ringing' && this.visible()) this.stopTone = ringing();
-    if (state === 'dialling' && this.visible()) this.stopTone = ringbackCall();
+    if (state === 'dialling' && this.visible()) this.stopTone = ringback();
     if (state === 'active' && call && call.connected && !call.t0) { call.t0 = Date.now(); beep(1000, 80, 0.1); }
     if (ended) {
       this.addRecent(ended, reason);

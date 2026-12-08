@@ -4,7 +4,7 @@
 //   top key )1( and softkey 1 = call DFL, 4 = train number, 0 = zone, 11 (X) = back/cancel,
 //   12 (wedge) = volume, 13 (sun) = light/dark display, ▲▼ alone = volume, 14 (✓) = OK.
 // Texts are Danish (own translation, not from a Danish source).
-import { keyClick, warnTone, ringbackCall, ringbackLkf, ringing, beep, setMasterVolume } from './tones.js';
+import { keyClick, warnTone, ringback, ringbackCall, ringbackLkf, ringing, beep, setMasterVolume } from './tones.js';
 import { resolve, pad5, padZone, numberOf } from './numbers.js';
 import { VERSION } from './update.js';
 
@@ -183,7 +183,7 @@ export class CabRadio {
     if (inc) { if (k === 's14' || k === 's6') this.sup.accept(); else if (['s11', 's9', 'reset'].includes(k)) this.sup.skip(); else warnTone(); return this.draw(); }
     if (this.sup?.listening && k === 'reset') { this.sup.stop(); return this.draw(); }
     // Calls: ✓ (14) or 6 answers; X (11), 9 or R rejects; X (11), 0 or R hangs up.
-    if (this.fail && st === 'idle') { if (['s11', 'reset'].includes(k)) { this.fail = null; clearTimeout(this.failT); return this.draw(); } return warnTone(); }
+    if (this.fail && st === 'idle') { if (['s11', 'reset'].includes(k)) { this.clearFail(); return this.draw(); } return warnTone(); }
     if (st === 'dialling') { if (['s11', 's9', 's0', 'reset'].includes(k)) this.phone.hangup(); else warnTone(); return; }
     if (st === 'ringing') { if (k === 's14' || k === 's6') this.phone.accept(); else if (['s11', 's9', 'reset'].includes(k)) this.phone.reject(); else warnTone(); return; }
     if (st === 'active') { if (['s11', 's0', 'reset'].includes(k)) this.phone.hangup(); else warnTone(); return; }
@@ -398,6 +398,8 @@ export class CabRadio {
     this.phone.dial(peer, number);
   }
 
+  clearFail() { this.fail = null; this.failTone?.(); this.failTone = null; }
+
   onCall({ state, call, ended, reason, resumed, heldEnded, remoteHeld }) {
     this.stopTone?.(); this.stopTone = null;
     this.applyVolume(); // stemmen følger altid radioens lydstyrke
@@ -405,7 +407,7 @@ export class CabRadio {
     if (state === 'ringing') this.standby = false;
     if (state === 'dialling') this.note(`Ringer til ${call?.dialled ?? ''}`);
     if (state === 'ringing') this.note(`Opkald fra ${call?.remote?.number ?? ''}`);
-    if (state === 'dialling' && vis) this.stopTone = ringbackCall(); // ringetone ved opkald (tre stigende toner, 3 s pause)
+    if (state === 'dialling' && vis) this.stopTone = ringback(); // mens der ringes op: den gamle ringetone
     if (state === 'ringing') {
       // DFL ringer til LKF: brugerens optagelse; LKF ringer til LKF: den gamle ringetone
       if (vis) this.stopTone = call.remote?.role === 'DFL' ? ringbackLkf(this.phone.audio.volume) : ringing();
@@ -413,10 +415,10 @@ export class CabRadio {
       if (n) this.hist.rung = [n, ...this.hist.rung.filter((x) => x !== n)].slice(0, 10);
     }
     if (state === 'active' && !call?.connectedBeep) { call.connectedBeep = true; beep(1000, 80, 0.1); }
-    if (state === 'dialling' || state === 'active' || state === 'ringing') { clearTimeout(this.failT); this.fail = null; }
+    if (state === 'dialling' || state === 'active' || state === 'ringing') this.clearFail();
     if (ended && !resumed && ended.outgoing && ['noanswer', 'rejected', 'busy', 'failed'].includes(reason)) {
-      this.fail = { number: ended.dialled ?? '' }; warnTone();
-      clearTimeout(this.failT); this.failT = setTimeout(() => { this.fail = null; this.draw(); }, 30000);
+      // Ingen tog opkaldet: "Forbindelse fejlet" + lyden (tre stigende toner, ca. 3 s pause) til man trykker X
+      this.clearFail(); this.fail = { number: ended.dialled ?? '' }; this.failTone = ringbackCall();
     } else if (ended) {
       const t = { busy: 'Optaget', rejected: 'Opkald afvist', noanswer: 'Intet svar', hangup: 'Samtale afsluttet', failed: 'Forbindelse tabt', error: 'Fejl', preempted: 'Afbrudt af DFL' }[reason];
       if (resumed) this.flash('Samtale genoptaget', 2500);
