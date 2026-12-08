@@ -60,7 +60,7 @@ function sheetHtml(train, p, rows, i, pages) {
        <div class="tt-sec"><div class="tt-lab">Kører:</div><div class="tt-row"><span>${esc(seg)}</span><span>${esc(p.koerer)}</span></div></div>
        <div class="tt-sec"><div class="tt-lab">Togart:</div><div class="tt-row"><span>${esc(seg)}</span><span>${esc(p.type)}</span></div></div>
        <div class="tt-sec"><div class="tt-lab">Hast km/t:</div><div class="tt-row"><span>${esc(seg)}</span><span>${p.vmax}</span></div></div>`
-    : `<div class="tt-top"><span></span><span>K-${p.side + i}</span></div>`;
+    : `<div class="tt-top"><span></span><span>K-${p.side}</span></div>`;
   const foot = i < pages - 1 ? `<div class="tt-forts">(forts. ${i + 1} af ${pages})</div>` : (p.noter?.length ? `<div class="tt-noter">${p.noter.map((n) => `◆ ${esc(n)}`).join('<br>')}</div>` : '');
   return `<div class="tt-sheet">${head}<table><tr class="tt-h"><th>${esc(p.produkt)} ${esc(no)}</th><th>Ank</th><th>Afg</th><th>X-tog</th></tr>${body}</table>${foot}</div>`;
 }
