@@ -2,7 +2,7 @@
 // Generic look, no brand. Same interface as the old DflPhone: new DeskPhone(root, {net, phone, me, emergency, sup}), toast().
 //   Handset = off-hook: click to answer / hang up / dial. LCD shows time, dialled number, contacts, recent calls.
 import { ringing, ringback, beep, keyClick, setMasterVolume } from './tones.js';
-const VOLS = [0.08, 0.2, 0.4, 0.7, 1];
+const VOLS = [0.12, 0.3, 0.6, 1.05, 1.5]; // 1,5× op; stemmer kan højst være 1
 import { resolve, numberOf, dflNumber, padZone } from './numbers.js';
 
 const esc = (s) => String(s ?? '').replace(/[&<>"]/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]));
@@ -162,8 +162,9 @@ export class DeskPhone {
 
   applyVol() {
     const l = +(localStorage.dpvol ?? 5), v = VOLS[l - 1];
-    setMasterVolume(v); if (this.phone.audio) this.phone.audio.volume = v;
-    this.phone.call?.relay?.setVolume?.(v); this.emg?.setVolume?.(v); this.sup?.setVolume?.(v);
+    const vv = Math.min(1, v);
+    setMasterVolume(v); if (this.phone.audio) this.phone.audio.volume = vv;
+    this.phone.call?.relay?.setVolume?.(vv); this.emg?.setVolume?.(vv); this.sup?.setVolume?.(vv);
   }
 
   visible() { return this.root.getClientRects().length > 0; }

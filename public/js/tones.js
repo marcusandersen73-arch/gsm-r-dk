@@ -12,13 +12,16 @@ if (typeof window !== 'undefined') for (const ev of ['pointerdown', 'touchstart'
 
 export function beep(freq = 880, ms = 120, vol = 0.15, at = 0) {
   const a = ctx();
-  if (a.state === 'suspended') a.resume?.().catch?.(() => {});
-  const o = a.createOscillator(); const g = a.createGain();
-  o.frequency.value = freq;
-  const v = vol * master * 2.5, t = a.currentTime + at / 1000, d = ms / 1000, r = Math.min(0.012, d / 3);
-  g.gain.setValueAtTime(0, t); g.gain.linearRampToValueAtTime(v, t + 0.004); g.gain.setValueAtTime(v, t + d - r); g.gain.linearRampToValueAtTime(0, t + d); // ingen klik
-  o.connect(g).connect(a.destination);
-  o.start(t); o.stop(t + d + 0.01);
+  const play = () => {
+    const o = a.createOscillator(); const g = a.createGain();
+    o.frequency.value = freq;
+    const v = vol * master * 2.5, t = a.currentTime + at / 1000, d = ms / 1000, r = Math.min(0.012, d / 3);
+    g.gain.setValueAtTime(0, t); g.gain.linearRampToValueAtTime(v, t + 0.004); g.gain.setValueAtTime(v, t + d - r); g.gain.linearRampToValueAtTime(0, t + d); // ingen klik
+    o.connect(g).connect(a.destination);
+    o.start(t); o.stop(t + d + 0.01);
+  };
+  // Lyd-konteksten kan være 'suspended' eller 'interrupted' (iOS, efter opkald/mikrofon): vent til den kører, ellers hører man intet.
+  if (a.state !== 'running') { try { Promise.resolve(a.resume()).then(play, play); } catch { play(); } } else play();
 }
 
 export const keyClick = () => beep(1200, 25, 0.06);

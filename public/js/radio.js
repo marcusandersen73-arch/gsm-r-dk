@@ -156,8 +156,9 @@ export class CabRadio {
     setTimeout(() => { if (this.msg?.text === text) this.msg = null; then?.(); this.draw(); }, ms);
     this.draw();
   }
-  applyVolume() { const v = [0.03, 0.1, 0.25, 0.55, 1][this.volume - 1]; // trin der kan høres (lyd følger ikke en ret linje)
-    setMasterVolume(v); this.phone.audio.volume = v; this.phone.call?.relay?.setVolume(v); this.emg?.setVolume(v); this.sup?.setVolume?.(v); }
+  applyVolume() { // trin 1–5; alt (toner, tastelyd, stemmer) er skruet 1,5× op. Stemmer kan højst være 1.
+    const v = [0.045, 0.15, 0.375, 0.825, 1.5][this.volume - 1], vv = Math.min(1, v);
+    setMasterVolume(v); this.phone.audio.volume = vv; this.phone.call?.relay?.setVolume(vv); this.emg?.setVolume(vv); this.sup?.setVolume?.(vv); }
 
   // ---------- keys ----------
   key(k) {
@@ -413,7 +414,7 @@ export class CabRadio {
     if (state === 'ringing') this.standby = false;
     if (state === 'dialling') this.note(`Ringer til ${call?.dialled ?? ''}`);
     if (state === 'ringing') this.note(`Opkald fra ${call?.remote?.number ?? ''}`);
-    if (state === 'dialling' && vis) this.stopTone = ringback(); // mens der ringes op: den gamle ringetone
+    if (state === 'dialling') this.stopTone = ringback(); // mens der ringes op: den gamle ringetone
     if (state === 'ringing') {
       // DFL ringer til LKF: brugerens optagelse; LKF ringer til LKF: den gamle ringetone
       if (vis) this.stopTone = call.remote?.role === 'DFL' ? ringbackLkf(this.phone.audio.volume) : ringing();
