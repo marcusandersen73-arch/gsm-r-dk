@@ -62,7 +62,7 @@ export class CabRadio {
     this.net = net; this.phone = phone; this.me = me; this.emg = emergency; this.log = onLog ?? (() => {});
     emergency?.addEventListener('state', () => { this.standby = false; this.home(); this.draw(); });
     try { this.light = localStorage.getItem('gsmr-light') === '1'; } catch { this.light = false; } // sun key: light/dark
-    this.volume = 3; // 1..5
+    this.volume = 5; // 1..5 (starter på fuld lyd, ▼ skruer ned)
     this.mode = null; // 'volume' while adjusting
     this.stack = [];
     this.screen = { kind: 'main' };
@@ -156,7 +156,7 @@ export class CabRadio {
     setTimeout(() => { if (this.msg?.text === text) this.msg = null; then?.(); this.draw(); }, ms);
     this.draw();
   }
-  applyVolume() { const v = [0.03, 0.1, 0.25, 0.55, 1][this.volume - 1]; // trin der kan høres (lyd følger ikke en ret linje)
+  applyVolume() { const v = [0.08, 0.2, 0.4, 0.7, 1][this.volume - 1]; // trin der kan høres (lyd følger ikke en ret linje)
     setMasterVolume(v); this.phone.audio.volume = v; this.phone.call?.relay?.setVolume(v); this.emg?.setVolume(v); this.sup?.setVolume?.(v); }
 
   // ---------- keys ----------
