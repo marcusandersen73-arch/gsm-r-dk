@@ -11,17 +11,15 @@ export function unlockAudio() { ctx().resume?.(); }
 if (typeof window !== 'undefined') for (const ev of ['pointerdown', 'touchstart', 'keydown', 'click']) window.addEventListener(ev, () => { try { unlockAudio(); } catch {} }, { capture: true, passive: true });
 
 export function beep(freq = 880, ms = 120, vol = 0.15, at = 0) {
+  if (ac && ac.state === 'closed') ac = undefined;
   const a = ctx();
-  const play = () => {
-    const o = a.createOscillator(); const g = a.createGain();
-    o.frequency.value = freq;
-    const v = vol * master * 2.5, t = a.currentTime + at / 1000, d = ms / 1000, r = Math.min(0.012, d / 3);
-    g.gain.setValueAtTime(0, t); g.gain.linearRampToValueAtTime(v, t + 0.004); g.gain.setValueAtTime(v, t + d - r); g.gain.linearRampToValueAtTime(0, t + d); // ingen klik
-    o.connect(g).connect(a.destination);
-    o.start(t); o.stop(t + d + 0.01);
-  };
-  // Lyd-konteksten kan være 'suspended' eller 'interrupted' (iOS, efter opkald/mikrofon): vent til den kører, ellers hører man intet.
-  if (a.state !== 'running') { try { Promise.resolve(a.resume()).then(play, play); } catch { play(); } } else play();
+  if (a.state !== 'running') a.resume?.().catch?.(() => {});
+  const o = a.createOscillator(); const g = a.createGain();
+  o.frequency.value = freq;
+  const v = vol * master * 2.5, t = a.currentTime + at / 1000, d = ms / 1000, r = Math.min(0.012, d / 3);
+  g.gain.setValueAtTime(0, t); g.gain.linearRampToValueAtTime(v, t + 0.004); g.gain.setValueAtTime(v, t + d - r); g.gain.linearRampToValueAtTime(0, t + d); // ingen klik
+  o.connect(g).connect(a.destination);
+  o.start(t); o.stop(t + d + 0.01);
 }
 
 export const keyClick = () => beep(1200, 25, 0.06);
