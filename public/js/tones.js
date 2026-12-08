@@ -8,19 +8,14 @@ export const setMasterVolume = (v) => { master = v; };
 
 export function unlockAudio() { ctx().resume?.(); }
 
-export function beep(freq = 880, ms = 120, vol = 0.15, at = 0, retry = true) {
-  if (ac && ac.state === 'closed') ac = undefined;
+export function beep(freq = 880, ms = 120, vol = 0.15, at = 0) {
   const a = ctx();
-  if (a.state !== 'running') a.resume?.().catch?.(() => {});
+  if (a.state === 'suspended') a.resume?.().catch?.(() => {});
   const o = a.createOscillator(); const g = a.createGain();
   o.frequency.value = freq; g.gain.value = vol * master * 2.5;
   o.connect(g).connect(a.destination);
   const t = a.currentTime + at / 1000;
   o.start(t); o.stop(t + ms / 1000);
-  // Lydkonteksten kan hænge efter skift af lydenhed/mikrofon: kører den ikke lidt efter, lav en ny og spil igen.
-  if (retry && a.state !== 'running') setTimeout(() => {
-    if (ac === a && a.state !== 'running') { try { a.close(); } catch {} ac = undefined; beep(freq, ms, vol, 0, false); }
-  }, 120);
 }
 
 export const keyClick = () => beep(1200, 25, 0.06);

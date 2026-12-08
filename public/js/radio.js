@@ -156,9 +156,9 @@ export class CabRadio {
     setTimeout(() => { if (this.msg?.text === text) this.msg = null; then?.(); this.draw(); }, ms);
     this.draw();
   }
-  applyVolume() { // trin 1–5. Stemmer som før; toner og tastelyd er skruet højere.
-    const vv = [0.03, 0.1, 0.25, 0.55, 1][this.volume - 1];
-    setMasterVolume(vv * 2); this.phone.audio.volume = vv; this.phone.call?.relay?.setVolume(vv); this.emg?.setVolume(vv); this.sup?.setVolume?.(vv); }
+  applyVolume() { // trin 1–5; alt (toner, tastelyd, stemmer) er skruet 1,5× op. Stemmer kan højst være 1.
+    const v = [0.045, 0.15, 0.375, 0.825, 1.5][this.volume - 1], vv = Math.min(1, v);
+    setMasterVolume(v); this.phone.audio.volume = vv; this.phone.call?.relay?.setVolume(vv); this.emg?.setVolume(vv); this.sup?.setVolume?.(vv); }
 
   // ---------- keys ----------
   key(k) {
