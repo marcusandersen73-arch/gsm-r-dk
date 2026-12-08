@@ -2,8 +2,8 @@
 // Tilføj flere tog ved at lægge dem ind i PLANS med tognummeret som nøgle.
 export const PLANS = {
   '42': {
-    type: 'MF', vmax: 180, op: 'Regionaltog', rute: 'København H – Odense',
-    laengde: 105, vaegt: 230, materiel: 'MF 5012 + MF 5058', dato: null,
+    type: 'IC', vmax: 180, op: 'InterCity', rute: 'København H – Odense',
+    laengde: 105, vaegt: 230, materiel: 'MF', dato: null,
     // [station, sporn, ankomst, afgang, km/t, km]
     stops: [
       ['København H', '5', '', '08:12', 80, 0.0],
@@ -49,7 +49,7 @@ const mins = (s) => { const [h, m] = s.split(':').map(Number); return h * 60 + m
 function runTime(p) { const a = p.stops.find((s) => s[3])[3], z = p.stops.at(-1)[2], d = mins(z) - mins(a); return `${Math.floor(d / 60)} t ${d % 60} min`; }
 function paperHtml(train, p) {
   const d = p.dato ?? new Date().toLocaleDateString('da-DK', { day: 'numeric', month: 'long', year: 'numeric' });
-  return `<h2><span>Tog ${esc(train)} · ${esc(p.type)}</span><small>${esc(d)}</small></h2>
+  return `<h2><span>${esc(p.type)} ${esc(String(train).replace(/^0+(?=\d)/, ''))} · ${esc(p.materiel)}</span><small>${esc(d)}</small></h2>
     <div>${esc(p.rute)} · ${esc(p.op)}</div>
     <div class="tt-meta">
       <div><span>Togart</span><b>${esc(p.type)}</b></div><div><span>Maks hastighed</span><b>${p.vmax} km/t</b></div><div><span>Køretid</span><b>${runTime(p)}</b></div>
@@ -64,7 +64,7 @@ export function closeTimetable() { el?.remove(); el = null; document.body.classL
 export function openTimetableTab(train) {
   const p = planFor(train); if (!p) return;
   const w = window.open('', '_blank'); if (!w) return;
-  w.document.write(`<!doctype html><meta charset="utf-8"><title>Køreplan tog ${esc(train)}</title><style>body{margin:0;background:#ddd;display:flex;justify-content:center;padding:24px}${CSS}.tt-paper{width:min(720px,100%)}</style><div class="tt-paper">${paperHtml(train, p)}</div>`);
+  w.document.write(`<!doctype html><meta charset="utf-8"><title>Køreplan ${esc(p.type)} ${esc(String(train).replace(/^0+(?=\d)/, ''))}</title><style>body{margin:0;background:#ddd;display:flex;justify-content:center;padding:24px}${CSS}.tt-paper{width:min(720px,100%)}</style><div class="tt-paper">${paperHtml(train, p)}</div>`);
   w.document.close();
 }
 
