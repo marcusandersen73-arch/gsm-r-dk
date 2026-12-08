@@ -101,7 +101,7 @@ export function closeTimetable() { el?.remove(); el = null; document.body.classL
 export function openTimetableTab(train) {
   const p = planFor(train); if (!p) return;
   const w = window.open('', '_blank'); if (!w) return;
-  w.document.write(`<!doctype html><meta charset="utf-8"><title>Køreplan ${esc(p.produkt)} ${esc(clean(train))}</title><style>body{margin:0;background:#cfcfcf;padding:24px}${CSS}.tt-sheets{justify-content:center}@media print{body{background:#fff;padding:0}.tt-sheet{box-shadow:none;break-inside:avoid}}</style><div class="tt-sheets">${sheetsHtml(train, p)}</div>`);
+  w.document.write(`<!doctype html><meta charset="utf-8"><title>Køreplan ${esc(p.produkt)} ${esc(clean(train))}</title><style>body{margin:0;background:#000;padding:16px}${CSS}@media print{body{background:#fff;padding:0}.tt-sheet{box-shadow:none;break-inside:avoid}}</style><div class="tt-sheets">${sheetsHtml(train, p)}</div>`);
   w.document.close();
 }
 
