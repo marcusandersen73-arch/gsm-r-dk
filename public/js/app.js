@@ -75,7 +75,7 @@ $('#setup').addEventListener('submit', async (e) => {
   // "joined" afgør hvem der er vært for optagelserne (den første i gruppen); bevares over automatisk genindlæsning.
   let joined = Date.now();
   try { const j = Number(sessionStorage.getItem('gsmr-joined')); if (autostart && j) joined = j; sessionStorage.setItem('gsmr-joined', String(joined)); } catch {}
-  const me = { id: crypto.randomUUID(), role, name: cfg.name || role, zone: role === 'SUP' ? null : cfg.zone, joined, rec: true, sup: role === 'SUP' && autostart && (() => { try { return sessionStorage.getItem('gsmr-sup-ok') === '1'; } catch { return false; } })(), canDir: typeof window.showDirectoryPicker === 'function', store: (() => { try { return localStorage.getItem('gsmr-store') || 'download'; } catch { return 'download'; } })(), gclient: (() => { try { return localStorage.getItem('gsmr-gclient') || ''; } catch { return ''; } })(), gscript: (() => { try { return localStorage.getItem('gsmr-gscript') || ''; } catch { return ''; } })() };
+  const me = { id: crypto.randomUUID(), role, name: cfg.name || role, zone: role === 'SUP' ? null : cfg.zone, joined, rec: true, tt: role === 'SUP' && (() => { try { return localStorage.getItem('gsmr-tt') === '1'; } catch { return false; } })(), sup: role === 'SUP' && autostart && (() => { try { return sessionStorage.getItem('gsmr-sup-ok') === '1'; } catch { return false; } })(), canDir: typeof window.showDirectoryPicker === 'function', store: (() => { try { return localStorage.getItem('gsmr-store') || 'download'; } catch { return 'download'; } })(), gclient: (() => { try { return localStorage.getItem('gsmr-gclient') || ''; } catch { return ''; } })(), gscript: (() => { try { return localStorage.getItem('gsmr-gscript') || ''; } catch { return ''; } })() };
   if (role !== 'DFL') { // LKF og supervisor (som har radioen) har radionummer og togdata
     // Gem IKKE seneste tognummer: kun ved en automatisk opdatering af siden (samme fane) bevares togdata.
     let t = {}; try { localStorage.removeItem(TRAIN_KEY); if (autostart) t = JSON.parse(sessionStorage.getItem(TRAIN_KEY)) ?? {}; } catch {} // kun ved automatisk opdatering bevares tog; almindelig genindlæsning sletter
@@ -206,9 +206,10 @@ $('#setup').addEventListener('submit', async (e) => {
     };
     const draw = () => {
       const cur = listen.listening;
-      bar.innerHTML = `<button data-v="radio" class="${view === 'radio' ? 'on' : ''}">GSM-R</button><button data-v="phone" class="${view === 'phone' ? 'on' : ''}">Telefon</button>`
+      bar.innerHTML = `<button data-v="radio" class="${view === 'radio' ? 'on' : ''}">GSM-R</button><button data-v="phone" class="${view === 'phone' ? 'on' : ''}">Telefon</button><button data-v="tt" class="${me.tt ? 'on' : ''}" title="Køreplaner til alle LKF">Køreplaner: ${me.tt ? 'til' : 'fra'}</button>`
         + (cur ? `<span class="sup-chip ${cur.state === 'failed' ? 'bad' : ''}">🎧 ${cur.state === 'listening' ? 'Lytter med' : cur.state === 'failed' ? 'Kunne ikke forbinde' : 'Forbinder…'}: ${esc(cur.info.a)} → ${esc(cur.info.b)} ${cur.state === 'listening' && cur.mic ? `<button data-v="talk" class="${cur.talking ? 'on' : ''}">${cur.talking ? '🎤 Taler – stop' : '🎤 Bryd ind'}</button>` : ''}<button data-v="kill">✕ Afbryd opkald</button><button data-v="stop">■ Stop</button></span>` : '');
       bar.querySelectorAll('button').forEach((b) => b.onclick = () => {
+        if (b.dataset.v === 'tt') { net.setMe({ tt: !me.tt }); try { localStorage.setItem('gsmr-tt', me.tt ? '1' : '0'); } catch {} return draw(); }
         if (b.dataset.v === 'stop') return listen.stop();
         if (b.dataset.v === 'talk') return listen.talk();
         if (b.dataset.v === 'kill') return listen.endCall(listen.listening?.id);

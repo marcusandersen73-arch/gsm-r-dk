@@ -63,6 +63,7 @@ export class CabRadio {
     this.net = net; this.phone = phone; this.me = me; this.emg = emergency; this.log = onLog ?? (() => {});
     emergency?.addEventListener('state', () => { this.standby = false; this.home(); this.draw(); });
     try { this.light = localStorage.getItem('gsmr-light') === '1'; } catch { this.light = false; } // sun key: light/dark
+    net.addEventListener('peers', () => { if (!this.ttOn()) closeTimetable(); }); // supervisor slår køreplaner fra
     this.volume = 3; // 1..5 – starter altid på trin 3
     this.mode = null; // 'volume' while adjusting
     this.stack = [];
@@ -362,6 +363,7 @@ export class CabRadio {
   }
 
   // Et tognummer kan kun bruges af ét tog ad gangen: er det optaget af en anden, afvises tilmeldingen.
+  ttOn() { return !!this.me.tt || this.net.list().some((p) => p.role === 'SUP' && p.tt); } // køreplaner slås til af en supervisor
   takenBy() { return this.net.list().find((p) => p.role === 'LKF' && p.id !== this.me.id && p.registered && p.train && p.train === this.me.train); }
 
   busyTrain(taken) {
@@ -376,7 +378,7 @@ export class CabRadio {
       const taken = this.takenBy(); if (taken) return this.busyTrain(taken); // optaget imens
       this.net.setMe({ registered: true, regAt: Date.now() });
       this.flash('Tilmelding gennemført!', 2500);
-      if (this.visible()) showTimetable(this.me.train); // køreplanen kommer op som et papir
+      if (this.visible() && this.ttOn()) showTimetable(this.me.train); // køreplanen kommer op som et papir
     });
   }
 
