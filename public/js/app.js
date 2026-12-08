@@ -78,8 +78,8 @@ $('#setup').addEventListener('submit', async (e) => {
   const me = { id: crypto.randomUUID(), role, name: cfg.name || role, zone: role === 'SUP' ? null : cfg.zone, joined, rec: true, sup: role === 'SUP' && autostart && (() => { try { return sessionStorage.getItem('gsmr-sup-ok') === '1'; } catch { return false; } })(), canDir: typeof window.showDirectoryPicker === 'function', store: (() => { try { return localStorage.getItem('gsmr-store') || 'download'; } catch { return 'download'; } })(), gclient: (() => { try { return localStorage.getItem('gsmr-gclient') || ''; } catch { return ''; } })(), gscript: (() => { try { return localStorage.getItem('gsmr-gscript') || ''; } catch { return ''; } })() };
   if (role !== 'DFL') { // LKF og supervisor (som har radioen) har radionummer og togdata
     // Gem IKKE seneste tognummer: kun ved en automatisk opdatering af siden (samme fane) bevares togdata.
-    let t = {}; try { localStorage.removeItem(TRAIN_KEY); if (autostart) t = JSON.parse(sessionStorage.getItem(TRAIN_KEY)) ?? {}; } catch {}
-    Object.assign(me, { num: radioNumber(), train: t.train ?? '', fc: t.fc ?? '01', registered: autostart && !!t.registered, evu: cfg.evu });
+    let t = {}; try { localStorage.removeItem(TRAIN_KEY); t = JSON.parse(sessionStorage.getItem(TRAIN_KEY)) ?? {}; if (!t.registered) t = {}; } catch {} // genindlæsning i samme fane: et tilmeldt tog huskes
+    Object.assign(me, { num: radioNumber(), train: t.train ?? '', fc: t.fc ?? '01', registered: !!t.registered, evu: cfg.evu });
   }
   const net = new Net(cfg.code, me);
   await net.start();
