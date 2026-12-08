@@ -57,8 +57,13 @@ function patternUrl(key, segs, period) {
 function loopPattern(key, segs, period) {
   const a = new Audio(patternUrl(key, segs, period));
   a.loop = true; a.volume = Math.min(1, master / 1.5); loops.add(a);
-  a.play().catch(() => {});
-  return () => { loops.delete(a); a.pause(); a.removeAttribute('src'); a.load?.(); };
+  // Hvis browseren afviser afspilning (ingen berøring siden siden blev indlæst), prøv igen hele tiden og ved første tryk/tast.
+  const go = () => { if (loops.has(a) && a.paused) a.play().catch(() => {}); };
+  go();
+  const retry = setInterval(go, 400);
+  const evs = ['pointerdown', 'touchstart', 'keydown', 'click'];
+  for (const ev of evs) window.addEventListener(ev, go, { capture: true, passive: true });
+  return () => { clearInterval(retry); for (const ev of evs) window.removeEventListener(ev, go, { capture: true }); loops.delete(a); a.pause(); a.removeAttribute('src'); a.load?.(); };
 }
 
 // Ringback while dialling: heard every 5 s (BR 101 manual p.205).
