@@ -22,7 +22,7 @@ export function beep(freq = 880, ms = 120, vol = 0.15, at = 0) {
 }
 
 export const keyClick = () => beep(1200, 25, 0.06);
-export const warnTone = () => { beep(400, 150, 0.25); beep(300, 200, 0.25, 170); };
+export const warnTone = () => { beep(400, 150, 0.15); beep(300, 200, 0.15, 170); };
 
 // Repeating tone pattern until stopped. Returns a stop function.
 export function repeat(fn, every) {
@@ -32,14 +32,14 @@ export function repeat(fn, every) {
 }
 
 // Ringback while dialling: heard every 5 s (BR 101 manual p.205).
-export const ringback = () => repeat(() => beep(425, 1000, 0.2), 5000);
+export const ringback = () => repeat(() => beep(425, 1000, 0.1), 5000);
 
 // Ringetone når man ringer op (målt på brugerens video): tre stigende toner 1297, 1633 og 1943 Hz,
 // ca. 0,9 s i alt, derefter ca. 3 s stilhed – gentages til man lægger på. Returnerer en stop-funktion.
 export const ringbackCall = () => repeat(() => {
-  beep(1297, 300, 0.2, 0);
-  beep(1633, 285, 0.08, 310);
-  beep(1943, 300, 0.125, 600);
+  beep(1297, 300, 0.1, 0);
+  beep(1633, 285, 0.04, 310);
+  beep(1943, 300, 0.062, 600);
 }, 3900);
 
 // LKF calling DFL: the user's own recording (sounds/ringback-lkf.wav), looped until answered.
