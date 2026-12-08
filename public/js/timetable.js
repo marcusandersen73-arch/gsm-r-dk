@@ -61,10 +61,11 @@ function sheetHtml(train, p, rows, i, pages) {
        <div class="tt-sec"><div class="tt-lab">Togart:</div><div class="tt-row"><span>${esc(seg)}</span><span>${esc(p.type)}</span></div></div>
        <div class="tt-sec"><div class="tt-lab">Hast km/t:</div><div class="tt-row"><span>${esc(seg)}</span><span>${p.vmax}</span></div></div>`
     : `<div class="tt-top"><span></span><span>K-${p.side}</span></div>`;
-  const foot = i < pages - 1 ? `<div class="tt-forts">(forts. ${i + 1} af ${pages})</div>` : (p.noter?.length ? `<div class="tt-noter">${p.noter.map((n) => `◆ ${esc(n)}`).join('<br>')}</div>` : '');
+  const foot = i < pages - 1 ? `<div class="tt-forts">(forts. ${i + 1} af ${pages})</div>` : '';
   return `<div class="tt-sheet">${head}<table><tr class="tt-h"><th>${esc(p.produkt)} ${esc(no)}</th><th>Ank</th><th>Afg</th><th>X-tog</th></tr>${body}</table>${foot}</div>`;
 }
-const sheetsHtml = (train, p) => { const pg = paginate(p.stops); return pg.map((r, i) => sheetHtml(train, p, r, i, pg.length)).join(''); };
+const noteHtml = (p) => (p.noter?.length ? `<div class="tt-note"><b>Husk</b>${p.noter.map((n) => `<div>${esc(n)}</div>`).join('')}</div>` : '');
+const sheetsHtml = (train, p) => { const pg = paginate(p.stops); const h = pg.map((r, i) => sheetHtml(train, p, r, i, pg.length)); const last = h.pop(); return h.join('') + `<div class="tt-col">${last}${noteHtml(p)}</div>`; };
 
 const CSS = `
 .tt-sheets{display:flex;flex-wrap:wrap;gap:12px;align-items:flex-start}
@@ -84,7 +85,9 @@ const CSS = `
 .tt-sheet tr.stop td{border-bottom:1px solid #444}
 .tt-sheet tr.stop td:first-child{font-weight:400}
 .tt-forts{text-align:right;font-size:11px;margin-top:6px}
-.tt-noter{font-size:11px;margin-top:8px}
+.tt-col{display:flex;flex-direction:column;align-items:flex-start}
+.tt-note{background:#ffe98a;color:#3b3200;width:200px;box-sizing:border-box;padding:14px 16px;transform:rotate(-2.5deg);box-shadow:0 5px 10px #0006;font-family:"Segoe Print","Bradley Hand","Comic Sans MS",cursive;font-size:17px;line-height:1.35;margin-top:14px}
+.tt-note b{display:block;font-size:19px;border-bottom:1px solid #3b32004d;margin-bottom:6px}
 .tt-btns{display:flex;gap:8px;margin-bottom:8px}
 .tt-btns button{font:13px "Segoe UI",Arial,sans-serif;padding:6px 12px;border:1px solid #999;background:#f2efe0;border-radius:4px;cursor:pointer}
 .tt-btns button:hover{background:#e8e4cf}`;
