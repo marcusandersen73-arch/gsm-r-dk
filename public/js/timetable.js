@@ -6,7 +6,7 @@ const S = (n, c, a, g) => [n, c, a, g];
 export const PLANS = {
   '42': {
     produkt: 'IC', op: 'DSB', type: 'MF', vmax: 180, rute: 'København H - Odense', side: 26,
-    koerer: 'Ma - Fr. Ikke 24/12 indtil 26/12, 31/12, 1/1, 2/4 indtil 6/4, 14/5 og 25/5.',
+    koerer: 'daglig.',
     stops: [
       S('København H', 'KH', null, '08:12'), S('Valby', 'VAL', null, '08:17'), S('Glostrup', 'GL', null, '08:21½'),
       S('Høje Taastrup', 'HTÅ', '08:25', '08:26'), S('Hedehusene', 'HH', null, '08:29'), S('Trekroner', 'TRK', null, '08:32'),
