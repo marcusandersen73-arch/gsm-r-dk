@@ -6,7 +6,7 @@ import { Relay } from './relay.js';
 import { CallRecorder, Tap } from './recorder.js';
 
 const DIRECT_WAIT = 7000; // ms to wait for a direct (WebRTC) connection before using the relay
-export const RING_TIMEOUT = 15000; // BR 101 manual p.205: ringing call auto-rejected after 15 s
+export const RING_TIMEOUT = 30000; // ringer ud i 30 s (dobbelt så længe som manualens 15 s), derefter afvist
 
 let micPromise = null;
 export function getMic({ testTone = false } = {}) {
