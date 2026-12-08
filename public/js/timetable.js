@@ -3,7 +3,7 @@
 export const PLANS = {
   '42': {
     type: 'MF', vmax: 180, op: 'Regionaltog', rute: 'København H – Odense',
-    laengde: 105, vaegt: 230, bremse: 135, materiel: 'MF 5012 + MF 5058', dato: null,
+    laengde: 105, vaegt: 230, materiel: 'MF 5012 + MF 5058', dato: null,
     // [station, sporn, ankomst, afgang, km/t, km]
     stops: [
       ['København H', '5', '', '08:12', 80, 0.0],
@@ -17,7 +17,7 @@ export const PLANS = {
       ['Nyborg', '1', '09:42', '09:44', 180, 135.9],
       ['Odense', '4', '10:01', '', 80, 163.9],
     ],
-    noter: ['Hastighedsnedsættelse 80 km/t ved Valby (sporarbejde)', 'Kør på sigt over Storebælt', 'Togfører og lokomotivfører skifter ikke undervejs'],
+    noter: ['Hastighedsnedsættelse 80 km/t ved Valby (sporarbejde)'],
   },
 };
 export const planFor = (train) => PLANS[String(train ?? '').trim().replace(/^0+(?=\d)/, '')] ?? null;
@@ -41,16 +41,18 @@ const CSS = `
 .tt-btns button:hover{background:#e8e4cf}`;
 const PANEL_CSS = `
 .tt-side{position:fixed;left:16px;top:50%;transform:translateY(-50%);width:440px;max-height:94vh;overflow:auto;z-index:50}
-body.tt-open main{padding-left:476px}
-@media (max-width:1000px){.tt-side{left:0;right:0;top:auto;bottom:0;transform:none;width:auto;max-height:46vh}body.tt-open main{padding-left:16px;padding-bottom:46vh}}`;
+body.running.tt-open main#app{left:472px}
+@media (max-width:1000px){.tt-side{left:0;right:0;top:auto;bottom:0;transform:none;width:auto;max-height:46vh}body.running.tt-open main#app{left:0;bottom:46vh}}`;
 
 const esc = (x) => String(x).replace(/[&<>"]/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]));
+const mins = (s) => { const [h, m] = s.split(':').map(Number); return h * 60 + m; };
+function runTime(p) { const a = p.stops.find((s) => s[3])[3], z = p.stops.at(-1)[2], d = mins(z) - mins(a); return `${Math.floor(d / 60)} t ${d % 60} min`; }
 function paperHtml(train, p) {
   const d = p.dato ?? new Date().toLocaleDateString('da-DK', { day: 'numeric', month: 'long', year: 'numeric' });
   return `<h2><span>Tog ${esc(train)} · ${esc(p.type)}</span><small>${esc(d)}</small></h2>
     <div>${esc(p.rute)} · ${esc(p.op)}</div>
     <div class="tt-meta">
-      <div><span>Togart</span><b>${esc(p.type)}</b></div><div><span>Maks hastighed</span><b>${p.vmax} km/t</b></div><div><span>Bremseprocent</span><b>${p.bremse} %</b></div>
+      <div><span>Togart</span><b>${esc(p.type)}</b></div><div><span>Maks hastighed</span><b>${p.vmax} km/t</b></div><div><span>Køretid</span><b>${runTime(p)}</b></div>
       <div><span>Længde</span><b>${p.laengde} m</b></div><div><span>Vægt</span><b>${p.vaegt} t</b></div><div><span>Materiel</span><b>${esc(p.materiel)}</b></div></div>
     <table><tr><th>Station</th><th>Spor</th><th>Ank.</th><th>Afg.</th><th>km/t</th><th>km</th></tr>
     ${p.stops.map(([s, sp, a, g, v, km]) => `<tr><td>${esc(s)}</td><td>${esc(sp)}</td><td>${esc(a || '–')}</td><td>${esc(g || '–')}</td><td>${v}</td><td>${km.toFixed(1)}</td></tr>`).join('')}</table>
