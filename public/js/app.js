@@ -77,8 +77,8 @@ $('#setup').addEventListener('submit', async (e) => {
   try { const j = Number(sessionStorage.getItem('gsmr-joined')); if (autostart && j) joined = j; sessionStorage.setItem('gsmr-joined', String(joined)); } catch {}
   const me = { id: crypto.randomUUID(), role, name: cfg.name || role, zone: role === 'SUP' ? null : cfg.zone, joined, rec: true, sup: role === 'SUP' && autostart && (() => { try { return sessionStorage.getItem('gsmr-sup-ok') === '1'; } catch { return false; } })(), canDir: typeof window.showDirectoryPicker === 'function', store: (() => { try { return localStorage.getItem('gsmr-store') || 'download'; } catch { return 'download'; } })(), gclient: (() => { try { return localStorage.getItem('gsmr-gclient') || ''; } catch { return ''; } })(), gscript: (() => { try { return localStorage.getItem('gsmr-gscript') || ''; } catch { return ''; } })() };
   if (role !== 'DFL') { // LKF og supervisor (som har radioen) har radionummer og togdata
-    // Keep the train number; keep the registration only across an automatic update reload.
-    let t = {}; try { t = JSON.parse(localStorage.getItem(TRAIN_KEY)) ?? {}; } catch {}
+    // Gem IKKE seneste tognummer: kun ved en automatisk opdatering af siden (samme fane) bevares togdata.
+    let t = {}; try { localStorage.removeItem(TRAIN_KEY); if (autostart) t = JSON.parse(sessionStorage.getItem(TRAIN_KEY)) ?? {}; } catch {}
     Object.assign(me, { num: radioNumber(), train: t.train ?? '', fc: t.fc ?? '01', registered: autostart && !!t.registered, evu: cfg.evu });
   }
   const net = new Net(cfg.code, me);
@@ -230,7 +230,7 @@ $('#setup').addEventListener('submit', async (e) => {
   ui.onZone = () => { save({ ...load(), lkfZone: me.zone }); who(); };
   if (role !== 'DFL') {
     const setMe = net.setMe.bind(net);
-    net.setMe = (patch) => { setMe(patch); try { localStorage.setItem(TRAIN_KEY, JSON.stringify({ train: me.train, fc: me.fc, registered: me.registered })); } catch {} };
+    net.setMe = (patch) => { setMe(patch); try { sessionStorage.setItem(TRAIN_KEY, JSON.stringify({ train: me.train, fc: me.fc, registered: me.registered })); } catch {} };
   }
 
   net.addEventListener('message', (e) => { if (e.detail.type === 'force-dereg' && ui.forcedOff) ui.forcedOff(); });

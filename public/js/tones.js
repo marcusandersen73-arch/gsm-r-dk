@@ -11,10 +11,11 @@ export function unlockAudio() { ctx().resume?.(); }
 export function beep(freq = 880, ms = 120, vol = 0.15, at = 0) {
   const a = ctx();
   const o = a.createOscillator(); const g = a.createGain();
-  o.frequency.value = freq; g.gain.value = vol * master * 2.5;
+  o.frequency.value = freq;
+  const v = vol * master * 2.5, t = a.currentTime + at / 1000, d = ms / 1000, r = Math.min(0.012, d / 3);
+  g.gain.setValueAtTime(0, t); g.gain.linearRampToValueAtTime(v, t + 0.004); g.gain.setValueAtTime(v, t + d - r); g.gain.linearRampToValueAtTime(0, t + d); // ingen klik
   o.connect(g).connect(a.destination);
-  const t = a.currentTime + at / 1000;
-  o.start(t); o.stop(t + ms / 1000);
+  o.start(t); o.stop(t + d + 0.01);
 }
 
 export const keyClick = () => beep(1200, 25, 0.06);
@@ -29,6 +30,14 @@ export function repeat(fn, every) {
 
 // Ringback while dialling: heard every 5 s (BR 101 manual p.205).
 export const ringback = () => repeat(() => beep(425, 1000, 0.1), 5000);
+
+// Ringetone når man ringer op (målt på brugerens video): tre stigende toner 1297, 1633 og 1943 Hz,
+// ca. 0,9 s i alt, derefter ca. 3 s stilhed – gentages til man lægger på. Returnerer en stop-funktion.
+export const ringbackCall = () => repeat(() => {
+  beep(1297, 300, 0.1, 0);
+  beep(1633, 285, 0.04, 310);
+  beep(1943, 300, 0.062, 600);
+}, 3900);
 
 // LKF calling DFL: the user's own recording (sounds/ringback-lkf.wav), looped until answered.
 // Path is relative to the page, so it works both locally and on the website.

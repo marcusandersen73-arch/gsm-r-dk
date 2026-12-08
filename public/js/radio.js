@@ -4,7 +4,7 @@
 //   top key )1( and softkey 1 = call DFL, 4 = train number, 0 = zone, 11 (X) = back/cancel,
 //   12 (wedge) = volume, 13 (sun) = light/dark display, ▲▼ alone = volume, 14 (✓) = OK.
 // Texts are Danish (own translation, not from a Danish source).
-import { keyClick, warnTone, ringback, ringbackLkf, ringing, beep, setMasterVolume } from './tones.js';
+import { keyClick, warnTone, ringbackCall, ringbackLkf, ringing, beep, setMasterVolume } from './tones.js';
 import { resolve, pad5, padZone, numberOf } from './numbers.js';
 import { VERSION } from './update.js';
 
@@ -183,7 +183,8 @@ export class CabRadio {
     if (inc) { if (k === 's14' || k === 's6') this.sup.accept(); else if (['s11', 's9', 'reset'].includes(k)) this.sup.skip(); else warnTone(); return this.draw(); }
     if (this.sup?.listening && k === 'reset') { this.sup.stop(); return this.draw(); }
     // Calls: ✓ (14) or 6 answers; X (11), 9 or R rejects; X (11), 0 or R hangs up.
-    if (st === 'dialling') { if (['s11', 's0', 'reset'].includes(k)) this.phone.hangup(); else warnTone(); return; }
+    if (this.fail && st === 'idle') { if (['s11', 'reset'].includes(k)) { this.fail = null; clearTimeout(this.failT); return this.draw(); } return warnTone(); }
+    if (st === 'dialling') { if (['s11', 's9', 's0', 'reset'].includes(k)) this.phone.hangup(); else warnTone(); return; }
     if (st === 'ringing') { if (k === 's14' || k === 's6') this.phone.accept(); else if (['s11', 's9', 'reset'].includes(k)) this.phone.reject(); else warnTone(); return; }
     if (st === 'active') { if (['s11', 's0', 'reset'].includes(k)) this.phone.hangup(); else warnTone(); return; }
 
@@ -202,7 +203,7 @@ export class CabRadio {
   keyMain(k) {
     // User's layout: 1 = call DFL, 4 = enter train number, 0 = change zone, 5 = dial a number.
     if (k === 's1') return this.dial('1300');
-    if (k === 's4') return this.enterTrain();
+    if (k === 's4') return this.registered ? this.deregister() : this.enterTrain(); // 4: tilmeld tognummer / når tilmeldt: afmeld
     if (k === 's0') return this.sup ? this.supMenu() : this.enterZone();
     if (k === 's5') return this.wahlMenu(4);
     if (k === 's2') return this.netInfo();
@@ -355,7 +356,7 @@ export class CabRadio {
 
   register() { // p.192
     const taken = this.net.list().find((p) => p.role === 'LKF' && p.registered && p.train === this.me.train && p.fc === this.me.fc);
-    this.flash('Togdata tilmeldes...', 1200, () => {
+    this.flash('Togdata tilmeldes...', 4000, () => {
       if (taken) {
         this.push({ kind: 'list', title: 'Tognummer optaget', items: ['Ret togdata', 'Ring til optaget nummer', 'Gentag tilmelding'], sel: 0,
           onEnter: (i) => {
@@ -366,12 +367,12 @@ export class CabRadio {
         return;
       }
       this.net.setMe({ registered: true });
-      this.flash('Tilmelding gennemført!');
+      this.flash('Tilmelding gennemført!', 2500);
     });
   }
 
   deregister() { // p.193
-    this.flash('Togdata afmeldes...', 1200, () => this.net.setMe({ registered: false }));
+    this.flash('Togdata afmeldes...', 4000, () => { this.net.setMe({ registered: false }); this.flash('Afmeldt', 2000); });
   }
 
   forcedOff() { // p.192–193: force deregistered by someone else
@@ -404,7 +405,7 @@ export class CabRadio {
     if (state === 'ringing') this.standby = false;
     if (state === 'dialling') this.note(`Ringer til ${call?.dialled ?? ''}`);
     if (state === 'ringing') this.note(`Opkald fra ${call?.remote?.number ?? ''}`);
-    if (state === 'dialling' && vis) this.stopTone = ringback(); // LKF ringer: den gamle ringetone
+    if (state === 'dialling' && vis) this.stopTone = ringbackCall(); // ringetone ved opkald (tre stigende toner, 3 s pause)
     if (state === 'ringing') {
       // DFL ringer til LKF: brugerens optagelse; LKF ringer til LKF: den gamle ringetone
       if (vis) this.stopTone = call.remote?.role === 'DFL' ? ringbackLkf(this.phone.audio.volume) : ringing();
@@ -412,7 +413,11 @@ export class CabRadio {
       if (n) this.hist.rung = [n, ...this.hist.rung.filter((x) => x !== n)].slice(0, 10);
     }
     if (state === 'active' && !call?.connectedBeep) { call.connectedBeep = true; beep(1000, 80, 0.1); }
-    if (ended) {
+    if (state === 'dialling' || state === 'active' || state === 'ringing') { clearTimeout(this.failT); this.fail = null; }
+    if (ended && !resumed && ended.outgoing && ['noanswer', 'rejected', 'busy', 'failed'].includes(reason)) {
+      this.fail = { number: ended.dialled ?? '' }; warnTone();
+      clearTimeout(this.failT); this.failT = setTimeout(() => { this.fail = null; this.draw(); }, 30000);
+    } else if (ended) {
       const t = { busy: 'Optaget', rejected: 'Opkald afvist', noanswer: 'Intet svar', hangup: 'Samtale afsluttet', failed: 'Forbindelse tabt', error: 'Fejl', preempted: 'Afbrudt af DFL' }[reason];
       if (resumed) this.flash('Samtale genoptaget', 2500);
       else if (t) this.flash(t, 2500);
@@ -464,13 +469,14 @@ export class CabRadio {
     this.volumeIcon(blink);
     if (this.loud) { g.font = SMALL; g.textAlign = 'left'; g.fillText('H', 337, 188); g.strokeRect(333.5, 186.5, 13, 14); g.font = FONT; } // højttaler til
 
-    this.drawSide();
+    this.drawSide(this.fail && st === 'idle' ? [1, 0, 0, 0] : st === 'dialling' ? [0, 1, 1, 0] : [1, 1, 1, 1]);
     g.textAlign = 'left'; g.font = FONT;
     const inc = this.supIn(), supLis = this.sup?.listening;
     const wantRing = !!inc && this.visible();
     if (wantRing && !this.supRing) this.supRing = ringing(); else if (!wantRing && this.supRing) { this.supRing(); this.supRing = null; }
     if (this.emg?.active) this.drawEmergency(blink);
     else if (inCall) this.drawCall(st, blink);
+    else if (this.fail && s.kind === 'main') this.drawFail();
     else if (inc) this.drawSupIn(inc, blink);
     else if (supLis && s.kind === 'main') this.drawSupLis(supLis);
     else if (s.kind === 'main') this.drawMain();
@@ -518,22 +524,22 @@ export class CabRadio {
     g.restore();
   }
 
-  drawSide() { // fixed icons for 11 (X), 12 (wedge), 13 (sun), 14 (✓) – after the photo
+  drawSide(show = [1, 1, 1, 1]) { // fixed icons for 11 (X), 12 (wedge), 13 (sun), 14 (✓) – after the photo
     const g = this.g;
     const cx = SIDE / 2;
     const [r11, r12, r13, r14] = SIDE_ROWS.map(([a, b]) => (a + b) / 2);
     g.save(); g.lineWidth = 5; g.lineCap = 'butt';
-    g.beginPath(); g.moveTo(cx - 11, r11 - 11); g.lineTo(cx + 11, r11 + 11); g.moveTo(cx + 11, r11 - 11); g.lineTo(cx - 11, r11 + 11); g.stroke();
-    if (true) {
+    if (show[0]) { g.beginPath(); g.moveTo(cx - 11, r11 - 11); g.lineTo(cx + 11, r11 + 11); g.moveTo(cx + 11, r11 - 11); g.lineTo(cx - 11, r11 + 11); g.stroke(); }
+    if (show[1]) {
       g.beginPath(); g.moveTo(cx - 14, r12 + 14); g.lineTo(cx + 14, r12 + 14); g.lineTo(cx + 14, r12 - 14); g.closePath(); g.fill();
     }
     g.lineWidth = 2.5;
-    {
+    if (show[2]) {
       g.beginPath(); g.arc(cx, r13, 7, 0, Math.PI * 2); g.fill();
       for (let a = 0; a < 8; a++) { const c = Math.cos(a * Math.PI / 4), si = Math.sin(a * Math.PI / 4); this.line(cx + c * 10, r13 + si * 10, cx + c * 15, r13 + si * 15); }
     }
     g.lineWidth = 5;
-    g.beginPath(); g.moveTo(cx - 12, r14); g.lineTo(cx - 3, r14 + 9); g.lineTo(cx + 13, r14 - 11); g.stroke();
+    if (show[3]) { g.beginPath(); g.moveTo(cx - 12, r14); g.lineTo(cx - 3, r14 + 9); g.lineTo(cx + 13, r14 - 11); g.stroke(); }
     g.restore();
   }
 
@@ -554,7 +560,10 @@ export class CabRadio {
       (x, y) => this.icon('ctrl', x, y, 0.62, '2'),
       (x, y) => this.icon('dk', x, y),
       (x, y) => this.icon('power', x, y, 0.62),
-      (x, y) => this.icon('exit', x, y),
+      (x, y) => { // 4: pilen vender modsat vej når man er tilmeldt (så bruges den til at afmelde)
+        if (!this.registered) return this.icon('exit', x, y);
+        const g = this.g; g.save(); g.translate(x, 0); g.scale(-1, 1); g.translate(-x, 0); this.icon('exit', x, y); g.restore();
+      },
       (x, y) => this.icon('keypadQ', x, y),
       (x, y) => this.icon('doc', x, y),
       (x, y) => this.icon('keypadBox', x, y),
@@ -612,9 +621,9 @@ export class CabRadio {
     const g = this.g; const c = this.phone.call ?? {};
     const remoteNo = c.outgoing ? c.dialled : (c.remote?.number ?? '?');
     g.font = FONT;
-    if (st === 'dialling') g.fillText('Ringer op', SIDE + 6, TOP + 8);
+    if (st === 'dialling') g.fillText('Ringer', SIDE + 6, TOP + 8);
     if (st === 'ringing') g.fillText('Opkald fra', SIDE + 6, TOP + 8);
-    g.font = BIG; g.fillText(remoteNo ?? '', SIDE + 6, TOP + 30);
+    if (st === 'dialling') { g.font = FONT; g.fillText(remoteNo ?? '', SIDE + 6, TOP + 30); } else { g.font = BIG; g.fillText(remoteNo ?? '', SIDE + 6, TOP + 30); }
     g.font = FONT;
     const sub = [c.relay ? 'via mødested' : '', c.remoteHeld ? 'PÅ HOLD' : '', this.phone.heldCall ? '1 opkald på hold' : ''].filter(Boolean).join(' · ');
     if (sub) g.fillText(sub, SIDE + 6, TOP + 56);
@@ -630,7 +639,17 @@ export class CabRadio {
       g.fillStyle = this.fg; g.strokeStyle = this.fg;
     }
     if (st === 'ringing') this.softRow(['', '', '', '', '', 'Svar', '', '', 'Afvis', '']);
+    else if (st === 'dialling') this.softRow([(x, y) => this.icon('ctrl', x, y, 0.62, '2'), (x, y) => this.icon('dk', x, y), (x, y) => this.icon('power', x, y, 0.62), '', '', '', '', '', (x, y) => this.icon('hook', x, y, 0.6), '']);
     else this.softRow(['', '', '', '', '', '', '', '', '', (x, y) => this.icon('hook', x, y, 0.6)]);
+  }
+
+  // Opkald uden svar: "Forbindelse fejlet" + nummer, kun X (11) kvitterer
+  drawFail() {
+    const g = this.g;
+    g.font = FONT; g.fillText('Forbindelse fejlet', SIDE + 6, TOP + 8);
+    g.fillText(this.fail.number, SIDE + 6, TOP + 30);
+    g.fillRect(192, 126, 68, 68); g.fillStyle = this.bg; g.strokeStyle = this.bg; this.icon('fail', 226, 160, 1.25); g.fillStyle = this.fg; g.strokeStyle = this.fg;
+    this.softRow(['', '', '', '', '', '', '', '', '', '']);
   }
 
   // Vector icons approximating the symbols in the photo and on manual pp.203–204
@@ -689,8 +708,8 @@ export class CabRadio {
     } else if (kind === 'hook') {
       g.beginPath(); g.moveTo(-16, 4); g.quadraticCurveTo(0, -12, 16, 4); g.lineWidth = 6; g.stroke();
     } else {
-      bracketL();
-      g.beginPath(); g.moveTo(14, -16); g.lineTo(14, 16); g.stroke();
+      g.lineWidth = 6; bracketL();
+      g.beginPath(); g.moveTo(15, -16); g.lineTo(15, 16); g.stroke();
       g.lineWidth = 3;
       if (kind === 'est') { g.beginPath(); g.moveTo(-8, 0); g.lineTo(14, 0); g.stroke(); }
       if (kind === 'dial') { g.beginPath(); g.moveTo(-8, 0); g.lineTo(6, 0); g.stroke(); g.beginPath(); g.moveTo(10, 0); g.lineTo(2, -6); g.lineTo(2, 6); g.fill(); }
