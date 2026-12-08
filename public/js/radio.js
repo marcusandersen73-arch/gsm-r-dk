@@ -75,6 +75,11 @@ export class CabRadio {
     this.keySound = flag('gsmr-keysound', true);
     this.build(root);
     phone.addEventListener('state', (e) => this.onCall(e.detail));
+    net.addEventListener('peers', () => { // to tog tilmeldte samtidig med samme nummer: den der var først beholder det
+      if (!this.me.registered) return;
+      const o = this.net.list().find((p) => p.role === 'LKF' && p.id !== this.me.id && p.registered && p.train && p.train === this.me.train);
+      if (o && ((o.regAt ?? 0) < (this.me.regAt ?? 0) || ((o.regAt ?? 0) === (this.me.regAt ?? 0) && o.id < this.me.id))) this.busyTrain(o);
+    });
     this.applyVolume();
     setInterval(() => this.draw(), 250);
     this.draw();
@@ -354,19 +359,20 @@ export class CabRadio {
     if (wasReg) this.register();
   }
 
+  // Et tognummer kan kun bruges af ét tog ad gangen: er det optaget af en anden, afvises tilmeldingen.
+  takenBy() { return this.net.list().find((p) => p.role === 'LKF' && p.id !== this.me.id && p.registered && p.train && p.train === this.me.train); }
+
+  busyTrain(taken) {
+    const bad = this.me.train; this.net.setMe({ train: '', registered: false });
+    this.push({ kind: 'list', title: `Tognummer ${String(bad).replace(/^0+(?=\d)/, '')} optaget`, items: ['Ret tognummer', 'Ring til optaget nummer'], sel: 0,
+      onEnter: (i) => { if (i === 0) this.enterTrain(); else this.dial(numberOf(taken)); } });
+  }
+
   register() { // p.192
-    const taken = this.net.list().find((p) => p.role === 'LKF' && p.registered && p.train === this.me.train && p.fc === this.me.fc);
+    const t0 = this.takenBy(); if (t0) return this.busyTrain(t0);
     this.flash('Togdata tilmeldes...', 4000, () => {
-      if (taken) {
-        this.push({ kind: 'list', title: 'Tognummer optaget', items: ['Ret togdata', 'Ring til optaget nummer', 'Gentag tilmelding'], sel: 0,
-          onEnter: (i) => {
-            if (i === 0) this.enterTrain();
-            else if (i === 1) this.dial(numberOf(taken));
-            else { this.net.send(taken.id, 'force-dereg', {}); this.net.setMe({ registered: true }); this.flash('Tilmelding gennemført!'); }
-          } });
-        return;
-      }
-      this.net.setMe({ registered: true });
+      const taken = this.takenBy(); if (taken) return this.busyTrain(taken); // optaget imens
+      this.net.setMe({ registered: true, regAt: Date.now() });
       this.flash('Tilmelding gennemført!', 2500);
     });
   }
