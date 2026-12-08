@@ -4,6 +4,7 @@
 //   top key )1( and softkey 1 = call DFL, 4 = train number, 0 = zone, 11 (X) = back/cancel,
 //   12 (wedge) = volume, 13 (sun) = light/dark display, ▲▼ alone = volume, 14 (✓) = OK.
 // Texts are Danish (own translation, not from a Danish source).
+import { showTimetable } from './timetable.js';
 import { keyClick, warnTone, ringback, ringbackCall, ringbackLkf, ringing, beep, setMasterVolume } from './tones.js';
 import { resolve, pad5, padZone, numberOf } from './numbers.js';
 import { VERSION } from './update.js';
@@ -375,6 +376,7 @@ export class CabRadio {
       const taken = this.takenBy(); if (taken) return this.busyTrain(taken); // optaget imens
       this.net.setMe({ registered: true, regAt: Date.now() });
       this.flash('Tilmelding gennemført!', 2500);
+      if (this.visible()) showTimetable(this.me.train); // køreplanen kommer op som et papir
     });
   }
 
