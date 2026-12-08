@@ -4,7 +4,7 @@
 //   top key )1( and softkey 1 = call DFL, 4 = train number, 0 = zone, 11 (X) = back/cancel,
 //   12 (wedge) = volume, 13 (sun) = light/dark display, ▲▼ alone = volume, 14 (✓) = OK.
 // Texts are Danish (own translation, not from a Danish source).
-import { showTimetable } from './timetable.js';
+import { showTimetable, closeTimetable } from './timetable.js';
 import { keyClick, warnTone, ringback, ringbackCall, ringbackLkf, ringing, beep, setMasterVolume } from './tones.js';
 import { resolve, pad5, padZone, numberOf } from './numbers.js';
 import { VERSION } from './update.js';
@@ -381,11 +381,11 @@ export class CabRadio {
   }
 
   deregister() { // p.193
-    this.flash('Togdata afmeldes...', 4000, () => { this.net.setMe({ registered: false }); this.flash('Afmeldt', 2000); });
+    this.flash('Togdata afmeldes...', 4000, () => { this.net.setMe({ registered: false, train: '' }); closeTimetable(); this.flash('Afmeldt', 2000); });
   }
 
   forcedOff() { // p.192–193: force deregistered by someone else
-    this.net.setMe({ registered: false });
+    this.net.setMe({ registered: false, train: '' }); closeTimetable();
     this.push({ kind: 'list', title: 'Togdata', items: ['Togdata afmeldt!'], sel: 0, onEnter: () => {} });
   }
 
@@ -471,7 +471,7 @@ export class CabRadio {
 
     // right panel: train number (flashes while not registered, p.183), FC + company, zone
     g.font = FONT; g.textAlign = 'right';
-    if ((this.registered || blink) && this.me.train) g.fillText(this.me.train, W - 4, 7);
+    if (this.registered && this.me.train) g.fillText(this.me.train, W - 4, 7);
     // User's choice: the LKF radio number instead of the function code (FC); zone on its own row.
     g.fillText(`LKF ${this.me.num ?? '---'}  ${this.me.evu}`, W - 4, 33);
     g.fillText(this.me.role === 'SUP' ? 'Alle zoner' : `Zone ${padZone(this.me.zone)}`, W - 4, 62); // zone: not on the real radio
