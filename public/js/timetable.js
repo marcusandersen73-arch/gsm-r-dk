@@ -53,7 +53,7 @@ function paperHtml(train, p) {
     <div>${esc(p.rute)} · ${esc(p.op)}</div>
     <div class="tt-meta">
       <div><span>Togart</span><b>${esc(p.type)}</b></div><div><span>Maks hastighed</span><b>${p.vmax} km/t</b></div><div><span>Køretid</span><b>${runTime(p)}</b></div>
-      <div><span>Længde</span><b>${p.laengde} m</b></div><div><span>Vægt</span><b>${p.vaegt} t</b></div><div><span>Tjeneste</span><b>${esc(p.produkt)}</b></div></div>
+      <div><span>Længde</span><b>${p.laengde} m</b></div><div><span>Vægt</span><b>${p.vaegt} t</b></div></div>
     <table><tr><th>Station</th><th>Spor</th><th>Ank.</th><th>Afg.</th><th>km/t</th><th>km</th></tr>
     ${p.stops.map(([s, sp, a, g, v, km]) => `<tr><td>${esc(s)}</td><td>${esc(sp)}</td><td>${esc(a || '–')}</td><td>${esc(g || '–')}</td><td>${v}</td><td>${km.toFixed(1)}</td></tr>`).join('')}</table>
     <ul>${p.noter.map((n) => `<li>${esc(n)}</li>`).join('')}</ul>`;
