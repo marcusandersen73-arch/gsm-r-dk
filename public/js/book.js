@@ -9,13 +9,18 @@ const CSS = `
 .bk-rings{position:absolute;left:0;top:0;bottom:0;width:62px;pointer-events:none;
   background:repeating-linear-gradient(to bottom,transparent 0 9px,#111 9px 11px,#9a9a9a 11px 13px,#e9e9e9 13px 14px,#8a8a8a 14px 16px,#111 16px 18px,transparent 18px 24px);
   -webkit-mask:linear-gradient(90deg,#0000 0 6px,#000 6px 56px,#0000 56px);mask:linear-gradient(90deg,#0000 0 6px,#000 6px 56px,#0000 56px)}
-.bk-pocket{position:relative;border:1px solid #ffffff3a;border-radius:2px;background:#ffffff0d;padding:12px 8px 8px}
+.bk-pocket{perspective:1600px;position:relative;border:1px solid #ffffff3a;border-radius:2px;background:#ffffff0d;padding:12px 8px 8px}
 .bk-pocket::after{content:"";position:absolute;inset:0;pointer-events:none;background:linear-gradient(115deg,#ffffff2e 0,#ffffff08 28%,#0000 45%,#ffffff12 70%,#ffffff05 100%)}
 .bk-notch{position:absolute;top:-1px;left:50%;margin-left:-26px;width:52px;height:26px;background:#2a2c30;border-radius:0 0 26px 26px;border:1px solid #ffffff3a;border-top:0;z-index:2}
-.bk-paper{background:#fffdf5;height:660px;overflow:auto;box-shadow:0 1px 6px #0007;position:relative}
-.bk-paper .tt-sheet{box-shadow:none;background:transparent;width:100%;min-height:560px}
-.bk-paper .tt-col{display:block}
-.bk-paper .tt-note{margin:16px auto}
+.bk-paper{background:#fffdf5;height:660px;overflow:hidden;box-shadow:0 1px 6px #0007;position:relative}
+.bk-cur{position:absolute;inset:0;overflow:auto;background:#fffdf5}
+.bk-turn{position:absolute;inset:0;overflow:hidden;background:#fffdf5;transform-origin:left center;backface-visibility:hidden;z-index:3;box-shadow:6px 0 18px #0006;transition:transform .55s ease-in-out}
+.bk-edge{position:absolute;top:0;bottom:0;width:15%;z-index:4}
+.bk-edge.l{left:0;cursor:w-resize}.bk-edge.r{right:0;cursor:e-resize}
+.bk-edge.r:hover{background:linear-gradient(90deg,#0000,#0001)}.bk-edge.l:hover{background:linear-gradient(270deg,#0000,#0001)}
+.bk-cur .tt-sheet{box-shadow:none;background:transparent;width:100%;min-height:560px}
+.bk-cur .tt-col{display:block}
+.bk-cur .tt-note{margin:16px auto}
 .bk-idx{padding:22px 24px;color:#111}
 .bk-front{text-align:center;font:700 24px Arial,sans-serif;padding:14px 0 18px;border-bottom:2px solid #111;margin-bottom:14px}
 .bk-idx h3{margin:0 0 10px;font:700 15px Arial,sans-serif;text-align:center}
@@ -62,18 +67,33 @@ export function openBook(on = false, fixed = false) {
   if (!document.getElementById('bk-css')) { const s = document.createElement('style'); s.id = 'bk-css'; s.textContent = SHEET_CSS + CSS; document.head.append(s); }
   let pg = pages(on);
   el = document.createElement('div'); el.className = 'bk';
-  el.innerHTML = `<div class="bk-binder"><div class="bk-rings"></div><div class="bk-pocket"><div class="bk-notch"></div><div class="bk-paper"></div></div></div><div class="bk-bar"><button data-a="prev">‹ Forrige</button><span class="bk-pos"></span><button data-a="next">Næste ›</button>${fixed ? '' : '<button data-a="x">Luk</button>'}</div>`;
-  const draw = () => {
-    el.querySelector('.bk-paper').innerHTML = (pg[cur] ?? '') + `<div class="bk-n">Side ${cur + 1}</div>`;
+  el.innerHTML = `<div class="bk-binder"><div class="bk-rings"></div><div class="bk-pocket"><div class="bk-notch"></div><div class="bk-paper"><div class="bk-cur"></div><div class="bk-edge l" data-a="prev"></div><div class="bk-edge r" data-a="next"></div></div></div></div><div class="bk-bar"><button data-a="prev">‹ Forrige</button><span class="bk-pos"></span><button data-a="next">Næste ›</button>${fixed ? '' : '<button data-a="x">Luk</button>'}</div>`;
+  const html = (i) => (pg[i] ?? '') + `<div class="bk-n">Side ${i + 1}</div>`;
+  const paper = () => el.querySelector('.bk-paper'), curEl = () => el.querySelector('.bk-cur');
+  const labels = () => {
     el.querySelector('.bk-pos').textContent = `Side ${cur + 1} af ${pg.length}`;
-    el.querySelector('[data-a=prev]').disabled = cur === 0;
-    el.querySelector('[data-a=next]').disabled = cur >= pg.length - 1;
+    el.querySelector('.bk-bar [data-a=prev]').disabled = cur === 0;
+    el.querySelector('.bk-bar [data-a=next]').disabled = cur >= pg.length - 1;
+  };
+  let busy = false;
+  const draw = () => { curEl().innerHTML = html(cur); labels(); };
+  // bladring: arket vendes om ryggen (til venstre)
+  const turn = (dir) => {
+    const to = cur + dir; if (busy || to < 0 || to >= pg.length) return;
+    busy = true;
+    const old = cur; cur = to; labels();
+    const leaf = document.createElement('div'); leaf.className = 'bk-turn';
+    leaf.innerHTML = html(dir > 0 ? old : to);
+    leaf.style.transform = dir > 0 ? 'rotateY(0deg)' : 'rotateY(-125deg)';
+    if (dir > 0) curEl().innerHTML = html(to); // nyt ark ligger under, det gamle vendes væk
+    paper().append(leaf); leaf.getBoundingClientRect();
+    leaf.style.transform = dir > 0 ? 'rotateY(-125deg)' : 'rotateY(0deg)';
+    setTimeout(() => { if (dir < 0) curEl().innerHTML = html(to); leaf.remove(); busy = false; }, 600);
   };
   el.addEventListener('click', (e) => {
-    const a = e.target.closest('button')?.dataset.a;
+    const a = e.target.closest('[data-a]')?.dataset.a;
     if (a === 'x') return closeBook();
-    if (a === 'prev' && cur > 0) cur--; else if (a === 'next' && cur < pg.length - 1) cur++; else return; // man bladrer, man kan ikke klikke rundt
-    draw();
+    if (a === 'prev') turn(-1); else if (a === 'next') turn(1); // man bladrer: knapper eller kanten af papiret
   });
   el.refresh = (now) => { if (now === on) return; on = now; pg = pages(on); cur = 0; draw(); };
   cur = 0; draw();
