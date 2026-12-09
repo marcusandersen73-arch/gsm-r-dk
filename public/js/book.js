@@ -1,18 +1,21 @@
-// Køreplansbog til DFL: en bog med to sider ad gangen. Side 1 er indholdsfortegnelsen, derefter ét ark pr. side.
+// Køreplansmappe til DFL: en sort demomappe med spiralryg og klare lommer. Hvert ark sidder i sin egen lomme, én lomme ad gangen.
+// Lomme 1 er indholdsfortegnelsen, derefter ét ark pr. lomme.
 import { PLANS, paginate, sheetHtml, noteHtml, CSS as SHEET_CSS } from './timetable.js';
 
 const esc = (x) => String(x ?? '').replace(/[&<>"]/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]));
 const CSS = `
-.bk{position:fixed;left:16px;top:50%;transform:translateY(-50%);z-index:55;max-height:96vh;display:flex;flex-direction:column;gap:8px;font-family:"Segoe UI",Arial,sans-serif}
-.bk-cover{background:linear-gradient(#6a4423,#4a2e16);padding:12px 14px 14px;border-radius:6px 10px 10px 6px;box-shadow:0 10px 28px #000a,inset 0 0 0 2px #2c1a0b;overflow:auto}
-.bk-spread{display:flex;position:relative}
-.bk-spread::after{content:"";position:absolute;left:50%;top:0;bottom:0;width:36px;margin-left:-18px;background:linear-gradient(90deg,#0000,#0003 45%,#0005 50%,#0003 55%,#0000);pointer-events:none}
-.bk-page{width:350px;min-height:600px;box-sizing:border-box;background:#fffdf5;position:relative}
-.bk-page.l{border-radius:3px 0 0 3px}.bk-page.r{border-radius:0 3px 3px 0}
-.bk-page .tt-sheet{box-shadow:none;background:transparent;width:100%;min-height:600px}
-.bk-page .tt-col{display:block}
-.bk-page .tt-note{margin:16px auto}
-.bk-n{position:absolute;bottom:6px;left:0;right:0;text-align:center;font-size:11px;color:#777}
+.bk{position:fixed;left:16px;top:50%;transform:translateY(-50%);z-index:55;max-height:96vh;display:flex;flex-direction:column;gap:10px;font-family:"Segoe UI",Arial,sans-serif;width:452px}
+.bk-binder{position:relative;background:linear-gradient(100deg,#303338,#24262a 40%,#2b2e32);border-radius:5px 9px 9px 5px;padding:16px 16px 16px 52px;box-shadow:0 12px 30px #000a,4px 4px 0 -1px #3b3e43,8px 8px 0 -2px #34373b,inset 0 0 0 1px #4a4d52;overflow:auto;max-height:calc(96vh - 60px)}
+.bk-rings{position:absolute;left:0;top:0;bottom:0;width:62px;pointer-events:none;
+  background:repeating-linear-gradient(to bottom,transparent 0 9px,#111 9px 11px,#9a9a9a 11px 13px,#e9e9e9 13px 14px,#8a8a8a 14px 16px,#111 16px 18px,transparent 18px 24px);
+  -webkit-mask:linear-gradient(90deg,#0000 0 6px,#000 6px 56px,#0000 56px);mask:linear-gradient(90deg,#0000 0 6px,#000 6px 56px,#0000 56px)}
+.bk-pocket{position:relative;border:1px solid #ffffff3a;border-radius:2px;background:#ffffff0d;padding:12px 8px 8px}
+.bk-pocket::after{content:"";position:absolute;inset:0;pointer-events:none;background:linear-gradient(115deg,#ffffff2e 0,#ffffff08 28%,#0000 45%,#ffffff12 70%,#ffffff05 100%)}
+.bk-notch{position:absolute;top:-1px;left:50%;margin-left:-26px;width:52px;height:26px;background:#2a2c30;border-radius:0 0 26px 26px;border:1px solid #ffffff3a;border-top:0;z-index:2}
+.bk-paper{background:#fffdf5;min-height:560px;box-shadow:0 1px 6px #0007;position:relative}
+.bk-paper .tt-sheet{box-shadow:none;background:transparent;width:100%;min-height:560px}
+.bk-paper .tt-col{display:block}
+.bk-paper .tt-note{margin:16px auto}
 .bk-idx{padding:22px 24px;color:#111}
 .bk-idx h3{margin:0 0 12px;font:700 20px Arial,sans-serif;text-align:center}
 .bk-idx table{width:100%;border-collapse:collapse;font-size:13px}
@@ -22,24 +25,24 @@ const CSS = `
 .bk-bar{display:flex;gap:8px;justify-content:center;align-items:center;color:#555;font-size:13px}
 .bk-bar button{font:13px "Segoe UI",Arial,sans-serif;padding:6px 14px;border:1px solid #999;background:#f2efe0;border-radius:4px;cursor:pointer}
 .bk-bar button:disabled{opacity:.4;cursor:default}
-body.book-open main#app{left:786px}
-@media (max-width:1000px){.bk{left:0;right:0;top:auto;bottom:0;transform:none;max-height:56vh}.bk-cover{overflow:auto}body.book-open main#app{left:0;bottom:56vh}}`;
+body.book-open main#app{left:486px}
+@media (max-width:1000px){.bk{left:0;right:0;top:auto;bottom:0;transform:none;max-height:56vh;width:auto}.bk-binder{max-height:calc(56vh - 50px)}body.book-open main#app{left:0;bottom:56vh}}`;
 
 function pages(on) {
-  const out = [], idx = [], plans = on ? PLANS : {}; // slået fra: bogen er tom
+  const out = [], idx = [], plans = on ? PLANS : {}; // slået fra: mappen er tom
   for (const [train, p] of Object.entries(plans)) {
     const sheets = paginate(p.stops);
-    idx.push({ train, p, page: out.length + 2 }); // side 1 er indholdet
+    idx.push({ train, p, page: out.length + 2 }); // lomme 1 er indholdet
     sheets.forEach((rows, i) => out.push(sheetHtml(train, p, rows, i, sheets.length)));
   }
   const notes = Object.values(plans).flatMap((p) => p.noter ?? []);
-  const indexPage = `<div class="bk-idx"><h3>Køreplaner</h3>${idx.length ? '' : '<p style="text-align:center;color:#777">Ingen køreplaner i bogen.</p>'}<table>${idx.map((x) => `<tr data-p="${x.page}"><td><b>${esc(x.p.produkt)} ${esc(x.train)}</b> &nbsp;${esc(x.p.rute)}</td><td>${x.page}</td></tr>`).join('')}</table></div>`;
+  const indexPage = `<div class="bk-idx"><h3>Køreplaner</h3>${idx.length ? '' : '<p style="text-align:center;color:#777">Ingen køreplaner i mappen.</p>'}<table>${idx.map((x) => `<tr data-p="${x.page}"><td><b>${esc(x.p.produkt)} ${esc(x.train)}</b> &nbsp;${esc(x.p.rute)}</td><td>${x.page}</td></tr>`).join('')}</table></div>`;
   const all = [indexPage, ...out];
   if (notes.length) all.push(noteHtml({ noter: notes }));
   return all;
 }
 
-let el, spread = 0;
+let el, cur = 0;
 export function closeBook() { el?.remove(); el = null; document.body.classList.remove('book-open'); }
 export const bookOpen = () => !!el;
 export const refreshBook = (on) => el?.refresh?.(on);
@@ -47,23 +50,23 @@ export const refreshBook = (on) => el?.refresh?.(on);
 export function openBook(on = false, fixed = false) {
   closeBook();
   if (!document.getElementById('bk-css')) { const s = document.createElement('style'); s.id = 'bk-css'; s.textContent = SHEET_CSS + CSS; document.head.append(s); }
-  let pg = pages(on); if (pg.length < 2) pg.push('');
+  let pg = pages(on);
   el = document.createElement('div'); el.className = 'bk';
-  el.innerHTML = `<div class="bk-cover"><div class="bk-spread"></div></div><div class="bk-bar"><button data-a="prev">‹ Forrige</button><span class="bk-pos"></span><button data-a="next">Næste ›</button>${fixed ? '' : '<button data-a="x">Luk</button>'}</div>`;
+  el.innerHTML = `<div class="bk-binder"><div class="bk-rings"></div><div class="bk-pocket"><div class="bk-notch"></div><div class="bk-paper"></div></div></div><div class="bk-bar"><button data-a="prev">‹ Forrige</button><span class="bk-pos"></span><button data-a="next">Næste ›</button>${fixed ? '' : '<button data-a="x">Luk</button>'}</div>`;
   const draw = () => {
-    const l = pg[spread * 2], r = pg[spread * 2 + 1];
-    el.querySelector('.bk-spread').innerHTML = `<div class="bk-page l">${l ?? ''}<div class="bk-n">${spread * 2 + 1}</div></div><div class="bk-page r">${r ?? ''}${r != null ? `<div class="bk-n">${spread * 2 + 2}</div>` : ''}</div>`;
-    el.querySelector('.bk-pos').textContent = `Side ${spread * 2 + 1}${r != null ? '–' + (spread * 2 + 2) : ''} af ${pg.length}`;
-    el.querySelector('[data-a=prev]').disabled = spread === 0;
-    el.querySelector('[data-a=next]').disabled = (spread + 1) * 2 >= pg.length;
+    el.querySelector('.bk-paper').innerHTML = pg[cur] ?? '';
+    el.querySelector('.bk-pos').textContent = `Lomme ${cur + 1} af ${pg.length}`;
+    el.querySelector('[data-a=prev]').disabled = cur === 0;
+    el.querySelector('[data-a=next]').disabled = cur >= pg.length - 1;
   };
   el.addEventListener('click', (e) => {
     const a = e.target.closest('button')?.dataset.a, row = e.target.closest('tr[data-p]');
     if (a === 'x') return closeBook();
-    if (a === 'prev' && spread > 0) spread--; else if (a === 'next' && (spread + 1) * 2 < pg.length) spread++; else if (row) spread = Math.floor((+row.dataset.p - 1) / 2); else return;
+    if (a === 'prev' && cur > 0) cur--; else if (a === 'next' && cur < pg.length - 1) cur++; else if (row) cur = +row.dataset.p - 1; else return;
     draw();
   });
-  el.refresh = (now) => { if (now === on) return; on = now; pg = pages(on); if (pg.length < 2) pg.push(''); spread = 0; draw(); };
-  spread = 0; draw();
+  el.refresh = (now) => { if (now === on) return; on = now; pg = pages(on); cur = 0; draw(); };
+  cur = 0; draw();
   document.body.append(el); document.body.classList.add('book-open');
+  window.dispatchEvent(new Event('resize')); // telefonen placerer sig i højre side
 }

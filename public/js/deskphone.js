@@ -98,7 +98,9 @@ export class DeskPhone {
     const fit = () => {
       const r = this.fitBox.getBoundingClientRect();
       const sc = Math.min((r.width - 8) / 725, (r.height - 8) / 780);
-      this.dev.style.transform = `translate(calc(-50% + ${7.5 * sc}px), -50%) scale(${sc})`;
+      // Er køreplansmappen åben, ligger telefonen helt ude i højre side af resten af skærmen
+      const right = document.body.classList.contains('book-open') ? Math.max(0, (r.width - 725 * sc) / 2 - 6) : 0;
+      this.dev.style.transform = `translate(calc(-50% + ${7.5 * sc + right}px), -50%) scale(${sc})`;
     };
     this.fit = fit; new ResizeObserver(fit).observe(this.fitBox); fit();
 
