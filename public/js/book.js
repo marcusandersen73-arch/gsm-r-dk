@@ -17,10 +17,13 @@ const CSS = `
 .bk-paper .tt-col{display:block}
 .bk-paper .tt-note{margin:16px auto}
 .bk-idx{padding:22px 24px;color:#111}
-.bk-idx h3{margin:0 0 12px;font:700 20px Arial,sans-serif;text-align:center}
+.bk-front{text-align:center;font:700 24px Arial,sans-serif;padding:14px 0 18px;border-bottom:2px solid #111;margin-bottom:14px}
+.bk-idx h3{margin:0 0 10px;font:700 15px Arial,sans-serif;text-align:center}
+.bk-th th{font:400 11px Arial,sans-serif;text-align:left;color:#666;border-bottom:1px solid #111;padding:3px}
+.bk-th th:last-child{text-align:right}
 .bk-idx table{width:100%;border-collapse:collapse;font-size:13px}
 .bk-idx td{padding:5px 3px;border-bottom:1px dotted #999;cursor:pointer}
-.bk-idx td:last-child{text-align:right;width:40px}
+.bk-idx td:last-child{text-align:right;width:46px}
 .bk-idx tr:hover td{background:#f1ead2}
 .bk-bar{display:flex;gap:8px;justify-content:center;align-items:center;color:#555;font-size:13px}
 .bk-bar button{font:13px "Segoe UI",Arial,sans-serif;padding:6px 14px;border:1px solid #999;background:#f2efe0;border-radius:4px;cursor:pointer}
@@ -35,7 +38,9 @@ function pages(on) {
     sheets.forEach((rows, i) => out.push(sheetHtml(train, p, rows, i, sheets.length)));
   }
   const notes = Object.values(plans).flatMap((p) => p.noter ?? []);
-  const indexPage = `<div class="bk-idx"><h3>Køreplaner</h3>${idx.length ? '' : '<p style="text-align:center;color:#777">Ingen køreplaner i mappen.</p>'}<table>${idx.map((x) => `<tr data-p="${x.page}"><td><b>${esc(x.p.produkt)} ${esc(x.train)}</b> &nbsp;${esc(x.p.rute)}</td><td>${x.page}</td></tr>`).join('')}</table></div>`;
+  const rows = idx.map((x) => `<tr data-p="${x.page}"><td><b>${esc(x.p.produkt)} ${esc(x.train)}</b></td><td>${esc(x.p.rute)}</td><td>${x.page}</td></tr>`).join('');
+  const blank = idx.length ? '' : '<tr><td>&nbsp;</td><td></td><td></td></tr>'.repeat(6); // tom indholdsfortegnelse når køreplaner er slået fra
+  const indexPage = `<div class="bk-idx"><div class="bk-front">Tjenestekøreplaner</div><h3>Indholdsfortegnelse</h3><table><tr class="bk-th"><th>Tog</th><th>Strækning</th><th>Lomme</th></tr>${rows}${blank}</table></div>`;
   const all = [indexPage, ...out];
   if (notes.length) all.push(noteHtml({ noter: notes }));
   return all;
