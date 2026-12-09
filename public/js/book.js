@@ -25,15 +25,15 @@ const CSS = `
 body.book-open main#app{left:786px}
 @media (max-width:1000px){.bk{left:0;right:0;top:auto;bottom:0;transform:none;max-height:56vh}.bk-cover{overflow:auto}body.book-open main#app{left:0;bottom:56vh}}`;
 
-function pages() {
-  const out = [], idx = [];
-  for (const [train, p] of Object.entries(PLANS)) {
+function pages(on) {
+  const out = [], idx = [], plans = on ? PLANS : {}; // slået fra: bogen er tom
+  for (const [train, p] of Object.entries(plans)) {
     const sheets = paginate(p.stops);
     idx.push({ train, p, page: out.length + 2 }); // side 1 er indholdet
     sheets.forEach((rows, i) => out.push(sheetHtml(train, p, rows, i, sheets.length)));
   }
-  const notes = Object.values(PLANS).flatMap((p) => p.noter ?? []);
-  const indexPage = `<div class="bk-idx"><h3>Køreplaner</h3><table>${idx.map((x) => `<tr data-p="${x.page}"><td><b>${esc(x.p.produkt)} ${esc(x.train)}</b> &nbsp;${esc(x.p.rute)}</td><td>${x.page}</td></tr>`).join('')}</table></div>`;
+  const notes = Object.values(plans).flatMap((p) => p.noter ?? []);
+  const indexPage = `<div class="bk-idx"><h3>Køreplaner</h3>${idx.length ? '' : '<p style="text-align:center;color:#777">Ingen køreplaner i bogen.</p>'}<table>${idx.map((x) => `<tr data-p="${x.page}"><td><b>${esc(x.p.produkt)} ${esc(x.train)}</b> &nbsp;${esc(x.p.rute)}</td><td>${x.page}</td></tr>`).join('')}</table></div>`;
   const all = [indexPage, ...out];
   if (notes.length) all.push(noteHtml({ noter: notes }));
   return all;
@@ -42,11 +42,12 @@ function pages() {
 let el, spread = 0;
 export function closeBook() { el?.remove(); el = null; document.body.classList.remove('book-open'); }
 export const bookOpen = () => !!el;
+export const refreshBook = (on) => el?.refresh?.(on);
 
-export function openBook() {
+export function openBook(on = false) {
   closeBook();
   if (!document.getElementById('bk-css')) { const s = document.createElement('style'); s.id = 'bk-css'; s.textContent = SHEET_CSS + CSS; document.head.append(s); }
-  const pg = pages(); if (pg.length < 2) pg.push('');
+  let pg = pages(on); if (pg.length < 2) pg.push('');
   el = document.createElement('div'); el.className = 'bk';
   el.innerHTML = '<div class="bk-cover"><div class="bk-spread"></div></div><div class="bk-bar"><button data-a="prev">‹ Forrige</button><span class="bk-pos"></span><button data-a="next">Næste ›</button><button data-a="x">Luk</button></div>';
   const draw = () => {
@@ -62,6 +63,7 @@ export function openBook() {
     if (a === 'prev' && spread > 0) spread--; else if (a === 'next' && (spread + 1) * 2 < pg.length) spread++; else if (row) spread = Math.floor((+row.dataset.p - 1) / 2); else return;
     draw();
   });
+  el.refresh = (now) => { if (now === on) return; on = now; pg = pages(on); if (pg.length < 2) pg.push(''); spread = 0; draw(); };
   spread = 0; draw();
   document.body.append(el); document.body.classList.add('book-open');
 }
