@@ -4,12 +4,13 @@ Et lille program til tale mellem rigtige mennesker på forskellige PC'er, også 
 
 - **LKF** (lokomotivfører) får en GSM-R-radio i førerrummet.
 - **DFL** får en almindelig telefon.
+- **Supervisor** kan lytte med, bryde ind, afbryde opkald og se log og zoneoversigt.
 
 Programmet er ikke koblet til noget spil. Det bruges bare ved siden af.
 
 ## Sådan kommer du i gang
 
-1. Åbn **https://marcusandersen73-arch.github.io/gsm-r/**. Det virker på PC, telefon og iPad, og der skal ikke installeres noget. På iPad kan du gemme siden via Safari > Del > Føj til hjemmeskærm.
+1. Åbn **https://marcusandersen73-arch.github.io/gsm-r-dk/**. Det virker på PC, telefon og iPad, og der skal ikke installeres noget. På iPad kan du gemme siden via Safari > Del > Føj til hjemmeskærm.
 2. Skriv en **gruppekode**. Alle der skal kunne ringe til hinanden, skal bruge den samme kode.
 3. Skriv dit navn og vælg **LKF** eller **DFL**. DFL vælger sin **zone** (2 cifre, fx 01) her. LKF vælger zonen inde i radioen med tast **0**.
 4. Tryk **Start** og tillad mikrofonen.
@@ -25,7 +26,7 @@ Radioen ser ud som den danske GSM-R-radio i førerrummet. Knappernes placering o
 | Tast | Funktion |
 |---|---|
 | **)1(** (øverst) eller **1** | Ring til DFL'en i din zone. Er der ingen DFL i zonen, ringes der til den DFL, der er online. Er der flere, vælger du én fra en liste. |
-| **4** | Indtast tognummer og tryk **✓ (14)**. Toget tilmeldes med det samme. |
+| **4** | Indtast tognummer og tryk **✓ (14)**. Toget tilmeldes (det tager et par sekunder). Når pilen er vendt, afmelder samme tast. Tognummeret huskes ikke efter afmelding eller genindlæsning. |
 | **0** | Skift zone: tast 2 cifre (fx 07) og tryk **✓ (14)**. |
 | **5** | Indtast et nummer og ring op |
 | **✓ (14)** | OK. Svarer også et opkald. |
@@ -64,6 +65,16 @@ DFL har en moderne smartphone med en telefon-app. Den har altid samme størrelse
 - **Under en samtale:** *Lyd fra*, *Tastatur* og den røde knap for at lægge på.
 - **Nødopkald:** rød skærm med *Afslut nødopkald*.
 - DFL'ens eget nummer er **7 + zone (5 cifre) + 02**, fx `70000102`.
+- **Køreplansbog:** knappen *📖 Køreplaner* øverst til højre åbner en bog med to sider ad gangen. Side 1 er indholdsfortegnelsen (tryk på et tog for at slå op), og derefter følger køreplanerne side for side. Knappen vises kun, når en supervisor har slået køreplaner til.
+
+## Køreplaner
+
+Køreplaner er **slået fra som standard**. En supervisor slår dem til for alle med knappen *Køreplaner* i supervisor-bjælken.
+
+- **LKF:** Når et tognummer er tilmeldt, kommer køreplanen op som et papir ved siden af radioen (radioen rykker til højre). Den ser ud som en tjenestekøreplan: tognummer, togart, hastighed, stationer med ankomst/afgang og stationskoder. Gennemkørende og tekniske stationer står kun med afgang. Lange køreplaner deles i flere ark. Hastighedsnedsættelser og andre generelle ting står på en gul seddel ved siden af. *Åbn i ny fane* viser samme ark på en side for sig (kan printes).
+- **DFL:** samme køreplaner i en bog (se ovenfor).
+- **Nye køreplaner** lægges ind i `public/js/timetable.js` (objektet `PLANS`, tognummeret uden foranstillede nuller som nøgle). Hver station er `[navn, kode, ankomst, afgang]`, hvor ankomst er `null` for gennemkørende stationer. Tider skrives `tt:mm` eller `tt:mm½`.
+- Der findes foreløbig kun en testplan: tog 42 (IC, MF, 180 km/t, København H – Odense).
 
 ## Sådan virker det
 
@@ -87,7 +98,6 @@ Radioens **udseende** er lavet efter dit billede af den danske GSM-R-radio. **Fu
 
 ## Endnu ikke lavet
 
-- Nødopkald (299)
 - Gruppeopkald
 - Zub, højttaler og intercom
 - Telefonbog
@@ -149,10 +159,15 @@ Ejeren af Drevet laver et lille script i sit eget Drev, og den første i gruppen
 2. Indsæt:
 
 ```js
+function child(parent, name) {
+  var it = parent.getFoldersByName(name);
+  return it.hasNext() ? it.next() : parent.createFolder(name);
+}
 function doPost(e) {
   var d = JSON.parse(e.postData.contents);
-  var it = DriveApp.getFoldersByName('GSM-R optagelser');
-  var folder = it.hasNext() ? it.next() : DriveApp.createFolder('GSM-R optagelser');
+  var folder = child(DriveApp.getRootFolder(), 'GSM-R optagelser');
+  (d.path || []).forEach(function (n) { folder = child(folder, String(n)); }); // gruppekode / session / opkald
+  if (d.replace) { var old = folder.getFilesByName(d.name); while (old.hasNext()) old.next().setTrashed(true); }
   folder.createFile(Utilities.newBlob(Utilities.base64Decode(d.data), d.type, d.name));
   return ContentService.createTextOutput('ok');
 }
@@ -161,13 +176,20 @@ function doPost(e) {
 3. *Deploy → New deployment → ⚙ Web app*. *Execute as:* **Me**, *Who has access:* **Anyone**. Tryk *Deploy*, giv tilladelse (*Advanced → Go to … (unsafe)*), og kopiér **Web app URL** (ender på `/exec`).
 4. På siden: ☰ → *Gem lydfiler som* → *Online drev* → indsæt linket → *Send testfil*. Filen skal dukke op i Drev.
 
-Linket er hemmeligt: del det kun med gruppen. Alle med linket kan lægge filer i mappen. Ændrer du scriptet senere, skal du lave en ny deployment.
+Linket er hemmeligt: del det kun med gruppen. Alle med linket kan lægge filer i mappen. Ændrer du scriptet senere, skal du udgive en ny version: *Deploy → Manage deployments → ✏️ → Version: New version → Deploy*. Så beholder du det samme link.
 
-## Supervisor (lyt med)
+**Mapper på Drev:** Hver optagelse lægges i *GSM-R optagelser / gruppekode / session / opkald*. Gruppekoden er det, man skriver på startsiden. Sessionen er mappen med tidspunktet, hvor gruppens vært kom ind (fx `2026-12-09 15-10`). Hvert opkald får sin egen mappe (fx `15-32-10 opkald LKF482-DFL01`). Et ældre script uden `path` lægger stadig alt i den ene mappe.
+Supervisoren gemmer desuden løbende `opkaldslog.csv` og `zoneoversigt.txt` i sessionens mappe (en fil med samme navn erstattes).
 
-- På startsiden vælges rollen **Supervisor**. En supervisor får både GSM-R-radioen og telefonen (skifteknapper øverst til venstre). Lyt med er låst, til koden er skrevet: i radioen på tast **0** (skriv koden og tryk ✓), eller i telefonen på fanen *Lyt med*.
-- Hver gang et opkald (eller nødopkald) går i gang i en hvilken som helst zone, vises en besked i radioen og telefonen.
-- **Radio:** tasten *0* (Zone) åbner "Zone / Lyt med": *Skift zone* eller en liste over opkald, hvor man vælger et og trykker ✓. **Telefon:** fanen *Lyt med*.
-- Man hører begge sider af samtalen, men sender aldrig selv lyd – supervisorens forbindelse er kun modtagende, og den der ringer op sender kun ud.
-- Det er den, der ringer op (eller trykker den røde nødknap), som sender lyden til supervisoren; opkaldet skal altså have en åben side.
-- Koden ændres i `public/js/sup.js` (kun et fingeraftryk ligger i filen): `printf 'gsmr-sup/v1:NY-KODE' | sha256sum`. **Bemærk:** siden kører i brugerens egen browser, så koden holder kun almindelige brugere ude og er ikke en rigtig sikkerhed.
+## Supervisor
+
+- På startsiden vælges rollen **Supervisor**. Funktionerne låses op med en kode, som kun Marcus kender. En supervisor får både GSM-R-radioen og telefonen (skifteknapper øverst).
+- **Lyt med:** Hvert opkald (og nødopkald) i en hvilken som helst zone ringer ind som et normalt opkald på radioen og telefonen. *Svar* lytter med, *Afvis* springer over. Kommer der flere, står de i kø. Man hører begge sider, og man kan **bryde ind** (tast 0 i radioen, *SET* i telefonen).
+- **Et andet opkald imens:** Mens man lytter, vises det næste opkald i køen på skærmen (og i bjælken: *N venter – tag næste*). ✓ tager det, og det man lyttede til, kommer bagerst i køen.
+- **Auto nød:** *Auto nød: til* (bjælken) tager nødopkald automatisk. Lytter man til et almindeligt opkald, skiftes der til nødopkaldet, og det andet opkald står i køen.
+- **Afbryd opkald:** Supervisoren kan lægge på for et hvilket som helst opkald, også nødopkald.
+- **Opkaldslog:** *Opkaldslog* i bjælken viser tid, zone, hvem der ringede til hvem og hvor længe (nødopkald i rødt). Loggen gælder sessionen.
+- **Zoner:** *Zoner* viser alle LKF og DFL online, zone for zone, med navn, tognummer og nummer. 📞 betyder, at de er i opkald.
+- **Køreplaner:** *Køreplaner: til/fra* slår køreplaner til for alle LKF og DFL.
+- Log og zoneoversigt gemmes også på Drev (se *Mapper på Drev*).
+- Den der ringer op (eller trykker den røde nødknap), sender lyden til supervisoren, så opkaldet skal have en åben side. **Bemærk:** siden kører i brugerens egen browser, så koden holder kun almindelige brugere ude og er ikke en rigtig sikkerhed.
