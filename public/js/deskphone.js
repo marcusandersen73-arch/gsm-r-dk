@@ -98,11 +98,13 @@ export class DeskPhone {
     const fit = () => {
       const r = this.fitBox.getBoundingClientRect();
       const sc = Math.min((r.width - 8) / 725, (r.height - 8) / 780);
-      // Er køreplansmappen åben, ligger telefonen helt ude i højre side af resten af skærmen
-      const right = document.body.classList.contains('book-open') ? Math.max(0, (r.width - 725 * sc) / 2 - 6) : 0;
+      // Er køreplansmappen åben, flyttes telefonen så den ikke overlapper mappen
+      // (telefonen står på sin normale plads og flyttes kun lige så meget til højre, som mappen har brug for)
+      const bks = parseFloat(getComputedStyle(document.documentElement).getPropertyValue('--bks')) || 1;
+      const right = document.body.classList.contains('book-open') ? Math.max(0, Math.min((r.width - 725 * sc) / 2 - 6, 16 + 452 * bks + 14 - (r.width - 725 * sc) / 2)) : 0;
       this.dev.style.transform = `translate(calc(-50% + ${7.5 * sc + right}px), -50%) scale(${sc})`;
     };
-    this.fit = fit; new ResizeObserver(fit).observe(this.fitBox); fit();
+    this.fit = fit; new ResizeObserver(fit).observe(this.fitBox); window.addEventListener('resize', fit); fit();
 
     root.querySelectorAll('[data-k]').forEach((b) => b.onpointerdown = (e) => { e.preventDefault(); this.digit(b.dataset.k); });
     root.querySelectorAll('[data-f]').forEach((b) => b.onclick = () => this.fn(b.dataset.f));

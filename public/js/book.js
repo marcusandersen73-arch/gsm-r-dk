@@ -72,5 +72,5 @@ export function openBook(on = false, fixed = false) {
   el.refresh = (now) => { if (now === on) return; on = now; pg = pages(on); cur = 0; draw(); };
   cur = 0; draw();
   document.body.append(el); document.body.classList.add('book-open');
-  place(); addEventListener('resize', place); // mappen skaleres ned på lave skærme (fx telefon på langs); telefonen følger med
+  place(); addEventListener('resize', place); dispatchEvent(new Event('resize')); // mappen skaleres ned på lave skærme (fx telefon på langs); telefonen følger med
 }
