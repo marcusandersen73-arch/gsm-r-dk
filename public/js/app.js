@@ -9,7 +9,7 @@ import { numberOf, padZone } from './numbers.js';
 import { unlockAudio } from './tones.js';
 import { Archive } from './archive.js';
 import { Listen } from './listen.js';
-import { openBook, closeBook, bookOpen, refreshBook } from './book.js';
+import { openBook, refreshBook } from './book.js';
 import { mountSupPanel, zoneText, logCsv } from './suppanel.js';
 import { VERSION, watchForUpdates, wantsAutostart } from './update.js';
 
@@ -91,12 +91,10 @@ $('#setup').addEventListener('submit', async (e) => {
   $('#app').hidden = false;
   // Full-screen app: the radio/phone fills the window; info behind the ☰ button.
   document.body.classList.add('running', role.toLowerCase());
-  if (role === 'DFL') { // køreplansbogen kan altid åbnes, men er tom, når køreplaner er slået fra
-    const btn = document.createElement('button'); btn.id = 'btn-book'; btn.textContent = '📖 Køreplaner'; btn.title = 'Køreplansbog';
-    $('.toolbar').prepend(btn);
+  if (role === 'DFL') { // køreplansbogen er altid fremme for DFL, men tom når køreplaner er slået fra
     const ttOn = () => net.list().some((p) => p.role === 'SUP' && p.tt);
-    net.addEventListener('peers', () => refreshBook(ttOn())); // bogen er altid der, men tom når køreplaner er slået fra
-    btn.onclick = () => (bookOpen() ? closeBook() : openBook(ttOn()));
+    openBook(ttOn(), true);
+    net.addEventListener('peers', () => refreshBook(ttOn()));
   }
   $('#btn-info').onclick = () => $('.info').classList.toggle('open');
   $('#btn-full').onclick = () => {

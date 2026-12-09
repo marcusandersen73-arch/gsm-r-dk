@@ -44,12 +44,12 @@ export function closeBook() { el?.remove(); el = null; document.body.classList.r
 export const bookOpen = () => !!el;
 export const refreshBook = (on) => el?.refresh?.(on);
 
-export function openBook(on = false) {
+export function openBook(on = false, fixed = false) {
   closeBook();
   if (!document.getElementById('bk-css')) { const s = document.createElement('style'); s.id = 'bk-css'; s.textContent = SHEET_CSS + CSS; document.head.append(s); }
   let pg = pages(on); if (pg.length < 2) pg.push('');
   el = document.createElement('div'); el.className = 'bk';
-  el.innerHTML = '<div class="bk-cover"><div class="bk-spread"></div></div><div class="bk-bar"><button data-a="prev">‹ Forrige</button><span class="bk-pos"></span><button data-a="next">Næste ›</button><button data-a="x">Luk</button></div>';
+  el.innerHTML = `<div class="bk-cover"><div class="bk-spread"></div></div><div class="bk-bar"><button data-a="prev">‹ Forrige</button><span class="bk-pos"></span><button data-a="next">Næste ›</button>${fixed ? '' : '<button data-a="x">Luk</button>'}</div>`;
   const draw = () => {
     const l = pg[spread * 2], r = pg[spread * 2 + 1];
     el.querySelector('.bk-spread').innerHTML = `<div class="bk-page l">${l ?? ''}<div class="bk-n">${spread * 2 + 1}</div></div><div class="bk-page r">${r ?? ''}${r != null ? `<div class="bk-n">${spread * 2 + 2}</div>` : ''}</div>`;
