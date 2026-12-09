@@ -22,9 +22,9 @@ const CSS = `
 .bk-th th{font:400 11px Arial,sans-serif;text-align:left;color:#666;border-bottom:1px solid #111;padding:3px}
 .bk-th th:last-child{text-align:right}
 .bk-idx table{width:100%;border-collapse:collapse;font-size:13px}
-.bk-idx td{padding:5px 3px;border-bottom:1px dotted #999;cursor:pointer}
+.bk-idx td{padding:5px 3px;border-bottom:1px dotted #999}
+.bk-n{position:absolute;bottom:6px;left:0;right:0;text-align:center;font-size:12px;color:#666}
 .bk-idx td:last-child{text-align:right;width:46px}
-.bk-idx tr:hover td{background:#f1ead2}
 .bk-bar{display:flex;gap:8px;justify-content:center;align-items:center;color:#555;font-size:13px}
 .bk-bar button{font:13px "Segoe UI",Arial,sans-serif;padding:6px 14px;border:1px solid #999;background:#f2efe0;border-radius:4px;cursor:pointer}
 .bk-bar button:disabled{opacity:.4;cursor:default}
@@ -38,10 +38,11 @@ function pages(on) {
     sheets.forEach((rows, i) => out.push(sheetHtml(train, p, rows, i, sheets.length)));
   }
   const notes = Object.values(plans).flatMap((p) => p.noter ?? []);
-  const rows = idx.map((x) => `<tr data-p="${x.page}"><td><b>${esc(x.p.produkt)} ${esc(x.train)}</b></td><td>${esc(x.p.rute)}</td><td>${x.page}</td></tr>`).join('');
+  const rows = idx.map((x) => `<tr><td><b>${esc(x.p.produkt)} ${esc(x.train)}</b></td><td>${esc(x.p.rute)}</td><td>${x.page}</td></tr>`).join('');
   const blank = idx.length ? '' : '<tr><td>&nbsp;</td><td></td><td></td></tr>'.repeat(6); // tom indholdsfortegnelse når køreplaner er slået fra
-  const indexPage = `<div class="bk-idx"><div class="bk-front">Tjenestekøreplaner</div><h3>Indholdsfortegnelse</h3><table><tr class="bk-th"><th>Tog</th><th>Strækning</th><th>Lomme</th></tr>${rows}${blank}</table></div>`;
+  const indexPage = `<div class="bk-idx"><div class="bk-front">Tjenestekøreplaner</div><h3>Indholdsfortegnelse</h3><table><tr class="bk-th"><th>Tog</th><th>Strækning</th><th>Side</th></tr>${rows}${blank}</table></div>`;
   const all = [indexPage, ...out];
+  if (!out.length) all.push(''); // ingen køreplaner: en tom side efter forsiden
   if (notes.length) all.push(noteHtml({ noter: notes }));
   return all;
 }
@@ -63,15 +64,15 @@ export function openBook(on = false, fixed = false) {
   el = document.createElement('div'); el.className = 'bk';
   el.innerHTML = `<div class="bk-binder"><div class="bk-rings"></div><div class="bk-pocket"><div class="bk-notch"></div><div class="bk-paper"></div></div></div><div class="bk-bar"><button data-a="prev">‹ Forrige</button><span class="bk-pos"></span><button data-a="next">Næste ›</button>${fixed ? '' : '<button data-a="x">Luk</button>'}</div>`;
   const draw = () => {
-    el.querySelector('.bk-paper').innerHTML = pg[cur] ?? '';
-    el.querySelector('.bk-pos').textContent = `Lomme ${cur + 1} af ${pg.length}`;
+    el.querySelector('.bk-paper').innerHTML = (pg[cur] ?? '') + `<div class="bk-n">Side ${cur + 1}</div>`;
+    el.querySelector('.bk-pos').textContent = `Side ${cur + 1} af ${pg.length}`;
     el.querySelector('[data-a=prev]').disabled = cur === 0;
     el.querySelector('[data-a=next]').disabled = cur >= pg.length - 1;
   };
   el.addEventListener('click', (e) => {
-    const a = e.target.closest('button')?.dataset.a, row = e.target.closest('tr[data-p]');
+    const a = e.target.closest('button')?.dataset.a;
     if (a === 'x') return closeBook();
-    if (a === 'prev' && cur > 0) cur--; else if (a === 'next' && cur < pg.length - 1) cur++; else if (row) cur = +row.dataset.p - 1; else return;
+    if (a === 'prev' && cur > 0) cur--; else if (a === 'next' && cur < pg.length - 1) cur++; else return; // man bladrer, man kan ikke klikke rundt
     draw();
   });
   el.refresh = (now) => { if (now === on) return; on = now; pg = pages(on); cur = 0; draw(); };
