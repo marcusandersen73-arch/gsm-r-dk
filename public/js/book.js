@@ -81,29 +81,8 @@ export function openBook(on = false, fixed = false) {
   const draw = () => { curEl().innerHTML = html(cur); labels(); };
   // bladring: arket vendes som et papir om ryggen (til venstre) og går om bag mappen
   const turn = (dir) => {
-    const to = cur + dir; if (busy || to < 0 || to >= pg.length) return;
-    busy = true;
-    const old = cur; cur = to; labels();
-    const er = el.getBoundingClientRect(), pr = paper().getBoundingClientRect(), sc = er.width / el.offsetWidth || 1;
-    const leaf = document.createElement('div'); leaf.className = 'bk-turn';
-    leaf.style.cssText = `left:${(pr.left - er.left) / sc}px;top:${(pr.top - er.top) / sc}px;width:${pr.width / sc}px;height:${pr.height / sc}px`;
-    leaf.innerHTML = `<div class="bk-face f">${html(dir > 0 ? old : to)}</div><div class="bk-face k"></div>`;
-    const W = pr.width / sc;
-    const rot = (deg, ms, ease) => { const tx = deg < -90 ? W * (-deg - 90) / 90 : 0; leaf.style.setProperty('transition', `transform ${ms}ms ${ease}`, 'important'); leaf.style.transform = `translateX(${tx}px) perspective(1500px) rotateY(${deg}deg) skewY(${deg < 0 && deg > -180 ? -3 : 0}deg)`; const k = leaf.querySelector('.k'); k.style.setProperty('transition', `opacity ${ms}ms ${ease}`, 'important'); k.style.opacity = deg <= -180 ? 0 : 1; };
-    leaf.style.setProperty('transition', 'none', 'important');
-    if (dir > 0) { curEl().innerHTML = html(to); leaf.style.transform = 'perspective(1500px) rotateY(0deg)'; }
-    else { leaf.style.transform = `translateX(${W}px) perspective(1500px) rotateY(-180deg)`; leaf.querySelector('.k').style.opacity = 0; }
-    el.append(leaf); leaf.getBoundingClientRect();
-    const T = 340;
-    if (dir > 0) { // frem: løftes over papiret til lodret, falder så om bag mappen
-      rot(-90, T, 'ease-in');
-      setTimeout(() => rot(-180, T, 'ease-out'), T);
-      setTimeout(() => { leaf.remove(); busy = false; }, 2 * T + 40);
-    } else { // tilbage: kommer op bag fra mappen, lægger sig over papiret
-      rot(-90, T, 'ease-in');
-      setTimeout(() => rot(0, T, 'ease-out'), T);
-      setTimeout(() => { curEl().innerHTML = html(to); leaf.remove(); busy = false; }, 2 * T + 40);
-    }
+    const to = cur + dir; if (to < 0 || to >= pg.length) return;
+    cur = to; labels(); curEl().innerHTML = html(to);
   };
   el.addEventListener('click', (e) => {
     const a = e.target.closest('[data-a]')?.dataset.a;
