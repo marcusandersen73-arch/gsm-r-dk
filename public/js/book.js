@@ -14,8 +14,11 @@ const CSS = `
 .bk-notch{position:absolute;top:-1px;left:50%;margin-left:-26px;width:52px;height:26px;background:#2a2c30;border-radius:0 0 26px 26px;border:1px solid #ffffff3a;border-top:0;z-index:2}
 .bk-paper{background:#fffdf5;height:660px;overflow:hidden;box-shadow:0 1px 6px #0007;position:relative}
 .bk-cur{position:absolute;inset:0;overflow:auto;background:#fffdf5}
-.bk-turn{position:absolute;inset:0;overflow:hidden;background:#fffdf5;transform-origin:left center;backface-visibility:hidden;z-index:3;box-shadow:6px 0 18px #0006;}
-.bk .bk-turn{transition:transform .6s ease-in-out !important}
+.bk-turn{position:absolute;transform-origin:left center;transform-style:preserve-3d;z-index:6}
+.bk-turn.behind{z-index:-1}
+.bk-face{position:absolute;inset:0;overflow:hidden;background:#fffdf5;backface-visibility:hidden;-webkit-backface-visibility:hidden}
+.bk-face.f{box-shadow:4px 0 14px #0005}
+.bk-face.k{transform:rotateY(180deg);background:linear-gradient(90deg,#e9e5d6,#fffdf5 30%,#f4f0e2)}
 .bk-edge{position:absolute;top:0;bottom:0;width:15%;z-index:4}
 .bk-edge.l{left:0;cursor:w-resize}.bk-edge.r{right:0;cursor:e-resize}
 .bk-edge.r:hover{background:linear-gradient(90deg,#0000,#0001)}.bk-edge.l:hover{background:linear-gradient(270deg,#0000,#0001)}
@@ -76,18 +79,30 @@ export function openBook(on = false, fixed = false) {
   };
   let busy = false;
   const draw = () => { curEl().innerHTML = html(cur); labels(); };
-  // bladring: arket vendes om ryggen (til venstre)
+  // bladring: arket vendes som et papir om ryggen (til venstre) og går om bag mappen
   const turn = (dir) => {
     const to = cur + dir; if (busy || to < 0 || to >= pg.length) return;
     busy = true;
     const old = cur; cur = to; labels();
+    const er = el.getBoundingClientRect(), pr = paper().getBoundingClientRect(), sc = er.width / el.offsetWidth || 1;
     const leaf = document.createElement('div'); leaf.className = 'bk-turn';
-    leaf.innerHTML = html(dir > 0 ? old : to);
-    leaf.style.transform = dir > 0 ? 'perspective(1500px) rotateY(0deg)' : 'perspective(1500px) rotateY(-125deg)';
-    if (dir > 0) curEl().innerHTML = html(to); // nyt ark ligger under, det gamle vendes væk
-    paper().append(leaf); leaf.getBoundingClientRect();
-    leaf.style.transform = dir > 0 ? 'perspective(1500px) rotateY(-125deg)' : 'perspective(1500px) rotateY(0deg)';
-    setTimeout(() => { if (dir < 0) curEl().innerHTML = html(to); leaf.remove(); busy = false; }, 650);
+    leaf.style.cssText = `left:${(pr.left - er.left) / sc}px;top:${(pr.top - er.top) / sc}px;width:${pr.width / sc}px;height:${pr.height / sc}px`;
+    leaf.innerHTML = `<div class="bk-face f">${html(dir > 0 ? old : to)}</div><div class="bk-face k"></div>`;
+    const rot = (deg, ms, ease) => { leaf.style.setProperty('transition', `transform ${ms}ms ${ease}`, 'important'); leaf.style.transform = `perspective(1500px) rotateY(${deg}deg)`; };
+    leaf.style.setProperty('transition', 'none', 'important');
+    if (dir > 0) { curEl().innerHTML = html(to); leaf.style.transform = 'perspective(1500px) rotateY(0deg)'; leaf.classList.remove('behind'); }
+    else { leaf.classList.add('behind'); leaf.style.transform = 'perspective(1500px) rotateY(-180deg)'; }
+    el.append(leaf); leaf.getBoundingClientRect();
+    const T = 340;
+    if (dir > 0) { // frem: løftes over papiret til lodret, falder så om bag mappen
+      rot(-90, T, 'ease-in');
+      setTimeout(() => { leaf.classList.add('behind'); rot(-180, T, 'ease-out'); }, T);
+      setTimeout(() => { leaf.remove(); busy = false; }, 2 * T + 40);
+    } else { // tilbage: kommer op bag fra mappen, lægger sig over papiret
+      rot(-90, T, 'ease-in');
+      setTimeout(() => { leaf.classList.remove('behind'); rot(0, T, 'ease-out'); }, T);
+      setTimeout(() => { curEl().innerHTML = html(to); leaf.remove(); busy = false; }, 2 * T + 40);
+    }
   };
   el.addEventListener('click', (e) => {
     const a = e.target.closest('[data-a]')?.dataset.a;
