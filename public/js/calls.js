@@ -2,7 +2,6 @@
 // States: idle -> dialling -> active, or idle -> ringing -> active; back to idle on end.
 
 export const ICE = [{ urls: 'stun:stun.l.google.com:19302' }, { urls: 'stun:stun.cloudflare.com:3478' }];
-import { micConstraints } from './audio-settings.js';
 import { Relay } from './relay.js';
 import { CallRecorder, Tap } from './recorder.js';
 
@@ -20,11 +19,9 @@ export function getMic({ testTone = false } = {}) {
     setInterval(() => { g.gain.setValueAtTime(0.2, ac.currentTime); g.gain.setValueAtTime(0, ac.currentTime + 0.3); }, 1000);
     return Promise.resolve(dst.stream);
   }
-  micPromise ??= navigator.mediaDevices.getUserMedia(micConstraints()).catch(() => navigator.mediaDevices.getUserMedia({ audio: true })); // valgt mikrofon findes ikke mere -> standard
+  micPromise ??= navigator.mediaDevices.getUserMedia({ audio: { echoCancellation: true, noiseSuppression: true, autoGainControl: true } });
   return micPromise;
 }
-
-export const resetMic = () => { micPromise = null; };
 
 export function iceDone(pc, ms = 2500) {
   if (pc.iceGatheringState === 'complete') return Promise.resolve();

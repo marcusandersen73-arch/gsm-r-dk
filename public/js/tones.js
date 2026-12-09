@@ -1,4 +1,3 @@
-import { prefs } from './audio-settings.js';
 // Simple generated tones (no sound files). Not taken from a source recording.
 let ac;
 const ctx = () => (ac ??= new AudioContext());
@@ -19,7 +18,7 @@ export function beep(freq = 880, ms = 120, vol = 0.15, at = 0) {
   o.start(t); o.stop(t + ms / 1000);
 }
 
-export const keyClick = () => { if (prefs().keys) beep(1200, 25, 0.06); };
+export const keyClick = () => beep(1200, 25, 0.06);
 export const warnTone = () => { beep(400, 150, 0.15); beep(300, 200, 0.15, 170); };
 
 // Repeating tone pattern until stopped. Returns a stop function.
