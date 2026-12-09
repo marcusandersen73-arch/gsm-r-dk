@@ -16,6 +16,8 @@ export class Listen extends EventTarget {
     this.cur = null;        // supervisor: det jeg lytter til nu
     this.queue = [];        // supervisor: nye opkald der venter på at blive taget (som indgående opkald)
     this.liveId = null;
+    try { this.log = JSON.parse(sessionStorage.getItem('gsmr-calllog') ?? '[]'); } catch { this.log = []; } // supervisor: log over opkald (også afsluttede)
+    try { this.autoNod = localStorage.getItem('gsmr-autonod') !== '0'; } catch { this.autoNod = true; } // supervisor tager nødopkald automatisk
     net.addEventListener('message', (e) => this.onMsg(e.detail));
     phone.addEventListener('state', () => this.tick());
     emergency?.addEventListener('state', () => this.tick());
@@ -34,7 +36,16 @@ export class Listen extends EventTarget {
   changed() { this.dispatchEvent(new Event('change')); }
   get listening() { return this.cur; }
   pending() { this.queue = this.queue.filter((id) => this.calls.has(id)); return this.queue.length ? { ...this.calls.get(this.queue[0]), more: this.queue.length - 1 } : null; }
-  accept() { const id = this.queue.shift(); if (id) this.listen(id); this.changed(); }
+  accept() { // tag næste opkald i køen; det der blev afbrudt (hvis det stadig kører) kommer bagerst i køen
+    const id = this.queue.shift(), prev = this.cur?.id;
+    if (id) { this.listen(id); if (prev && prev !== id && this.calls.has(prev)) this.queue.push(prev); }
+    this.changed();
+  }
+  setAutoNod(on) { this.autoNod = on; try { localStorage.setItem('gsmr-autonod', on ? '1' : '0'); } catch {} this.changed(); }
+  // ---- opkaldslog ----
+  logStart(c) { if (this.log.some((x) => x.id === c.id)) return; this.log.push({ id: c.id, kind: c.kind, zone: c.zone, a: c.a, b: c.b, t0: c.t0, t1: null }); if (this.log.length > 300) this.log.shift(); this.saveLog(); }
+  logEnd(id) { const e = this.log.find((x) => x.id === id); if (e && !e.t1) { e.t1 = Date.now(); this.saveLog(); this.dispatchEvent(new Event('logchange')); } }
+  saveLog() { try { sessionStorage.setItem('gsmr-calllog', JSON.stringify(this.log)); } catch {} }
   skip() { this.queue.shift(); this.changed(); }
   callList() { return [...this.calls.values()].sort((a, b) => String(a.zone).localeCompare(String(b.zone)) || a.t0 - b.t0); }
 
@@ -78,7 +89,7 @@ export class Listen extends EventTarget {
   // ---- Supervisorens side ----
   prune() {
     let ch = false;
-    for (const [id, c] of this.calls) if (Date.now() - c.seen > EXPIRE) { this.calls.delete(id); ch = true; if (this.cur?.id === id) this.stop(false); }
+    for (const [id, c] of this.calls) if (Date.now() - c.seen > EXPIRE) { this.calls.delete(id); this.logEnd(id); ch = true; if (this.cur?.id === id) this.stop(false); }
     if (ch) this.changed();
   }
 
@@ -147,10 +158,18 @@ export class Listen extends EventTarget {
       const isNew = !this.calls.has(m.call);
       this.calls.set(m.call, { id: m.call, src: m.from, kind: m.kind, zone: m.zone, a: m.a, b: m.b, t0: m.t0, seen: Date.now() });
       this.changed();
-      if (isNew) this.queue.push(m.call);
-      if (isNew) this.dispatchEvent(new CustomEvent('newcall', { detail: this.calls.get(m.call) }));
+      if (isNew) {
+        this.logStart(this.calls.get(m.call));
+        // nødopkald tages automatisk: et almindeligt opkald vi lytter til lægges tilbage i køen
+        if (m.kind === 'nød' && this.autoNod && this.cur?.info.kind !== 'nød') {
+          const prev = this.cur?.id;
+          this.listen(m.call);
+          if (prev && this.calls.has(prev)) this.queue.unshift(prev);
+        } else this.queue.push(m.call);
+        this.dispatchEvent(new CustomEvent('newcall', { detail: this.calls.get(m.call) }));
+      }
     } else if (m.type === 'live-end') {
-      if (this.calls.delete(m.call)) { if (this.cur?.id === m.call) this.stop(false); this.changed(); }
+      if (this.calls.delete(m.call)) { this.logEnd(m.call); if (this.cur?.id === m.call) this.stop(false); this.changed(); }
     } else if (m.type === 'listen-answer') {
       if (this.cur?.sid === m.sid) await this.cur.pc.setRemoteDescription({ type: 'answer', sdp: m.sdp }).catch(() => {});
     } else if (m.type === 'listen-stop') {

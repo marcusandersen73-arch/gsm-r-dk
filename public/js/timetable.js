@@ -20,14 +20,14 @@ export const PLANS = {
     noter: ['Hastighedsnedsættelse 80 km/t ved Valby (sporarbejde)'],
   },
 };
-const clean = (t) => String(t ?? '').trim().replace(/^0+(?=\d)/, '');
+export const clean = (t) => String(t ?? '').trim().replace(/^0+(?=\d)/, '');
 export const planFor = (train) => PLANS[clean(train)] ?? null;
 
 const ROWS_PER_SHEET = 18; // længere køreplaner deles op i flere ark
 const esc = (x) => String(x ?? '').replace(/[&<>"]/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]));
 
 // Del stationerne i ark; bryd helst efter en station hvor toget holder.
-function paginate(stops) {
+export function paginate(stops) {
   const n = stops.length, pages = Math.ceil(n / ROWS_PER_SHEET);
   if (pages <= 1) return [stops];
   const out = []; let from = 0;
@@ -48,7 +48,7 @@ function fmt(t, st) {
   st.h = m[1]; return out;
 }
 
-function sheetHtml(train, p, rows, i, pages) {
+export function sheetHtml(train, p, rows, i, pages) {
   const st = { h: null }, first = p.stops[0][1], last = p.stops.at(-1)[1], seg = `${first} - ${last}`, no = clean(train);
   const body = rows.map(([name, code, a, g]) => {
     const A = a == null ? '-' : fmt(a, st), G = g == null ? '-' : fmt(g, st);
@@ -64,10 +64,10 @@ function sheetHtml(train, p, rows, i, pages) {
   const foot = i < pages - 1 ? `<div class="tt-forts">(forts. ${i + 1} af ${pages})</div>` : '';
   return `<div class="tt-sheet">${head}<table><tr class="tt-h"><th>${esc(p.produkt)} ${esc(no)}</th><th>Ank</th><th>Afg</th><th>X-tog</th></tr>${body}</table>${foot}</div>`;
 }
-const noteHtml = (p) => (p.noter?.length ? `<div class="tt-note"><b>Husk</b>${p.noter.map((n) => `<div>${esc(n)}</div>`).join('')}</div>` : '');
+export const noteHtml = (p) => (p.noter?.length ? `<div class="tt-note"><b>Husk</b>${p.noter.map((n) => `<div>${esc(n)}</div>`).join('')}</div>` : '');
 const sheetsHtml = (train, p) => { const pg = paginate(p.stops); const h = pg.map((r, i) => sheetHtml(train, p, r, i, pg.length)); const last = h.pop(); return h.join('') + `<div class="tt-col">${last}${noteHtml(p)}</div>`; };
 
-const CSS = `
+export const CSS = `
 .tt-sheets{display:flex;flex-wrap:wrap;gap:12px;align-items:flex-start}
 .tt-sheet{background:#fff;color:#111;width:350px;box-sizing:border-box;padding:16px 18px 14px;box-shadow:0 8px 24px #0008;font:13px/1.3 Arial,Helvetica,sans-serif}
 .tt-top{display:flex;justify-content:space-between;font-size:13px;margin-bottom:6px}

@@ -83,10 +83,27 @@ export class Archive extends EventTarget {
     return `${stamp}_${meta.kind}_${clean(meta.from)}-${clean(meta.to)}_${sec}s.${ext}`;
   }
 
+  // Mapper på Drev: gruppekode / session (da gruppens vært kom ind) / opkald
+  clean(s) { return String(s ?? '').replace(/[^\p{L}\p{N} _-]+/gu, '').trim().slice(0, 40) || 'ukendt'; }
+  sessionPath() {
+    const d = new Date(this.host().joined ?? Date.now());
+    return [this.clean(this.net.code), `${d.getFullYear()}-${pad(d.getMonth() + 1)}-${pad(d.getDate())} ${pad(d.getHours())}-${pad(d.getMinutes())}`];
+  }
+  callFolder(meta) {
+    const d = new Date(meta.started);
+    return `${pad(d.getHours())}-${pad(d.getMinutes())}-${pad(d.getSeconds())} ${this.clean(meta.kind)} ${this.clean(meta.from)}-${this.clean(meta.to)}`;
+  }
+
+  // En tekstfil (opkaldslog, zoneoversigt) lægges i sessionens mappe på Drev; en fil med samme navn erstattes.
+  async putText(name, text) {
+    if (!DEFAULT_SCRIPT && !this.scriptUrl) return false;
+    try { await this.postToDrive(new Blob([text], { type: 'text/plain' }), name, this.sessionPath(), true); return true; } catch { return false; }
+  }
+
   // En færdig optagelse fra mig selv
   async submit(blob, meta, ext) {
     try { blob = await toMp3(blob); ext = 'mp3'; } catch { /* kan ikke laves om: send originalen */ }
-    this.queue.push({ blob, name: this.fileName(meta, ext), meta });
+    this.queue.push({ blob, name: this.fileName(meta, ext), meta, path: [...this.sessionPath(), this.callFolder(meta)] });
     this.changed();
     this.flush();
   }
@@ -95,7 +112,7 @@ export class Archive extends EventTarget {
     if (!this.queue.length || this.sending) return;
     if (this.mode === 'script' && this.scriptUrl) { // direkte til Drev, modtager er ikke nødvendig
       this.sending = true;
-      try { while (this.queue.length) { const it = this.queue[0]; await this.postToDrive(it.blob, it.name); this.queue.shift(); this.saved++; this.driveError = null; } }
+      try { while (this.queue.length) { const it = this.queue[0]; await this.postToDrive(it.blob, it.name, it.path); this.queue.shift(); this.saved++; this.driveError = null; } }
       catch (err) { this.driveError = String(err.message ?? err); }
       this.sending = false;
       return this.changed();
@@ -173,11 +190,11 @@ export class Archive extends EventTarget {
   // Den første i gruppen indsætter scriptets web-adresse; hver optagelse sendes direkte fra den der optog til scriptet.
   get scriptUrl() { return DEFAULT_SCRIPT || this.target().gscript || ''; }
 
-  async postToDrive(blob, name) {
+  async postToDrive(blob, name, path = [], replace = false) {
     const url = this.scriptUrl;
     const data = await new Promise((res, rej) => { const r = new FileReader(); r.onload = () => res(String(r.result).split(',')[1]); r.onerror = rej; r.readAsDataURL(blob); });
     // no-cors: Apps Script svarer ikke med CORS-headere; kun netværksfejl kan ses herfra.
-    await fetch(url, { method: 'POST', mode: 'no-cors', headers: { 'content-type': 'text/plain;charset=utf-8' }, body: JSON.stringify({ name, type: blob.type || 'audio/webm', data }) });
+    await fetch(url, { method: 'POST', mode: 'no-cors', headers: { 'content-type': 'text/plain;charset=utf-8' }, body: JSON.stringify({ name, type: blob.type || 'audio/webm', data, path, replace }) });
   }
 
   // Hvor filerne gemmes hos modtageren: 'download' (almindelig download), 'folder' (mappe på pc) eller 'drive' (Google Drev)

@@ -143,6 +143,8 @@ export class CabRadio {
     g.font = BIG; g.fillText(`${lab(lis.info.a)} > ${lab(lis.info.b)}`, SIDE + 6, TOP + 30);
     g.font = FONT; g.fillText('Zone ' + padZone(lis.info.zone), SIDE + 6, TOP + 56);
     g.fillText('Tast 0: bryd ind / afbryd', SIDE + 6, TOP + 84);
+    const w = this.sup.pending(); // et andet opkald venter, mens man lytter
+    if (w) { g.fillText(`Venter: ${lab(w.a)} > ${lab(w.b)}${w.more ? ' +' + w.more : ''}`, SIDE + 6, TOP + 108); g.fillText('✓ = tag det', SIDE + 6, TOP + 130); }
     this.softRow(['', '', '', '', '', '', '', '', '', (x, y) => this.icon('hook', x, y, 0.6)]);
   }
 
@@ -189,6 +191,7 @@ export class CabRadio {
     // Supervisor: nyt opkald i kø – Svar (✓/6) lytter med, Afvis (X/9/R) springer over
     const inc = this.supIn();
     if (inc) { if (k === 's14' || k === 's6') this.sup.accept(); else if (['s11', 's9', 'reset'].includes(k)) this.sup.skip(); else warnTone(); return this.draw(); }
+    if (this.sup?.listening && (k === 's14' || k === 's6') && this.sup.pending()) { this.sup.accept(); return this.draw(); }
     if (this.sup?.listening && k === 'reset') { this.sup.stop(); return this.draw(); }
     // Calls: ✓ (14) or 6 answers; X (11), 9 or R rejects; X (11), 0 or R hangs up.
     if (this.fail && st === 'idle') { if (['s11', 'reset'].includes(k)) { this.clearFail(); return this.draw(); } return warnTone(); }

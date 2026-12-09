@@ -9,6 +9,8 @@ import { numberOf, padZone } from './numbers.js';
 import { unlockAudio } from './tones.js';
 import { Archive } from './archive.js';
 import { Listen } from './listen.js';
+import { openBook, closeBook, bookOpen } from './book.js';
+import { mountSupPanel, zoneText, logCsv } from './suppanel.js';
 import { VERSION, watchForUpdates, wantsAutostart } from './update.js';
 
 const $ = (s) => document.querySelector(s);
@@ -89,6 +91,14 @@ $('#setup').addEventListener('submit', async (e) => {
   $('#app').hidden = false;
   // Full-screen app: the radio/phone fills the window; info behind the ☰ button.
   document.body.classList.add('running', role.toLowerCase());
+  if (role === 'DFL') { // køreplansbogen vises kun, når en supervisor har slået køreplaner til
+    const btn = document.createElement('button'); btn.id = 'btn-book'; btn.textContent = '📖 Køreplaner'; btn.title = 'Køreplansbog';
+    $('.toolbar').prepend(btn); btn.hidden = true;
+    const ttOn = () => net.list().some((p) => p.role === 'SUP' && p.tt);
+    const upd = () => { btn.hidden = !ttOn(); if (!ttOn()) closeBook(); };
+    net.addEventListener('peers', upd); upd();
+    btn.onclick = () => (bookOpen() ? closeBook() : openBook());
+  }
   $('#btn-info').onclick = () => $('.info').classList.toggle('open');
   $('#btn-full').onclick = () => {
     const d = document;
@@ -197,6 +207,10 @@ $('#setup').addEventListener('submit', async (e) => {
     ui = new CabRadio($('#dev-radio'), { net, phone, me, emergency, sup: listen });
     const dfl = new DeskPhone($('#dev-phone'), { net, phone, me, emergency, sup: listen });
     const bar = $('#sup-bar'); bar.hidden = false;
+    const supPanel = mountSupPanel({ net, listen });
+    // opkaldslog og zoneoversigt gemmes løbende på Drev (i sessionens mappe)
+    let lastLog = '', lastZone = '';
+    setInterval(() => { const z = zoneText(net, listen).split('\n').slice(2).join('\n'), c = logCsv(listen); if (c !== lastLog) { lastLog = c; archive.putText('opkaldslog.csv', c); } if (z !== lastZone) { lastZone = z; archive.putText('zoneoversigt.txt', zoneText(net, listen)); } }, 20000);
     let view = 'radio';
     const setView = (v) => {
       view = v;
@@ -206,10 +220,13 @@ $('#setup').addEventListener('submit', async (e) => {
     };
     const draw = () => {
       const cur = listen.listening;
-      bar.innerHTML = `<button data-v="radio" class="${view === 'radio' ? 'on' : ''}">GSM-R</button><button data-v="phone" class="${view === 'phone' ? 'on' : ''}">Telefon</button><button data-v="tt" class="${me.tt ? 'on' : ''}" title="Køreplaner til alle LKF">Køreplaner: ${me.tt ? 'til' : 'fra'}</button>`
-        + (cur ? `<span class="sup-chip ${cur.state === 'failed' ? 'bad' : ''}">🎧 ${cur.state === 'listening' ? 'Lytter med' : cur.state === 'failed' ? 'Kunne ikke forbinde' : 'Forbinder…'}: ${esc(cur.info.a)} → ${esc(cur.info.b)} ${cur.state === 'listening' && cur.mic ? `<button data-v="talk" class="${cur.talking ? 'on' : ''}">${cur.talking ? '🎤 Taler – stop' : '🎤 Bryd ind'}</button>` : ''}<button data-v="kill">✕ Afbryd opkald</button><button data-v="stop">■ Stop</button></span>` : '');
+      bar.innerHTML = `<button data-v="radio" class="${view === 'radio' ? 'on' : ''}">GSM-R</button><button data-v="phone" class="${view === 'phone' ? 'on' : ''}">Telefon</button><button data-v="tt" class="${me.tt ? 'on' : ''}" title="Køreplaner til alle LKF og DFL">Køreplaner: ${me.tt ? 'til' : 'fra'}</button><button data-v="log">Opkaldslog</button><button data-v="zones">Zoner</button><button data-v="nod" class="${listen.autoNod ? 'on' : ''}" title="Tag nødopkald automatisk">Auto nød: ${listen.autoNod ? 'til' : 'fra'}</button>`
+        + (cur ? `<span class="sup-chip ${cur.state === 'failed' ? 'bad' : ''}">🎧 ${cur.state === 'listening' ? 'Lytter med' : cur.state === 'failed' ? 'Kunne ikke forbinde' : 'Forbinder…'}: ${esc(cur.info.a)} → ${esc(cur.info.b)} ${cur.state === 'listening' && cur.mic ? `<button data-v="talk" class="${cur.talking ? 'on' : ''}">${cur.talking ? '🎤 Taler – stop' : '🎤 Bryd ind'}</button>` : ''}<button data-v="kill">✕ Afbryd opkald</button>${listen.pending() ? `<button data-v="next">▶ ${1 + (listen.pending().more ?? 0)} venter – tag næste</button>` : ''}<button data-v="stop">■ Stop</button></span>` : '');
       bar.querySelectorAll('button').forEach((b) => b.onclick = () => {
         if (b.dataset.v === 'tt') { net.setMe({ tt: !me.tt }); try { localStorage.setItem('gsmr-tt', me.tt ? '1' : '0'); } catch {} return draw(); }
+        if (b.dataset.v === 'log' || b.dataset.v === 'zones') return supPanel.open(b.dataset.v);
+        if (b.dataset.v === 'next') return listen.accept();
+        if (b.dataset.v === 'nod') return listen.setAutoNod(!listen.autoNod);
         if (b.dataset.v === 'stop') return listen.stop();
         if (b.dataset.v === 'talk') return listen.talk();
         if (b.dataset.v === 'kill') return listen.endCall(listen.listening?.id);

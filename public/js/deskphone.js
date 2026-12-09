@@ -233,7 +233,7 @@ export class DeskPhone {
       else { l1 = this.callTime() + (c.relay ? ' · relæ' : '') + (c.muted ? ' · lyd fra' : '') + (c.held ? ' · hold' : ''); l2 = t; }
     } else if (this.me.sup && this.sup?.listening) {
       const cur = this.sup.listening, lab = (x) => String(x).replace(/^Tog /, '').slice(0, 7);
-      l1 = cur.state !== 'listening' ? 'Forbinder…' : cur.talking ? 'TALER · SET stop' : 'SET tal · ✕ afbryd'; l2 = `${lab(cur.info.a)}>${lab(cur.info.b)}`;
+      l1 = cur.state !== 'listening' ? 'Forbinder…' : cur.talking ? 'TALER · SET stop' : this.sup.pending() ? 'SET = næste · ✕ afbryd' : 'SET tal · ✕ afbryd'; l2 = `${lab(cur.info.a)}>${lab(cur.info.b)}` + (this.sup.pending() ? ` · ${1 + (this.sup.pending().more ?? 0)} venter` : '');
     } else if (inc) {
       const lab = (x) => String(x).replace(/^Tog /, '').slice(0, 6);
       l1 = `Opkald Z${padZone(inc.zone)}${inc.more ? ' +' + inc.more : ''}`; l2 = `${lab(inc.a)}>${lab(inc.b)}`; blink = true;
@@ -351,7 +351,7 @@ export class DeskPhone {
     }
     if (f === 'set') {
       if (this.me.sup && this.sup && v === 'idle' && !this.sup.listening && this.sup.pending()) { this.sup.accept(); return this.draw(); }
-      if (this.me.sup && this.sup?.listening && v === 'idle') { this.sup.talk(); return this.draw(); }
+      if (this.me.sup && this.sup?.listening && v === 'idle') { if (this.sup.pending()) this.sup.accept(); else this.sup.talk(); return this.draw(); }
       if (v === 'call' && st === 'ringing') return this.phone.accept();
       if (v !== 'idle') return;
       if (this.mode === 'listen') {
