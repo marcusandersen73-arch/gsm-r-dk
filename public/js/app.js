@@ -1,12 +1,13 @@
 // Start screen: group code, role and zone. Then shows the LKF cab radio or the DFL phone.
 import { DEFAULT_SCRIPT } from './config.js';
 import { Net } from './net.js';
-import { Phone, getMic } from './calls.js';
+import { Phone, getMic, resetMic } from './calls.js';
+import { mountAudioSettings } from './audio-settings.js';
 import { CabRadio } from './radio.js';
 import { DeskPhone } from './deskphone.js';
 import { Emergency } from './emergency.js';
 import { numberOf, padZone } from './numbers.js';
-import { unlockAudio } from './tones.js';
+import { unlockAudio, beep } from './tones.js';
 import { Archive } from './archive.js';
 import { Listen } from './listen.js';
 import { VERSION, watchForUpdates, wantsAutostart } from './update.js';
@@ -89,6 +90,7 @@ $('#setup').addEventListener('submit', async (e) => {
   $('#app').hidden = false;
   // Full-screen app: the radio/phone fills the window; info behind the ☰ button.
   document.body.classList.add('running', role.toLowerCase());
+  mountAudioSettings($('#audio-set'), { getMic, resetMic, beep });
   $('#btn-info').onclick = () => $('.info').classList.toggle('open');
   $('#btn-full').onclick = () => {
     const d = document;
