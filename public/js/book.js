@@ -25,8 +25,7 @@ const CSS = `
 .bk-bar{display:flex;gap:8px;justify-content:center;align-items:center;color:#555;font-size:13px}
 .bk-bar button{font:13px "Segoe UI",Arial,sans-serif;padding:6px 14px;border:1px solid #999;background:#f2efe0;border-radius:4px;cursor:pointer}
 .bk-bar button:disabled{opacity:.4;cursor:default}
-body.book-open main#app{left:calc(32px + 452px * var(--bks,1))}
-@media (max-width:700px) and (orientation:portrait){.bk{left:0;right:0;top:auto;bottom:0;transform:none;width:auto;max-height:56vh}.bk-binder{overflow:auto;max-height:calc(56vh - 50px)}.bk-paper{height:auto;min-height:300px}body.book-open main#app{left:0;bottom:56vh}}`;
+@media (max-width:700px) and (orientation:portrait){.bk{left:0;right:0;top:auto;bottom:0;transform:none;width:auto;max-height:56vh}.bk-binder{overflow:auto;max-height:calc(56vh - 50px)}.bk-paper{height:auto;min-height:300px}body.book-open main#app{bottom:56vh}}`;
 
 function pages(on) {
   const out = [], idx = [], plans = on ? PLANS : {}; // slået fra: mappen er tom
@@ -44,7 +43,10 @@ function pages(on) {
 
 let el, cur = 0;
 const NATURAL_H = 790; // mappens højde i fuld størrelse
-const place = () => { document.documentElement.style.setProperty('--bks', String(Math.min(1, (innerHeight - 12) / NATURAL_H, (innerWidth * 0.56) / 452))); };
+const place = () => { // telefonen beholder sin normale størrelse yderst til højre; mappen får pladsen til venstre for den
+  const ph = 725 * Math.min((innerWidth - 8) / 725, (innerHeight - 8) / 780);
+  document.documentElement.style.setProperty('--bks', String(Math.max(0.3, Math.min(1, (innerHeight - 12) / NATURAL_H, (innerWidth - ph - 40) / 452))));
+};
 export function closeBook() { el?.remove(); el = null; document.body.classList.remove('book-open'); removeEventListener('resize', place); }
 export const bookOpen = () => !!el;
 export const refreshBook = (on) => el?.refresh?.(on);
