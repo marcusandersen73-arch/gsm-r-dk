@@ -4,15 +4,15 @@ import { PLANS, paginate, sheetHtml, noteHtml, CSS as SHEET_CSS } from './timeta
 
 const esc = (x) => String(x ?? '').replace(/[&<>"]/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]));
 const CSS = `
-.bk{position:fixed;left:16px;top:50%;transform:translateY(-50%);z-index:55;max-height:96vh;display:flex;flex-direction:column;gap:10px;font-family:"Segoe UI",Arial,sans-serif;width:452px}
-.bk-binder{position:relative;background:linear-gradient(100deg,#303338,#24262a 40%,#2b2e32);border-radius:5px 9px 9px 5px;padding:16px 16px 16px 52px;box-shadow:0 12px 30px #000a,4px 4px 0 -1px #3b3e43,8px 8px 0 -2px #34373b,inset 0 0 0 1px #4a4d52;overflow:auto;max-height:calc(96vh - 60px)}
+.bk{position:fixed;left:16px;top:50%;transform:translateY(-50%) scale(var(--bks,1));transform-origin:left center;z-index:55;display:flex;flex-direction:column;gap:10px;font-family:"Segoe UI",Arial,sans-serif;width:452px}
+.bk-binder{position:relative;background:linear-gradient(100deg,#303338,#24262a 40%,#2b2e32);border-radius:5px 9px 9px 5px;padding:16px 16px 16px 52px;box-shadow:0 12px 30px #000a,4px 4px 0 -1px #3b3e43,8px 8px 0 -2px #34373b,inset 0 0 0 1px #4a4d52}
 .bk-rings{position:absolute;left:0;top:0;bottom:0;width:62px;pointer-events:none;
   background:repeating-linear-gradient(to bottom,transparent 0 9px,#111 9px 11px,#9a9a9a 11px 13px,#e9e9e9 13px 14px,#8a8a8a 14px 16px,#111 16px 18px,transparent 18px 24px);
   -webkit-mask:linear-gradient(90deg,#0000 0 6px,#000 6px 56px,#0000 56px);mask:linear-gradient(90deg,#0000 0 6px,#000 6px 56px,#0000 56px)}
 .bk-pocket{position:relative;border:1px solid #ffffff3a;border-radius:2px;background:#ffffff0d;padding:12px 8px 8px}
 .bk-pocket::after{content:"";position:absolute;inset:0;pointer-events:none;background:linear-gradient(115deg,#ffffff2e 0,#ffffff08 28%,#0000 45%,#ffffff12 70%,#ffffff05 100%)}
 .bk-notch{position:absolute;top:-1px;left:50%;margin-left:-26px;width:52px;height:26px;background:#2a2c30;border-radius:0 0 26px 26px;border:1px solid #ffffff3a;border-top:0;z-index:2}
-.bk-paper{background:#fffdf5;min-height:560px;box-shadow:0 1px 6px #0007;position:relative}
+.bk-paper{background:#fffdf5;height:660px;overflow:auto;box-shadow:0 1px 6px #0007;position:relative}
 .bk-paper .tt-sheet{box-shadow:none;background:transparent;width:100%;min-height:560px}
 .bk-paper .tt-col{display:block}
 .bk-paper .tt-note{margin:16px auto}
@@ -25,8 +25,8 @@ const CSS = `
 .bk-bar{display:flex;gap:8px;justify-content:center;align-items:center;color:#555;font-size:13px}
 .bk-bar button{font:13px "Segoe UI",Arial,sans-serif;padding:6px 14px;border:1px solid #999;background:#f2efe0;border-radius:4px;cursor:pointer}
 .bk-bar button:disabled{opacity:.4;cursor:default}
-body.book-open main#app{left:486px}
-@media (max-width:1000px){.bk{left:0;right:0;top:auto;bottom:0;transform:none;max-height:56vh;width:auto}.bk-binder{max-height:calc(56vh - 50px)}body.book-open main#app{left:0;bottom:56vh}}`;
+body.book-open main#app{left:calc(32px + 452px * var(--bks,1))}
+@media (max-width:700px) and (orientation:portrait){.bk{left:0;right:0;top:auto;bottom:0;transform:none;width:auto;max-height:56vh}.bk-binder{overflow:auto;max-height:calc(56vh - 50px)}.bk-paper{height:auto;min-height:300px}body.book-open main#app{left:0;bottom:56vh}}`;
 
 function pages(on) {
   const out = [], idx = [], plans = on ? PLANS : {}; // slået fra: mappen er tom
@@ -43,7 +43,9 @@ function pages(on) {
 }
 
 let el, cur = 0;
-export function closeBook() { el?.remove(); el = null; document.body.classList.remove('book-open'); }
+const NATURAL_H = 790; // mappens højde i fuld størrelse
+const place = () => { document.documentElement.style.setProperty('--bks', String(Math.min(1, (innerHeight - 12) / NATURAL_H, (innerWidth * 0.56) / 452))); };
+export function closeBook() { el?.remove(); el = null; document.body.classList.remove('book-open'); removeEventListener('resize', place); }
 export const bookOpen = () => !!el;
 export const refreshBook = (on) => el?.refresh?.(on);
 
@@ -68,5 +70,5 @@ export function openBook(on = false, fixed = false) {
   el.refresh = (now) => { if (now === on) return; on = now; pg = pages(on); cur = 0; draw(); };
   cur = 0; draw();
   document.body.append(el); document.body.classList.add('book-open');
-  window.dispatchEvent(new Event('resize')); // telefonen placerer sig i højre side
+  place(); addEventListener('resize', place); // mappen skaleres ned på lave skærme (fx telefon på langs); telefonen følger med
 }
