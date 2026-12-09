@@ -88,19 +88,20 @@ export function openBook(on = false, fixed = false) {
     const leaf = document.createElement('div'); leaf.className = 'bk-turn';
     leaf.style.cssText = `left:${(pr.left - er.left) / sc}px;top:${(pr.top - er.top) / sc}px;width:${pr.width / sc}px;height:${pr.height / sc}px`;
     leaf.innerHTML = `<div class="bk-face f">${html(dir > 0 ? old : to)}</div><div class="bk-face k"></div>`;
-    const rot = (deg, ms, ease) => { leaf.style.setProperty('transition', `transform ${ms}ms ${ease}`, 'important'); leaf.style.transform = `perspective(1500px) rotateY(${deg}deg)`; };
+    const W = pr.width / sc;
+    const rot = (deg, ms, ease) => { const tx = deg < -90 ? W * (-deg - 90) / 90 : 0; leaf.style.setProperty('transition', `transform ${ms}ms ${ease}`, 'important'); leaf.style.transform = `translateX(${tx}px) perspective(1500px) rotateY(${deg}deg) skewY(${deg < 0 && deg > -180 ? -3 : 0}deg)`; const k = leaf.querySelector('.k'); k.style.setProperty('transition', `opacity ${ms}ms ${ease}`, 'important'); k.style.opacity = deg <= -180 ? 0 : 1; };
     leaf.style.setProperty('transition', 'none', 'important');
-    if (dir > 0) { curEl().innerHTML = html(to); leaf.style.transform = 'perspective(1500px) rotateY(0deg)'; leaf.classList.remove('behind'); }
-    else { leaf.classList.add('behind'); leaf.style.transform = 'perspective(1500px) rotateY(-180deg)'; }
+    if (dir > 0) { curEl().innerHTML = html(to); leaf.style.transform = 'perspective(1500px) rotateY(0deg)'; }
+    else { leaf.style.transform = `translateX(${W}px) perspective(1500px) rotateY(-180deg)`; leaf.querySelector('.k').style.opacity = 0; }
     el.append(leaf); leaf.getBoundingClientRect();
     const T = 340;
     if (dir > 0) { // frem: løftes over papiret til lodret, falder så om bag mappen
       rot(-90, T, 'ease-in');
-      setTimeout(() => { leaf.classList.add('behind'); rot(-180, T, 'ease-out'); }, T);
+      setTimeout(() => rot(-180, T, 'ease-out'), T);
       setTimeout(() => { leaf.remove(); busy = false; }, 2 * T + 40);
     } else { // tilbage: kommer op bag fra mappen, lægger sig over papiret
       rot(-90, T, 'ease-in');
-      setTimeout(() => { leaf.classList.remove('behind'); rot(0, T, 'ease-out'); }, T);
+      setTimeout(() => rot(0, T, 'ease-out'), T);
       setTimeout(() => { curEl().innerHTML = html(to); leaf.remove(); busy = false; }, 2 * T + 40);
     }
   };
