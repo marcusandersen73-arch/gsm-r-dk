@@ -2,31 +2,40 @@
 // Beskederne kommer på togets GSM-R-skærm (i kø hvis der er et opkald) og skal kvitteres med ✓.
 // Intet gemmes: oversigten over sendte beskeder findes kun, til siden genindlæses.
 const CSS = `
-.dfp{position:fixed;top:50%;transform:translateY(-50%);width:330px;max-height:94vh;display:none;flex-direction:column;gap:8px;z-index:60;background:#f2efe0;color:#111;border-radius:6px;box-shadow:0 8px 24px #0008;padding:12px 14px;font:13px Arial,sans-serif;overflow:auto}
+.dfp{position:fixed;top:50%;transform:translateY(-50%);width:404px;display:none;flex-direction:column;align-items:center;z-index:60;font:13px Arial,sans-serif}
 .dfp.open{display:flex}
-.dfp h3{margin:0;font-size:15px;display:flex;justify-content:space-between;align-items:center}
-.dfp h3 button{font-size:12px}
-.dfp button{font:13px Arial,sans-serif;padding:5px 9px;border:1px solid #999;background:#fff;border-radius:4px;cursor:pointer}
-.dfp button:hover{background:#e8e4cf}
-.dfp .tr{max-height:170px;overflow:auto;border:1px solid #bbb;background:#fff;border-radius:4px}
-.dfp .tr label{display:flex;gap:8px;align-items:center;padding:4px 8px;border-bottom:1px solid #eee;cursor:pointer}
-.dfp .tr .none{padding:8px;color:#666}
+.dfp .mon{width:100%;box-sizing:border-box;background:linear-gradient(#2b2e33,#17191c);border-radius:14px;padding:14px 14px 10px;box-shadow:0 10px 28px #000a,inset 0 1px 0 #ffffff22}
+.dfp .scr{background:#0a1322;color:#d6e4ff;border-radius:5px;border:2px solid #05080f;box-shadow:inset 0 0 24px #000c;padding:10px 12px;display:flex;flex-direction:column;gap:8px;height:min(620px,78vh);overflow:auto}
+.dfp .chin{display:flex;justify-content:space-between;align-items:center;padding:7px 6px 0;color:#7c828b;font:700 11px Arial,sans-serif;letter-spacing:2px}
+.dfp .led{width:8px;height:8px;border-radius:50%;background:#35d07f;box-shadow:0 0 6px #35d07f}
+.dfp .neck{width:70px;height:34px;background:linear-gradient(90deg,#1a1c1f,#34373c,#1a1c1f)}
+.dfp .base{width:190px;height:10px;border-radius:5px;background:linear-gradient(#3a3d42,#17191c);box-shadow:0 6px 12px #0008}
+.dfp h3{margin:0;font-size:14px;display:flex;justify-content:space-between;align-items:center;gap:6px;color:#8fb4ff}
+.dfp button,.dfp select,.dfp textarea{font:13px Arial,sans-serif;color:#d6e4ff;background:#16243b;border:1px solid #2f4a75;border-radius:4px}
+.dfp button{padding:5px 9px;cursor:pointer}
+.dfp button:hover{background:#1f3556}
+.dfp select{padding:4px}
+.dfp .tr{max-height:190px;min-height:60px;overflow:auto;border:1px solid #1f3556;background:#07101e;border-radius:4px}
+.dfp .tr label{display:flex;gap:8px;align-items:center;padding:5px 8px;border-bottom:1px solid #12203a;cursor:pointer}
+.dfp .tr label:hover{background:#0f1c33}
+.dfp .tr .d{width:8px;height:8px;border-radius:50%;background:#35d07f;flex:none}
+.dfp .tr .d.off{background:#7a8599}
+.dfp .tr .none{padding:10px;color:#7a8599}
 .dfp .ch{display:flex;flex-wrap:wrap;gap:5px}
-.dfp textarea{width:100%;box-sizing:border-box;height:62px;padding:6px;font:13px Arial,sans-serif;resize:vertical}
-.dfp .go{background:#1d5fb8;color:#fff;border-color:#1d5fb8;font-weight:700}
-.dfp .go:hover{background:#174b92}
-.dfp .e{color:#b00;min-height:16px}
-.dfp .lg{border-top:1px solid #bbb;padding-top:6px;display:grid;gap:6px;max-height:200px;overflow:auto}
-.dfp .m{background:#fff;border:1px solid #ddd;border-radius:4px;padding:5px 8px}
-.dfp .m small{color:#555;display:block}
-.dfp .ok{color:#17803d;font-weight:700}
-.dfp .late{color:#b00;font-weight:700}.dfp .late button{margin-left:6px;padding:1px 6px;font-size:12px}
+.dfp textarea{width:100%;box-sizing:border-box;height:62px;padding:6px;resize:none}
+.dfp .go{background:#1d5fb8;border-color:#3d7fd8;color:#fff;font-weight:700}
+.dfp .go:hover{background:#2670d4}
+.dfp .e{color:#ff7d7d;min-height:16px}
+.dfp .lg{border-top:1px solid #1f3556;padding-top:6px;display:grid;gap:6px}
+.dfp .m{background:#0e1b31;border:1px solid #1f3556;border-radius:4px;padding:5px 8px}
+.dfp .m small{color:#7a8599;display:block}
+.dfp .ok{color:#4fe08e;font-weight:700}
+.dfp .late{color:#ff7d7d;font-weight:700}.dfp .late button{margin-left:6px;padding:1px 6px;font-size:12px}
 .dfp .net{background:#b00;color:#fff;padding:6px 8px;border-radius:4px;font-weight:700}
-.dfp select{padding:4px;font:13px Arial,sans-serif}
-.dfp .hint{font-size:11px;color:#666}
+.dfp .hint{font-size:11px;color:#6b7690}
 #dfp-tgl{position:fixed;left:112px;top:12px;z-index:70;font:13px "Segoe UI",Arial,sans-serif;padding:6px 12px;border:1px solid #999;background:#f2efe0;border-radius:4px;cursor:pointer}
-@media (max-width:1299px){.dfp{left:8px}}
-@media (min-width:1300px){.dfp{display:flex;left:calc(16px + 452px * var(--bks,1) + 16px)}#dfp-tgl{display:none}}`;
+@media (max-width:1749px){.dfp{left:8px;top:48px;transform:none}}
+@media (min-width:1750px){.dfp{display:flex;left:calc(16px + 452px * var(--bks,1) + 16px)}#dfp-tgl{display:none}}`;
 
 const TEMPLATES = ['Hastighedsnedsættelse __ km/t ved __', 'Nedsættelse ved __ er ophævet', 'Spor ændret: kør på spor __', 'Ekstra stop ved __', 'Kør uden stop forbi __', 'Ring til DFL'];
 const clean = (z) => String(z ?? '').replace(/^0+(?=\d)/, '');
@@ -37,7 +46,7 @@ export function mountDflPanel({ net, me, put }) {
   if (document.getElementById('dfp')) return;
   const st = document.createElement('style'); st.textContent = CSS; document.head.append(st);
   const p = document.createElement('div'); p.id = 'dfp'; p.className = 'dfp';
-  p.innerHTML = `<div class="net" hidden>Ingen forbindelse – beskeder når ikke frem</div>
+  p.innerHTML = `<div class="mon"><div class="scr"><div class="net" hidden>Ingen forbindelse – beskeder når ikke frem</div>
     <h3><span>Tog</span><span><select class="zs"></select> <button data-a="all">Vælg alle</button></span></h3>
     <div class="tr"></div>
     <div class="ch">${TEMPLATES.map((t, i) => `<button data-t="${i}">${esc(t.split(' __')[0])}</button>`).join('')}</div>
@@ -45,7 +54,7 @@ export function mountDflPanel({ net, me, put }) {
     <div class="e"></div>
     <button class="go" data-a="send">Send besked</button>
     <div class="lg"></div>
-    <div class="hint">Beskeder gemmes ikke. Skriv dem ned i Noter, hvis de skal bruges senere.</div>`;
+    <div class="hint">Beskeder gemmes ikke. Skriv dem ned i Noter, hvis de skal bruges senere.</div></div><div class="chin"><span>DFL</span><i class="led"></i></div></div><div class="neck"></div><div class="base"></div>`;
   const tgl = document.createElement('button'); tgl.id = 'dfp-tgl'; tgl.textContent = '✉ Beskeder';
   tgl.onclick = () => p.classList.toggle('open');
   document.body.append(p, tgl);
@@ -64,7 +73,7 @@ export function mountDflPanel({ net, me, put }) {
     $('.zs').innerHTML = `<option value="mine">Min zone (${esc(me.zone)})</option><option value="all">Alle zoner</option>` + zones.filter((z) => z !== clean(me.zone)).map((z) => `<option value="${z}">Zone ${z.padStart(2, '0')}</option>`).join('');
     $('.zs').value = [...$('.zs').options].some((o) => o.value === cur) ? cur : 'mine'; zsel = $('.zs').value;
     $('.net').hidden = net.brokerCount().up > 0;
-    $('.tr').innerHTML = l.length ? l.map((x) => `<label><input type="checkbox" data-id="${esc(x.id)}" ${sel.has(x.id) ? 'checked' : ''}>${esc(label(x))}</label>`).join('') : '<div class="none">Ingen tog her</div>';
+    $('.tr').innerHTML = l.length ? l.map((x) => `<label><input type="checkbox" data-id="${esc(x.id)}" ${sel.has(x.id) ? 'checked' : ''}><i class="d ${x.registered && x.train ? '' : 'off'}"></i>${esc(label(x))}</label>`).join('') : '<div class="none">Ingen tog her</div>';
   };
   const drawLog = () => {
     $('.lg').innerHTML = log.map((m) => `<div class="m"><b>${esc(m.text)}</b><small>${hhmm(m.t)}</small>${m.to.map((r) => `<div>${esc(r.label)}: ${r.ack ? `<span class="ok">Kvitteret ${hhmm(r.ack)}</span>` : Date.now() - r.sent > 60000 ? `<span class="late">Ikke kvitteret (over 60 s)<button data-re="${m.mid}|${esc(r.id)}">Send igen</button></span>` : 'Sendt – venter på kvittering'}</div>`).join('')}</div>`).join('');
@@ -95,5 +104,7 @@ export function mountDflPanel({ net, me, put }) {
     }
   });
   net.addEventListener('brokers', drawTrains);
+  addEventListener('resize', () => { const on = innerWidth >= 1750; if (document.body.classList.contains('dfp-dock') !== on) { document.body.classList.toggle('dfp-dock', on); setTimeout(() => dispatchEvent(new Event('resize')), 0); } });
+  document.body.classList.toggle('dfp-dock', innerWidth >= 1750); setTimeout(() => dispatchEvent(new Event('resize')), 0);
   setInterval(() => { drawTrains(); if (log.length) drawLog(); }, 5000); drawTrains();
 }
