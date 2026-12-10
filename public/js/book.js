@@ -68,10 +68,12 @@ const place = () => { // DFL: mappe til venstre, telefon i midten, skærm til h�
     root.style.setProperty('--bks', String(Math.max(0.3, Math.min(1, (innerHeight - 12) / NATURAL_H, (innerWidth - ph - 40) / 452))));
     return;
   }
-  const u = Math.max(0.25, Math.min(1.4, (innerWidth - 56) / 1581, (innerHeight - 12) / NATURAL_H));
+  const u = Math.max(0.25, Math.min(1.4, (innerHeight - 12) / NATURAL_H, (innerWidth - 56) / 1673));
+  const m = Math.max(0.25, Math.min(1.4, (innerWidth - 56 - 1177 * u) / 620, (innerHeight - 60) / 540)); // skærmen er vandret og får resten af bredden
   root.style.setProperty('--bks', String(u));
+  root.style.setProperty('--mks', String(m));
   root.style.setProperty('--dfl-l', (16 + 452 * u + 12) + 'px');
-  root.style.setProperty('--dfl-r', (16 + 404 * u + 12) + 'px');
+  root.style.setProperty('--dfl-r', (16 + 620 * m + 12) + 'px');
 };
 export function closeBook() { el?.remove(); el = null; document.body.classList.remove('book-open', 'dfl3'); removeEventListener('resize', place); }
 export const bookOpen = () => !!el;

@@ -3,10 +3,10 @@ import { getNotes, setNotes } from './timetable.js';
 // Beskederne kommer på togets GSM-R-skærm (i kø hvis der er et opkald) og skal kvitteres med ✓.
 // Intet gemmes: oversigten over sendte beskeder findes kun, til siden genindlæses.
 const CSS = `
-.dfp{position:fixed;right:16px;top:50%;transform:translateY(-50%) scale(var(--bks,1));transform-origin:right center;width:404px;display:flex;flex-direction:column;align-items:center;z-index:60;font:13px Arial,sans-serif}
+.dfp{position:fixed;right:16px;top:50%;transform:translateY(-50%) scale(var(--mks,1));transform-origin:right center;width:620px;display:flex;flex-direction:column;align-items:center;z-index:60;font:13px Arial,sans-serif}
 .dfp.open{display:flex}
 .dfp .mon{width:100%;box-sizing:border-box;background:linear-gradient(#2b2e33,#17191c);border-radius:14px;padding:14px 14px 10px;box-shadow:0 10px 28px #000a,inset 0 1px 0 #ffffff22}
-.dfp .scr{background:#0a1322;color:#d6e4ff;border-radius:5px;border:2px solid #05080f;box-shadow:inset 0 0 24px #000c;padding:10px 12px;display:flex;flex-direction:column;gap:8px;height:640px;overflow:auto}
+.dfp .scr{background:#0a1322;color:#d6e4ff;border-radius:5px;border:2px solid #05080f;box-shadow:inset 0 0 24px #000c;padding:10px 12px;display:flex;flex-direction:column;gap:8px;height:400px;overflow:auto}
 .dfp .chin{display:flex;justify-content:space-between;align-items:center;padding:7px 6px 0;color:#7c828b;font:700 11px Arial,sans-serif;letter-spacing:2px}
 .dfp .led{width:8px;height:8px;border-radius:50%;background:#35d07f;box-shadow:0 0 6px #35d07f}
 .dfp .neck{width:70px;height:34px;background:linear-gradient(90deg,#1a1c1f,#34373c,#1a1c1f)}
@@ -16,7 +16,9 @@ const CSS = `
 .dfp button{padding:5px 9px;cursor:pointer}
 .dfp button:hover{background:#1f3556}
 .dfp select{padding:4px}
-.dfp .tr{max-height:150px;min-height:60px;overflow:auto;border:1px solid #1f3556;background:#07101e;border-radius:4px}
+.dfp .cols{display:grid;grid-template-columns:1fr 1fr;gap:12px;flex:1;min-height:0}.dfp .c1,.dfp .c2{display:flex;flex-direction:column;gap:8px;overflow:auto;min-height:0}
+.dfp .c1 .tr{flex:1;min-height:80px}.dfp .c2 .lg{flex:1}
+.dfp .tr{overflow:auto;border:1px solid #1f3556;background:#07101e;border-radius:4px}
 .dfp .tr label{display:flex;gap:8px;align-items:center;padding:5px 8px;border-bottom:1px solid #12203a;cursor:pointer}
 .dfp .tr label:hover{background:#0f1c33}
 .dfp .tr .d{width:8px;height:8px;border-radius:50%;background:#35d07f;flex:none}
@@ -36,6 +38,7 @@ const CSS = `
 .dfp .hint{font-size:11px;color:#6b7690}
 #dfp-tgl{position:fixed;left:112px;top:12px;z-index:70;font:13px "Segoe UI",Arial,sans-serif;padding:6px 12px;border:1px solid #999;background:#f2efe0;border-radius:4px;cursor:pointer}
 body:not(.dfl3) .dfp{display:none;right:auto;left:8px;top:48px;transform:none;width:min(404px,calc(100vw - 16px))}
+body:not(.dfl3) .dfp .cols{grid-template-columns:1fr;display:flex;flex-direction:column}
 body:not(.dfl3) .dfp.open{display:flex}
 body:not(.dfl3) .dfp .scr{height:min(620px,calc(100vh - 48px - 96px))}
 body.dfl3 #dfp-tgl{display:none}
@@ -53,15 +56,16 @@ export function mountDflPanel({ net, me, put }) {
   if (document.getElementById('dfp')) return;
   const st = document.createElement('style'); st.textContent = CSS; document.head.append(st);
   const p = document.createElement('div'); p.id = 'dfp'; p.className = 'dfp';
-  p.innerHTML = `<div class="mon"><div class="scr"><div class="net" hidden>Ingen forbindelse – beskeder når ikke frem</div>
+  p.innerHTML = `<div class="mon"><div class="scr"><div class="net" hidden>Ingen forbindelse – beskeder når ikke frem</div><div class="cols"><div class="c1">
     <h3><span>Tog</span><span><select class="zs"></select> <button data-a="all">Vælg alle</button></span></h3>
     <div class="tr"></div>
     <div class="ch">${TEMPLATES.map((t, i) => `<button data-t="${i}">${esc(t.split(' __')[0])}</button>`).join('')}</div>
+    </div><div class="c2">
     <textarea maxlength="160" placeholder="Besked til valgte tog…"></textarea>
     <div class="e"></div>
     <button class="go" data-a="send">Send besked</button>
     <div class="lg"></div>
-    <div class="hint">Beskeder gemmes ikke. Skriv dem ned i Noter, hvis de skal bruges senere.</div><div class="nt"><b>Noter</b><div class="nt-t" contenteditable="plaintext-only" spellcheck="false" data-ph="Skriv her..."></div></div></div><div class="chin"><span>DFL</span><i class="led"></i></div></div><div class="neck"></div><div class="base"></div>`;
+    <div class="hint">Beskeder gemmes ikke. Skriv dem ned i Noter, hvis de skal bruges senere.</div><div class="nt"><b>Noter</b><div class="nt-t" contenteditable="plaintext-only" spellcheck="false" data-ph="Skriv her..."></div></div></div></div></div><div class="chin"><span>DFL</span><i class="led"></i></div></div><div class="neck"></div><div class="base"></div>`;
   const tgl = document.createElement('button'); tgl.id = 'dfp-tgl'; tgl.textContent = '✉ Beskeder';
   tgl.onclick = () => p.classList.toggle('open');
   document.body.append(p, tgl);
