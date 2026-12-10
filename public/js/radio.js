@@ -4,7 +4,7 @@
 //   top key )1( and softkey 1 = call DFL, 4 = train number, 0 = zone, 11 (X) = back/cancel,
 //   12 (wedge) = volume, 13 (sun) = light/dark display, ▲▼ alone = volume, 14 (✓) = OK.
 // Texts are Danish (own translation, not from a Danish source).
-import { showTimetable, closeTimetable } from './timetable.js';
+import { showTimetable, closeTimetable, addDflNote, resetNotes } from './timetable.js';
 import { keyClick, warnTone, ringback, ringbackCall, ringbackLkf, ringing, beep, setMasterVolume } from './tones.js';
 import { resolve, pad5, padZone, numberOf } from './numbers.js';
 import { VERSION } from './update.js';
@@ -64,6 +64,12 @@ export class CabRadio {
     emergency?.addEventListener('state', () => { this.standby = false; this.home(); this.draw(); });
     try { this.light = localStorage.getItem('gsmr-light') === '1'; } catch { this.light = false; } // sun key: light/dark
     net.addEventListener('peers', () => { if (!this.ttOn()) closeTimetable(); }); // supervisor slår køreplaner fra
+    net.addEventListener('message', (e) => { // DFL sender en ændring (fx hastighedsnedsættelse) til køreplanen
+      const m = e.detail; if (m.type !== 'tt-note' || !this.registered || !m.text) return;
+      addDflNote(String(m.text).slice(0, 200), m.t);
+      if (this.visible() && this.ttOn()) showTimetable(this.me.train);
+      this.flash('Ny besked på køreplanen', 3000);
+    });
     this.volume = 3; // 1..5 – starter altid på trin 3
     this.mode = null; // 'volume' while adjusting
     this.stack = [];
@@ -386,11 +392,11 @@ export class CabRadio {
   }
 
   deregister() { // p.193
-    this.flash('Togdata afmeldes...', 4000, () => { this.net.setMe({ registered: false, train: '' }); closeTimetable(); this.flash('Afmeldt', 2000); });
+    this.flash('Togdata afmeldes...', 4000, () => { this.net.setMe({ registered: false, train: '' }); closeTimetable(); resetNotes(); this.flash('Afmeldt', 2000); });
   }
 
   forcedOff() { // p.192–193: force deregistered by someone else
-    this.net.setMe({ registered: false, train: '' }); closeTimetable();
+    this.net.setMe({ registered: false, train: '' }); closeTimetable(); resetNotes();
     this.push({ kind: 'list', title: 'Togdata', items: ['Togdata afmeldt!'], sel: 0, onEnter: () => {} });
   }
 

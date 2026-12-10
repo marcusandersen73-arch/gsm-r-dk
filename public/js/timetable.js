@@ -64,8 +64,17 @@ export function sheetHtml(train, p, rows, i, pages) {
   const foot = i < pages - 1 ? `<div class="tt-forts">(forts. ${i + 1} af ${pages})</div>` : '';
   return `<div class="tt-sheet">${head}<table><tr class="tt-h"><th>${esc(p.produkt)} ${esc(no)}</th><th>Ank</th><th>Afg</th><th>X-tog</th></tr>${body}</table>${foot}</div>`;
 }
-export const noteHtml = (p) => (p.noter?.length ? `<div class="tt-note"><b>Husk</b>${p.noter.map((n) => `<div>${esc(n)}</div>`).join('')}</div>` : '');
-const sheetsHtml = (train, p) => { const pg = paginate(p.stops); const h = pg.map((r, i) => sheetHtml(train, p, r, i, pg.length)); const last = h.pop(); return h.join('') + `<div class="tt-col">${last}${noteHtml(p)}</div>`; };
+// Ændringer fra DFL og lokomotivførerens egne noter (kun i hukommelsen; slettes ved afmelding)
+let dflNotes = [], userText = '';
+export const addDflNote = (text, t = Date.now()) => { const d = new Date(t); dflNotes.push({ text, time: String(d.getHours()).padStart(2, '0') + ':' + String(d.getMinutes()).padStart(2, '0') }); };
+export const resetNotes = () => { dflNotes = []; userText = ''; };
+export function noteHtml(p, editable = false) {
+  const items = [...(p.noter ?? []).map(esc), ...(p.live ? dflNotes.map((n) => `${esc(n.text)} <small>(ændret ${n.time})</small>`) : [])];
+  const own = editable ? `<div class="tt-own" contenteditable="plaintext-only" spellcheck="false" data-ph="Skriv her...">${esc(userText)}</div>` : (p.live && userText ? `<div class="tt-own">${esc(userText)}</div>` : '');
+  if (!items.length && !own) return '';
+  return `<div class="tt-note"><b>Husk</b>${items.map((n) => `<div class="tt-it">${n}</div>`).join('')}${own}</div>`;
+}
+const sheetsHtml = (train, p, editable = false) => { const pg = paginate(p.stops); const h = pg.map((r, i) => sheetHtml(train, p, r, i, pg.length)); const last = h.pop(); return h.join('') + `<div class="tt-col">${last}${noteHtml({ ...p, live: true }, editable)}</div>`; };
 
 export const CSS = `
 .tt-sheets{display:flex;flex-wrap:wrap;gap:12px;align-items:flex-start}
@@ -87,6 +96,8 @@ export const CSS = `
 .tt-forts{text-align:right;font-size:11px;margin-top:6px}
 .tt-col{display:flex;flex-direction:column;align-items:flex-start}
 .tt-note{background:#ffe98a;color:#3b3200;width:200px;box-sizing:border-box;padding:14px 16px;transform:rotate(-2.5deg);box-shadow:0 5px 10px #0006;font-family:"Segoe Print","Bradley Hand","Comic Sans MS",cursive;font-size:17px;line-height:1.35;margin-top:14px}
+.tt-it{margin-bottom:4px}.tt-it small{font-size:12px;opacity:.75}
+.tt-own{min-height:46px;margin-top:8px;border-top:1px dashed #3b32004d;padding-top:6px;outline:none;white-space:pre-wrap;word-break:break-word}.tt-own:empty:before{content:attr(data-ph);opacity:.45}
 .tt-note b{display:block;font-size:19px;border-bottom:1px solid #3b32004d;margin-bottom:6px}
 .tt-btns{display:flex;gap:8px;margin-bottom:8px}
 .tt-btns button{font:13px "Segoe UI",Arial,sans-serif;padding:6px 12px;border:1px solid #999;background:#f2efe0;border-radius:4px;cursor:pointer}
@@ -115,7 +126,9 @@ export function showTimetable(train) {
   if (!document.getElementById('tt-css')) { const s = document.createElement('style'); s.id = 'tt-css'; s.textContent = CSS + PANEL_CSS; document.head.append(s); }
   const pages = paginate(p.stops).length, wide = pages > 1 && innerWidth >= 1450;
   el = document.createElement('div'); el.className = 'tt-side' + (wide ? ' tt-wide' : '');
-  el.innerHTML = `<div class="tt-btns"><button data-a="tab">Åbn i ny fane</button><button data-a="print">Udskriv / PDF</button><button data-a="x">Luk</button></div><div class="tt-sheets">${sheetsHtml(train, p)}</div>`;
+  el.innerHTML = `<div class="tt-btns"><button data-a="tab">Åbn i ny fane</button><button data-a="print">Udskriv / PDF</button><button data-a="x">Luk</button></div><div class="tt-sheets">${sheetsHtml(train, p, true)}</div>`;
+  el.addEventListener('input', (e) => { if (e.target.classList?.contains('tt-own')) userText = e.target.innerText.slice(0, 400); });
+  el.addEventListener('keydown', (e) => { if (e.target.classList?.contains('tt-own')) e.stopPropagation(); });
   el.addEventListener('click', (e) => { const a = e.target.closest('button')?.dataset.a; if (a === 'tab') openTimetableTab(train); if (a === 'print') openTimetableTab(train, true); if (a === 'x') closeTimetable(); });
   document.body.append(el); document.body.classList.add('tt-open'); document.body.classList.toggle('tt-wideb', wide); return true;
 }

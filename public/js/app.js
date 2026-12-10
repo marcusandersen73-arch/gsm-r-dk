@@ -9,7 +9,7 @@ import { numberOf, padZone } from './numbers.js';
 import { unlockAudio } from './tones.js';
 import { Archive } from './archive.js';
 import { Listen } from './listen.js';
-import { openBook, refreshBook } from './book.js';
+import { openBook, refreshBook, setNoteSender } from './book.js';
 import { mountSupPanel, zoneText, logCsv } from './suppanel.js';
 import { VERSION, watchForUpdates, wantsAutostart } from './update.js';
 
@@ -95,6 +95,13 @@ $('#setup').addEventListener('submit', async (e) => {
     const ttOn = () => net.list().some((p) => p.role === 'SUP' && p.tt);
     openBook(ttOn(), true);
     net.addEventListener('peers', () => refreshBook(ttOn()));
+    setNoteSender(async (train, text) => { // ændring til et tilmeldt togs køreplan
+      const c = (x) => String(x ?? '').trim().replace(/^0+(?=\d)/, '');
+      const peer = net.list().find((p) => p.role === 'LKF' && p.registered && c(p.train) === c(train));
+      if (!peer) return `Tog ${c(train)} er ikke tilmeldt`;
+      await net.send(peer.id, 'tt-note', { text });
+      return '';
+    });
   }
   $('#btn-info').onclick = () => $('.info').classList.toggle('open');
   $('#btn-full').onclick = () => {

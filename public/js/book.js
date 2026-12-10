@@ -64,6 +64,32 @@ const place = () => { // telefonen beholder sin normale størrelse yderst til h�
 };
 export function closeBook() { el?.remove(); el = null; document.body.classList.remove('book-open'); removeEventListener('resize', place); }
 export const bookOpen = () => !!el;
+let sender = null;
+export const setNoteSender = (fn) => { sender = fn; }; // DFL: sender en ændring til et togs køreplan
+function noteDialog() {
+  if (document.getElementById('bk-dlg')) return;
+  const d = document.createElement('div'); d.id = 'bk-dlg';
+  d.style.cssText = 'position:fixed;inset:0;background:#0009;z-index:200;display:flex;align-items:center;justify-content:center';
+  d.innerHTML = `<form style="background:#f2efe0;color:#111;padding:18px 20px;border-radius:6px;width:300px;font:14px Arial,sans-serif;display:grid;gap:8px"><b style="font-size:16px">Ændring til køreplan</b>
+    <label>Tognummer<input name="t" inputmode="numeric" style="width:100%;box-sizing:border-box;padding:6px"></label>
+    <label>Hastighed (km/t)<input name="v" inputmode="numeric" style="width:100%;box-sizing:border-box;padding:6px"></label>
+    <label>Ved / strækning<input name="s" placeholder="fx Valby" style="width:100%;box-sizing:border-box;padding:6px"></label>
+    <label>Årsag (valgfri)<input name="a" placeholder="fx sporarbejde" style="width:100%;box-sizing:border-box;padding:6px"></label>
+    <div class="e" style="color:#b00;min-height:18px"></div>
+    <div style="display:flex;gap:8px;justify-content:flex-end"><button type="button" data-x style="padding:6px 12px">Annuller</button><button style="padding:6px 12px">Send</button></div></form>`;
+  const f = d.querySelector('form'), err = d.querySelector('.e');
+  d.addEventListener('keydown', (e) => e.stopPropagation());
+  d.querySelector('[data-x]').onclick = () => d.remove();
+  f.onsubmit = async (e) => {
+    e.preventDefault();
+    const g = (n) => f.elements[n].value.trim();
+    if (!g('t') || !g('v') || !g('s')) { err.textContent = 'Udfyld tog, hastighed og sted'; return; }
+    const text = `Hastighedsnedsættelse ${g('v')} km/t ved ${g('s')}${g('a') ? ` (${g('a')})` : ''}`;
+    const msg = await sender?.(g('t'), text);
+    if (msg) err.textContent = msg; else d.remove();
+  };
+  document.body.append(d); f.elements.t.focus();
+}
 export const refreshBook = (on) => el?.refresh?.(on);
 
 export function openBook(on = false, fixed = false) {
@@ -71,7 +97,7 @@ export function openBook(on = false, fixed = false) {
   if (!document.getElementById('bk-css')) { const s = document.createElement('style'); s.id = 'bk-css'; s.textContent = SHEET_CSS + CSS; document.head.append(s); }
   let pg = pages(on);
   el = document.createElement('div'); el.className = 'bk';
-  el.innerHTML = `<div class="bk-binder"><div class="bk-rings"></div><div class="bk-pocket"><div class="bk-notch"></div><div class="bk-paper"><div class="bk-cur"></div><div class="bk-edge l" data-a="prev"></div><div class="bk-edge r" data-a="next"></div></div></div></div><div class="bk-bar"><span class="bk-pos"></span>${fixed ? '' : '<button data-a="x">Luk</button>'}</div>`;
+  el.innerHTML = `<div class="bk-binder"><div class="bk-rings"></div><div class="bk-pocket"><div class="bk-notch"></div><div class="bk-paper"><div class="bk-cur"></div><div class="bk-edge l" data-a="prev"></div><div class="bk-edge r" data-a="next"></div></div></div></div><div class="bk-bar"><span class="bk-pos"></span>${fixed ? '<button data-a="note">Ændring til tog</button>' : '<button data-a="x">Luk</button>'}</div>`;
   const html = (i) => (pg[i] ?? '') + `<div class="bk-n">Side ${i + 1}</div>`;
   const paper = () => el.querySelector('.bk-paper'), curEl = () => el.querySelector('.bk-cur');
   const labels = () => {
@@ -87,6 +113,7 @@ export function openBook(on = false, fixed = false) {
   el.addEventListener('click', (e) => {
     const a = e.target.closest('[data-a]')?.dataset.a;
     if (a === 'x') return closeBook();
+    if (a === 'note') return noteDialog();
     if (a === 'prev') turn(-1); else if (a === 'next') turn(1); // man bladrer: knapper eller kanten af papiret
   });
   el.refresh = (now) => { if (now === on) return; on = now; pg = pages(on); cur = 0; draw(); };
