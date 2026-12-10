@@ -101,7 +101,7 @@ export class DeskPhone {
       // Er køreplansmappen åben, flyttes telefonen så den ikke overlapper mappen
       // (telefonen står på sin normale plads og flyttes kun lige så meget til højre, som mappen har brug for)
       const bks = parseFloat(getComputedStyle(document.documentElement).getPropertyValue('--bks')) || 1;
-      const right = document.body.classList.contains('book-open') ? Math.max(0, Math.min((r.width - 725 * sc) / 2 - 6, 16 + 452 * bks + 14 + (document.body.classList.contains('dfp-dock') ? 420 : 0) - (r.width - 725 * sc) / 2)) : 0;
+      const right = document.body.classList.contains('book-open') && !document.body.classList.contains('dfl3') ? Math.max(0, Math.min((r.width - 725 * sc) / 2 - 6, 16 + 452 * bks + 14 - (r.width - 725 * sc) / 2)) : 0;
       this.dev.style.transform = `translate(calc(-50% + ${7.5 * sc + right}px), -50%) scale(${sc})`;
     };
     this.fit = fit; new ResizeObserver(fit).observe(this.fitBox); window.addEventListener('resize', fit); fit();

@@ -99,7 +99,7 @@ $('#setup').addEventListener('submit', async (e) => {
     net.addEventListener('peers', () => refreshBook(ttOn()));
     mountDflPanel({ net, me, put: (n, t) => archive.putText(n, t) });
   }
-  if (role !== 'SUP') mountPad();
+  if (role === 'LKF') mountPad();
   $('#btn-info').onclick = () => $('.info').classList.toggle('open');
   $('#btn-full').onclick = () => {
     const d = document;
