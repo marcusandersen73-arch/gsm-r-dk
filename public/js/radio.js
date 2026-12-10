@@ -4,8 +4,8 @@
 //   top key )1( and softkey 1 = call DFL, 4 = train number, 0 = zone, 11 (X) = back/cancel,
 //   12 (wedge) = volume, 13 (sun) = light/dark display, ▲▼ alone = volume, 14 (✓) = OK.
 // Texts are Danish (own translation, not from a Danish source).
-import { showTimetable, closeTimetable, addDflNote, resetNotes } from './timetable.js';
-import { keyClick, warnTone, ringback, ringbackCall, ringbackLkf, ringing, beep, setMasterVolume } from './tones.js';
+import { showTimetable, closeTimetable } from './timetable.js';
+import { msgChime, keyClick, warnTone, ringback, ringbackCall, ringbackLkf, ringing, beep, setMasterVolume, repeat } from './tones.js';
 import { resolve, pad5, padZone, numberOf } from './numbers.js';
 import { VERSION } from './update.js';
 
@@ -64,11 +64,11 @@ export class CabRadio {
     emergency?.addEventListener('state', () => { this.standby = false; this.home(); this.draw(); });
     try { this.light = localStorage.getItem('gsmr-light') === '1'; } catch { this.light = false; } // sun key: light/dark
     net.addEventListener('peers', () => { if (!this.ttOn()) closeTimetable(); }); // supervisor slår køreplaner fra
-    net.addEventListener('message', (e) => { // DFL sender en ændring (fx hastighedsnedsættelse) til køreplanen
-      const m = e.detail; if (m.type !== 'tt-note' || !this.registered || !m.text) return;
-      addDflNote(String(m.text).slice(0, 200), m.t);
-      if (this.visible() && this.ttOn()) showTimetable(this.me.train);
-      this.flash('Ny besked på køreplanen', 3000);
+    this.inbox = []; // beskeder fra DFL i kø (kun i hukommelsen – skrives ned selv)
+    net.addEventListener('message', (e) => {
+      const m = e.detail; if (m.type !== 'dfl-msg' || !m.text) return;
+      this.inbox.push({ mid: m.mid, from: m.from, text: String(m.text).slice(0, 160), t: m.t });
+      this.note('Besked fra DFL'); this.draw();
     });
     this.volume = 3; // 1..5 – starter altid på trin 3
     this.mode = null; // 'volume' while adjusting
@@ -155,6 +155,17 @@ export class CabRadio {
   }
 
   // ---------- state helpers ----------
+  // Besked fra DFL: vises som en funktion på skærmen, men først når der ikke er et opkald (ellers står den i kø)
+  msgIn() { return !this.sup && this.inbox.length && this.phone.state === 'idle' && !this.emg?.active && !this.fail ? this.inbox[0] : null; }
+  drawMsg(m) {
+    const g = this.g; g.font = FONT; g.fillText('Besked fra DFL' + (this.inbox.length > 1 ? `  (+${this.inbox.length - 1})` : ''), SIDE + 6, TOP + 6);
+    g.font = BIG; const words = m.text.split(/\s+/), lines = []; let l = '';
+    for (const w of words) { if (g.measureText((l + ' ' + w).trim()).width > RX - SIDE - 16 && l) { lines.push(l); l = w; } else l = (l + ' ' + w).trim(); }
+    if (l) lines.push(l);
+    lines.slice(0, 6).forEach((x, i) => g.fillText(x, SIDE + 6, TOP + 32 + i * 22));
+    g.font = FONT; g.fillText('✓ = Forstået', SIDE + 6, BAR - 22);
+    this.softRow([]);
+  }
   get registered() { return !!this.me.registered; }
   push(s) { this.stack.push(this.screen); this.screen = s; this.draw(); }
   pop() { this.screen = this.stack.pop() ?? { kind: 'main' }; this.draw(); }
@@ -193,6 +204,9 @@ export class CabRadio {
     // Emergency call (red key): cannot be left; only the one who started it ends it (0 or R).
     if (this.emg?.active) { if (['s0', 'reset'].includes(k) && this.emg.canEnd) this.emg.end(); else warnTone(); return; }
     if (k === 'emg') return this.emg?.start();
+
+    const mi = this.msgIn(); // besked fra DFL: ✓ kvitterer
+    if (mi) { if (k === 's14') { this.inbox.shift(); this.net.send(mi.from, 'dfl-msg-ack', { mid: mi.mid }); this.draw(); } else warnTone(); return; }
 
     // Supervisor: nyt opkald i kø – Svar (✓/6) lytter med, Afvis (X/9/R) springer over
     const inc = this.supIn();
@@ -392,11 +406,11 @@ export class CabRadio {
   }
 
   deregister() { // p.193
-    this.flash('Togdata afmeldes...', 4000, () => { this.net.setMe({ registered: false, train: '' }); closeTimetable(); resetNotes(); this.flash('Afmeldt', 2000); });
+    this.flash('Togdata afmeldes...', 4000, () => { this.net.setMe({ registered: false, train: '' }); closeTimetable(); this.flash('Afmeldt', 2000); });
   }
 
   forcedOff() { // p.192–193: force deregistered by someone else
-    this.net.setMe({ registered: false, train: '' }); closeTimetable(); resetNotes();
+    this.net.setMe({ registered: false, train: '' }); closeTimetable();
     this.push({ kind: 'list', title: 'Togdata', items: ['Togdata afmeldt!'], sel: 0, onEnter: () => {} });
   }
 
@@ -495,10 +509,14 @@ export class CabRadio {
     g.textAlign = 'left'; g.font = FONT;
     const inc = this.supIn(), supLis = this.sup?.listening;
     const wantRing = !!inc && this.visible();
+    const wantMsg = !!this.msgIn() && this.visible() && !this.standby;
+    if (wantMsg && !this.msgTone) this.msgTone = repeat(msgChime, 8000); else if (!wantMsg && this.msgTone) { this.msgTone(); this.msgTone = null; }
+    if (this.inbox.length && !this.msgIn() && !this.standby) { g.font = SMALL; g.textAlign = 'right'; g.fillText('✉ ' + this.inbox.length, RX - 4, 20); g.textAlign = 'left'; g.font = FONT; } // venter i kø
     if (wantRing && !this.supRing) this.supRing = ringing(); else if (!wantRing && this.supRing) { this.supRing(); this.supRing = null; }
     if (this.emg?.active) this.drawEmergency(blink);
     else if (inCall) this.drawCall(st, blink);
     else if (this.fail && s.kind === 'main') this.drawFail();
+    else if (this.msgIn()) this.drawMsg(this.msgIn());
     else if (inc) this.drawSupIn(inc, blink);
     else if (supLis && s.kind === 'main') this.drawSupLis(supLis);
     else if (s.kind === 'main') this.drawMain();

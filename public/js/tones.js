@@ -50,3 +50,6 @@ export function ringbackLkf(volume = 1) {
 }
 // Incoming ring.
 export const ringing = () => repeat(() => { for (let i = 0; i < 6; i++) beep(i % 2 ? 1000 : 800, 90, 0.15, i * 100); }, 2000);
+
+// Besked fra DFL: kort tretoners klokkeslag.
+export const msgChime = () => { beep(880, 140, 0.12, 0); beep(1175, 140, 0.12, 170); beep(1480, 240, 0.1, 340); };
