@@ -130,7 +130,8 @@ $('#setup').addEventListener('submit', async (e) => {
     try { await archive.connectDrive(id); archive.driveError = null; renderRec(); archive.flush(); } catch (err) { alert('Kunne ikke forbinde Google Drev: ' + (err.message ?? err)); }
   };
   $('#drive-banner').addEventListener('click', connectGd);
-  setInterval(() => { $('#drive-banner').hidden = !archive.needsDrive; }, 5000);
+  setInterval(() => { $('#drive-banner').hidden = !archive.needsDrive; if (DEFAULT_SCRIPT && document.querySelector('.info.open') && document.activeElement?.id !== 'rec-test') renderRec(); }, 5000);
+  let testMsg = '';
   const renderRec = () => {
     updBanner();
     $('#drive-banner').hidden = !archive.needsDrive;
@@ -144,7 +145,23 @@ $('#setup').addEventListener('submit', async (e) => {
     const gid = t.gclient || '';
     const names = { download: 'Downloads', folder: 'Mine filer (mappe på computer)', drive: 'Google Drev (Google-login)', script: 'Google Drev (script)' };
     let html = '';
-    if (DEFAULT_SCRIPT) { $('#rec').innerHTML = 'Alle optagelser sendes automatisk til et fast Google Drev, hele tiden. Intet at vælge.'; return; }
+    if (DEFAULT_SCRIPT) {
+      const ls = archive.lastSent, hm = (t) => new Date(t).toLocaleTimeString('da-DK', { hour: '2-digit', minute: '2-digit', second: '2-digit' });
+      $('#rec').innerHTML = 'Alle optagelser sendes automatisk til et fast Google Drev, hele tiden. Intet at vælge.'
+        + `<br><b>Drev-status</b><br>Optagelser sendt: ${archive.saved}${archive.queue.length ? ` · ${archive.queue.length} venter` : ''}`
+        + (archive.driveError ? `<br><b style="color:#c00">Fejl: ${esc(archive.driveError)}</b>` : '')
+        + `<br>Seneste filupload: ${ls ? `${esc(ls.name)} kl. ${hm(ls.t)} – ${ls.ok ? 'afsendt' : 'FEJLEDE (' + esc(ls.err) + ')'}` : 'ingen endnu'}`
+        + `<br><button id="rec-test" class="link">Send testfil til Drev</button><span id="rec-test-res">${testMsg}</span>`
+        + `<br><small>Afsendt betyder, at siden har sendt filen. Drev svarer ikke tilbage, så tjek mappen for at se den.</small>`;
+      $('#rec-test').onclick = async () => {
+        const r = $('#rec-test-res'); testMsg = ' sender…'; r.textContent = testMsg;
+        const name = 'test-' + new Date().toISOString().slice(11, 19).replace(/:/g, '') + '.txt';
+        const ok = await archive.putText(name, 'Testfil fra GSM-R ' + new Date().toLocaleString('da-DK'));
+        testMsg = ok ? ` ${esc(name)} er sendt. Kig i sessionens mappe på Drev om lidt.` : ' kunne ikke sendes – tjek internetforbindelsen.';
+        r.innerHTML = testMsg;
+      };
+      return;
+    }
     if (chief) {
       const opts = all.map((p) => `<option value="${esc(p.id)}" ${p.id === t.id ? 'selected' : ''}>${esc(p.name)} (${esc(p.role)})${p.id === me.id ? ' – dig' : ''}</option>`).join('');
       html += `<b>Du bestemmer optagelserne</b><br><label><input type="checkbox" id="rec-on" ${me.rec ? 'checked' : ''}> Optag opkald</label>`

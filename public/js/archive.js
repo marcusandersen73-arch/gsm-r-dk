@@ -97,7 +97,8 @@ export class Archive extends EventTarget {
   // En tekstfil (opkaldslog, zoneoversigt) lægges i sessionens mappe på Drev; en fil med samme navn erstattes.
   async putText(name, text) {
     if (!DEFAULT_SCRIPT && !this.scriptUrl) return false;
-    try { await this.postToDrive(new Blob([text], { type: 'text/plain' }), name, this.sessionPath(), true); return true; } catch { return false; }
+    try { await this.postToDrive(new Blob([text], { type: 'text/plain' }), name, this.sessionPath(), true); this.lastSent = { name, t: Date.now(), ok: true }; return true; }
+    catch (err) { this.lastSent = { name, t: Date.now(), ok: false, err: String(err.message ?? err) }; return false; }
   }
 
   // En færdig optagelse fra mig selv
