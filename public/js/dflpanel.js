@@ -34,7 +34,8 @@ const CSS = `
 .dfp .net{background:#b00;color:#fff;padding:6px 8px;border-radius:4px;font-weight:700}
 .dfp .hint{font-size:11px;color:#6b7690}
 #dfp-tgl{position:fixed;left:112px;top:12px;z-index:70;font:13px "Segoe UI",Arial,sans-serif;padding:6px 12px;border:1px solid #999;background:#f2efe0;border-radius:4px;cursor:pointer}
-@media (max-width:1749px){.dfp{left:8px;top:48px;transform:none}}
+@media (max-width:1749px){.dfp{left:8px;top:48px;transform:none;width:min(404px,calc(100vw - 16px))}.dfp .scr{height:min(620px,calc(100vh - 48px - 96px))}}
+@media (max-width:1749px) and (max-height:760px){.dfp .neck,.dfp .base{display:none}.dfp .scr{height:calc(100vh - 48px - 52px)}}
 @media (min-width:1750px){.dfp{display:flex;left:calc(16px + 452px * var(--bks,1) + 16px)}#dfp-tgl{display:none}}`;
 
 const TEMPLATES = ['Hastighedsnedsættelse __ km/t ved __', 'Nedsættelse ved __ er ophævet', 'Spor ændret: kør på spor __', 'Ekstra stop ved __', 'Kør uden stop forbi __', 'Ring til DFL'];
