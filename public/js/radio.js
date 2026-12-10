@@ -67,6 +67,7 @@ export class CabRadio {
     this.inbox = []; // beskeder fra DFL i kø (kun i hukommelsen – skrives ned selv)
     net.addEventListener('message', (e) => {
       const m = e.detail; if (m.type !== 'dfl-msg' || !m.text) return;
+      if (this.inbox.some((x) => x.mid === m.mid)) return;
       this.inbox.push({ mid: m.mid, from: m.from, text: String(m.text).slice(0, 160), t: m.t });
       this.note('Besked fra DFL'); this.draw();
     });

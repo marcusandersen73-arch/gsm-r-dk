@@ -20,6 +20,9 @@ const CSS = `
 .dfp .m{background:#fff;border:1px solid #ddd;border-radius:4px;padding:5px 8px}
 .dfp .m small{color:#555;display:block}
 .dfp .ok{color:#17803d;font-weight:700}
+.dfp .late{color:#b00;font-weight:700}.dfp .late button{margin-left:6px;padding:1px 6px;font-size:12px}
+.dfp .net{background:#b00;color:#fff;padding:6px 8px;border-radius:4px;font-weight:700}
+.dfp select{padding:4px;font:13px Arial,sans-serif}
 .dfp .hint{font-size:11px;color:#666}
 #dfp-tgl{position:fixed;left:112px;top:12px;z-index:70;font:13px "Segoe UI",Arial,sans-serif;padding:6px 12px;border:1px solid #999;background:#f2efe0;border-radius:4px;cursor:pointer}
 @media (max-width:1299px){.dfp{left:8px}}
@@ -30,11 +33,12 @@ const clean = (z) => String(z ?? '').replace(/^0+(?=\d)/, '');
 const esc = (x) => String(x ?? '').replace(/[&<>"]/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]));
 const hhmm = (t) => { const d = new Date(t); return String(d.getHours()).padStart(2, '0') + ':' + String(d.getMinutes()).padStart(2, '0'); };
 
-export function mountDflPanel({ net, me }) {
+export function mountDflPanel({ net, me, put }) {
   if (document.getElementById('dfp')) return;
   const st = document.createElement('style'); st.textContent = CSS; document.head.append(st);
   const p = document.createElement('div'); p.id = 'dfp'; p.className = 'dfp';
-  p.innerHTML = `<h3><span>Tog i zone <span class="z"></span></span><button data-a="all">Vælg alle</button></h3>
+  p.innerHTML = `<div class="net" hidden>Ingen forbindelse – beskeder når ikke frem</div>
+    <h3><span>Tog</span><span><select class="zs"></select> <button data-a="all">Vælg alle</button></span></h3>
     <div class="tr"></div>
     <div class="ch">${TEMPLATES.map((t, i) => `<button data-t="${i}">${esc(t.split(' __')[0])}</button>`).join('')}</div>
     <textarea maxlength="160" placeholder="Besked til valgte tog…"></textarea>
@@ -47,17 +51,24 @@ export function mountDflPanel({ net, me }) {
   document.body.append(p, tgl);
   p.addEventListener('keydown', (e) => e.stopPropagation());
 
-  const $ = (s) => p.querySelector(s), sel = new Set(), log = [];
-  const label = (x) => (x.registered && x.train ? `Tog ${clean(x.train)}` : 'Ikke tilmeldt') + (x.num ? ` · LKF ${x.num}` : '');
-  const trains = () => net.list().filter((x) => x.role === 'LKF' && clean(x.zone) === clean(me.zone)).sort((a, b) => label(a).localeCompare(label(b), 'da', { numeric: true }));
+  const $ = (s) => p.querySelector(s), sel = new Set(), log = []; let zsel = 'mine', upT;
+  const csv = () => '\ufeffTid;Fra;Zone;Til;Besked;Kvitteret\n' + log.flatMap((m) => m.to.map((r) => [new Date(m.t).toLocaleString('da-DK'), me.name, r.zone, r.label, m.text, r.ack ? new Date(r.ack).toLocaleString('da-DK') : ''].map((x) => `"${String(x ?? '').replace(/"/g, '""')}"`).join(';'))).join('\n');
+  const upload = () => { if (log.length) put?.('beskeder.csv', csv()); };
+  const label = (x) => (x.registered && x.train ? `Tog ${clean(x.train)}` : 'Ikke tilmeldt') + (x.num ? ` · LKF ${x.num}` : '') + (zsel === 'mine' ? '' : ` · zone ${String(x.zone).padStart(2, '0')}`);
+  const lkf = () => net.list().filter((x) => x.role === 'LKF' && x.zone != null);
+  const trains = () => lkf().filter((x) => zsel === 'all' || clean(x.zone) === clean(zsel === 'mine' ? me.zone : zsel)).sort((a, b) => label(a).localeCompare(label(b), 'da', { numeric: true }));
 
   const drawTrains = () => {
     const l = trains(); for (const id of [...sel]) if (!l.some((x) => x.id === id)) sel.delete(id);
-    $('.z').textContent = String(me.zone ?? '');
-    $('.tr').innerHTML = l.length ? l.map((x) => `<label><input type="checkbox" data-id="${esc(x.id)}" ${sel.has(x.id) ? 'checked' : ''}>${esc(label(x))}</label>`).join('') : '<div class="none">Ingen tog i zonen</div>';
+    const zones = [...new Set(lkf().map((x) => clean(x.zone)))].sort((a, b) => a - b), cur = zsel;
+    $('.zs').innerHTML = `<option value="mine">Min zone (${esc(me.zone)})</option><option value="all">Alle zoner</option>` + zones.filter((z) => z !== clean(me.zone)).map((z) => `<option value="${z}">Zone ${z.padStart(2, '0')}</option>`).join('');
+    $('.zs').value = [...$('.zs').options].some((o) => o.value === cur) ? cur : 'mine'; zsel = $('.zs').value;
+    $('.net').hidden = net.brokerCount().up > 0;
+    $('.tr').innerHTML = l.length ? l.map((x) => `<label><input type="checkbox" data-id="${esc(x.id)}" ${sel.has(x.id) ? 'checked' : ''}>${esc(label(x))}</label>`).join('') : '<div class="none">Ingen tog her</div>';
   };
   const drawLog = () => {
-    $('.lg').innerHTML = log.map((m) => `<div class="m"><b>${esc(m.text)}</b><small>${hhmm(m.t)}</small>${m.to.map((r) => `<div>${esc(r.label)}: ${r.ack ? `<span class="ok">Kvitteret ${hhmm(r.ack)}</span>` : 'Sendt – ikke kvitteret'}</div>`).join('')}</div>`).join('');
+    $('.lg').innerHTML = log.map((m) => `<div class="m"><b>${esc(m.text)}</b><small>${hhmm(m.t)}</small>${m.to.map((r) => `<div>${esc(r.label)}: ${r.ack ? `<span class="ok">Kvitteret ${hhmm(r.ack)}</span>` : Date.now() - r.sent > 60000 ? `<span class="late">Ikke kvitteret (over 60 s)<button data-re="${m.mid}|${esc(r.id)}">Send igen</button></span>` : 'Sendt – venter på kvittering'}</div>`).join('')}</div>`).join('');
+    clearTimeout(upT); upT = setTimeout(upload, 2000);
   };
   net.addEventListener('peers', drawTrains);
   net.addEventListener('message', (e) => {
@@ -65,9 +76,10 @@ export function mountDflPanel({ net, me }) {
     const entry = log.find((x) => x.mid === m.mid), r = entry?.to.find((x) => x.id === m.from);
     if (r) { r.ack = m.t ?? Date.now(); drawLog(); }
   });
-  p.addEventListener('change', (e) => { const id = e.target.dataset?.id; if (id) { e.target.checked ? sel.add(id) : sel.delete(id); } });
+  p.addEventListener('change', (e) => { if (e.target.classList?.contains('zs')) { zsel = e.target.value; sel.clear(); return drawTrains(); } const id = e.target.dataset?.id; if (id) { e.target.checked ? sel.add(id) : sel.delete(id); } });
   p.addEventListener('click', async (e) => {
     const b = e.target.closest('button'); if (!b) return;
+    if (b.dataset.re) { const [mid, id] = b.dataset.re.split('|'), m = log.find((x) => x.mid === mid); if (m) { await net.send(id, 'dfl-msg', { mid, text: m.text }); const r = m.to.find((x) => x.id === id); if (r) r.sent = Date.now(); drawLog(); } return; }
     if (b.dataset.t != null) { const ta = $('textarea'); ta.value = TEMPLATES[b.dataset.t]; const i = ta.value.indexOf('__'); ta.focus(); if (i >= 0) ta.setSelectionRange(i, i + 2); return; }
     if (b.dataset.a === 'all') { const l = trains(); const every = l.length && l.every((x) => sel.has(x.id)); l.forEach((x) => (every ? sel.delete(x.id) : sel.add(x.id))); return drawTrains(); }
     if (b.dataset.a === 'send') {
@@ -76,10 +88,12 @@ export function mountDflPanel({ net, me }) {
       if (!text || /__/.test(text)) return void ($('.e').textContent = 'Udfyld beskeden');
       $('.e').textContent = '';
       const mid = crypto.randomUUID();
-      log.unshift({ mid, text, t: Date.now(), to: to.map((x) => ({ id: x.id, label: label(x) })) });
+      if (net.brokerCount().up === 0) return void ($('.e').textContent = 'Ingen forbindelse – beskeden kan ikke sendes');
+      log.unshift({ mid, text, t: Date.now(), to: to.map((x) => ({ id: x.id, label: label(x), zone: String(x.zone).padStart(2, '0'), sent: Date.now() })) });
       await Promise.all(to.map((x) => net.send(x.id, 'dfl-msg', { mid, text })));
       $('textarea').value = ''; drawLog();
     }
   });
-  setInterval(drawTrains, 5000); drawTrains();
+  net.addEventListener('brokers', drawTrains);
+  setInterval(() => { drawTrains(); if (log.length) drawLog(); }, 5000); drawTrains();
 }

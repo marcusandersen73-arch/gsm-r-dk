@@ -97,7 +97,7 @@ $('#setup').addEventListener('submit', async (e) => {
     const ttOn = () => net.list().some((p) => p.role === 'SUP' && p.tt);
     openBook(ttOn(), true);
     net.addEventListener('peers', () => refreshBook(ttOn()));
-    mountDflPanel({ net, me });
+    mountDflPanel({ net, me, put: (n, t) => archive.putText(n, t) });
   }
   if (role !== 'SUP') mountPad();
   $('#btn-info').onclick = () => $('.info').classList.toggle('open');
