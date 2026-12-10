@@ -42,9 +42,11 @@ body:not(.dfl3) .dfp .cols{grid-template-columns:1fr;display:flex;flex-direction
 body:not(.dfl3) .dfp.open{display:flex}
 body:not(.dfl3) .dfp .scr{height:min(620px,calc(100vh - 48px - 96px))}
 body.dfl3 #dfp-tgl{display:none}
-.dfp .nt{background:#ffe98a;color:#3b3200;border-radius:2px;padding:8px 10px;font:15px/1.3 "Segoe Print","Bradley Hand","Comic Sans MS",cursive}
+.dfp .mon{position:relative}
+.dfp .nt{position:absolute;left:22px;top:calc(100% - 6px);width:210px;box-sizing:border-box;z-index:3;background:#ffe98a;color:#3b3200;padding:14px 12px 10px;transform:rotate(-2deg);transform-origin:top center;box-shadow:0 6px 10px #0007;font:15px/1.3 "Segoe Print","Bradley Hand","Comic Sans MS",cursive}
+.dfp .nt .tape{position:absolute;top:-8px;left:50%;margin-left:-28px;width:56px;height:16px;background:#ffffffa0;box-shadow:0 1px 2px #0004;transform:rotate(2deg)}
 .dfp .nt b{display:block;border-bottom:1px solid #3b32004d;margin-bottom:4px}
-.dfp .nt-t{min-height:54px;max-height:110px;overflow:auto;outline:none;white-space:pre-wrap;word-break:break-word}
+.dfp .nt-t{min-height:60px;max-height:120px;overflow:auto;outline:none;white-space:pre-wrap;word-break:break-word}
 .dfp .nt-t:empty:before{content:attr(data-ph);opacity:.45}`;
 
 const TEMPLATES = ['Hastighedsnedsættelse __ km/t ved __', 'Nedsættelse ved __ er ophævet', 'Spor ændret: kør på spor __', 'Ekstra stop ved __', 'Kør uden stop forbi __', 'Ring til DFL'];
@@ -65,7 +67,7 @@ export function mountDflPanel({ net, me, put }) {
     <div class="e"></div>
     <button class="go" data-a="send">Send besked</button>
     <div class="lg"></div>
-    <div class="hint">Beskeder gemmes ikke. Skriv dem ned i Noter, hvis de skal bruges senere.</div><div class="nt"><b>Noter</b><div class="nt-t" contenteditable="plaintext-only" spellcheck="false" data-ph="Skriv her..."></div></div></div></div></div><div class="chin"><span>DFL</span><i class="led"></i></div></div><div class="neck"></div><div class="base"></div>`;
+    <div class="hint">Beskeder gemmes ikke. Skriv dem ned i Noter, hvis de skal bruges senere.</div></div></div></div><div class="chin"><span>DFL</span><i class="led"></i></div><div class="nt"><i class="tape"></i><b>Noter</b><div class="nt-t" contenteditable="plaintext-only" spellcheck="false" data-ph="Skriv her..."></div></div></div><div class="neck"></div><div class="base"></div>`;
   const tgl = document.createElement('button'); tgl.id = 'dfp-tgl'; tgl.textContent = '✉ Beskeder';
   tgl.onclick = () => p.classList.toggle('open');
   document.body.append(p, tgl);
