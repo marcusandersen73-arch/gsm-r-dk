@@ -101,10 +101,11 @@ body.tt-open.tt-wideb main#app{left:780px}
 let el;
 export function closeTimetable() { el?.remove(); el = null; document.body.classList.remove('tt-open', 'tt-wideb'); }
 
-export function openTimetableTab(train) {
+export function openTimetableTab(train, print = false) {
   const p = planFor(train); if (!p) return;
   const w = window.open('', '_blank'); if (!w) return;
-  w.document.write(`<!doctype html><meta charset="utf-8"><title>Køreplan ${esc(p.produkt)} ${esc(clean(train))}</title><style>body{margin:0;background:#000;padding:16px}${CSS}@media print{body{background:#fff;padding:0}.tt-sheet{box-shadow:none;break-inside:avoid}}</style><div class="tt-sheets">${sheetsHtml(train, p)}</div>`);
+  w.document.write(`<!doctype html><meta charset="utf-8"><title>Køreplan ${esc(p.produkt)} ${esc(clean(train))}</title><style>body{margin:0;background:#000;padding:16px}${CSS}@media print{body{background:#fff;padding:0}.tt-sheet{box-shadow:none;break-inside:avoid}.no-print{display:none}}.no-print{margin:0 0 12px}.no-print button{font:14px sans-serif;padding:8px 14px;cursor:pointer}</style><div class="no-print"><button onclick="print()">Udskriv / gem som PDF</button></div><div class="tt-sheets">${sheetsHtml(train, p)}</div>`);
+  if (print) setTimeout(() => w.print(), 400);
   w.document.close();
 }
 
@@ -114,7 +115,7 @@ export function showTimetable(train) {
   if (!document.getElementById('tt-css')) { const s = document.createElement('style'); s.id = 'tt-css'; s.textContent = CSS + PANEL_CSS; document.head.append(s); }
   const pages = paginate(p.stops).length, wide = pages > 1 && innerWidth >= 1450;
   el = document.createElement('div'); el.className = 'tt-side' + (wide ? ' tt-wide' : '');
-  el.innerHTML = `<div class="tt-btns"><button data-a="tab">Åbn i ny fane</button><button data-a="x">Luk</button></div><div class="tt-sheets">${sheetsHtml(train, p)}</div>`;
-  el.addEventListener('click', (e) => { const a = e.target.closest('button')?.dataset.a; if (a === 'tab') openTimetableTab(train); if (a === 'x') closeTimetable(); });
+  el.innerHTML = `<div class="tt-btns"><button data-a="tab">Åbn i ny fane</button><button data-a="print">Udskriv / PDF</button><button data-a="x">Luk</button></div><div class="tt-sheets">${sheetsHtml(train, p)}</div>`;
+  el.addEventListener('click', (e) => { const a = e.target.closest('button')?.dataset.a; if (a === 'tab') openTimetableTab(train); if (a === 'print') openTimetableTab(train, true); if (a === 'x') closeTimetable(); });
   document.body.append(el); document.body.classList.add('tt-open'); document.body.classList.toggle('tt-wideb', wide); return true;
 }
