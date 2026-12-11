@@ -40,7 +40,7 @@ main { display: flex; flex-wrap: wrap; gap: 16px; padding: 16px; justify-content
 body.running { overflow: hidden; background: #000; }
 body.running main#app { position: fixed; inset: 0; padding: 0; display: block; }
 body.running #device { position: absolute; inset: 0; display: grid; place-items: center; overflow: auto; }
-body.running .info { position: fixed; top: 48px; right: 8px; z-index: 10; background: #1e2125f2; border: 1px solid #444; border-radius: 10px; padding: 10px 14px; max-width: min(320px, 90vw); display: none; }
+body.running .info { position: fixed; top: 48px; right: 8px; z-index: 300; background: #1e2125f2; border: 1px solid #444; border-radius: 10px; padding: 10px 14px; max-width: min(320px, 90vw); display: none; }
 body.running .info.open { display: block; }
 .toolbar { position: fixed; top: 8px; right: 8px; z-index: 11; display: flex; gap: 6px; }
 .toolbar button { width: 34px; height: 34px; border-radius: 8px; border: 1px solid #555; background: #222a; color: #ddd; font-size: 17px; line-height: 1; padding: 0; }
