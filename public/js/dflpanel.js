@@ -42,7 +42,10 @@ body:not(.dfl3) .dfp .cols{grid-template-columns:1fr;display:flex;flex-direction
 body:not(.dfl3) .dfp.open{display:flex}
 body:not(.dfl3) .dfp .scr{height:min(620px,calc(100vh - 48px - 96px))}
 body.dfl3 #dfp-tgl{display:none}
-body.dfl3 .info{right:calc(16px + 620px * var(--mks,1) + 12px)}
+body.dfl3 .info{width:max-content;max-width:min(640px,calc(100vw - 24px));column-count:2;column-gap:18px;font-size:12px;line-height:1.3;padding:8px 12px}
+body.dfl3 .info>*{break-inside:avoid}
+body.dfl3 .info #rec{border-right:1px solid #444;padding-right:12px}
+body.dfl3 .info small,body.dfl3 .info ul{display:none}
 .dfp .mon{position:relative}
 .dfp .nt{position:absolute;left:22px;top:calc(100% - 6px);width:210px;box-sizing:border-box;z-index:3;background:#ffe98a;color:#3b3200;padding:14px 12px 10px;transform:rotate(-2deg);transform-origin:top center;box-shadow:0 6px 10px #0007;font:15px/1.3 "Segoe Print","Bradley Hand","Comic Sans MS",cursive}
 .dfp .nt .tape{position:absolute;top:-8px;left:50%;margin-left:-28px;width:56px;height:16px;background:#ffffffa0;box-shadow:0 1px 2px #0004;transform:rotate(2deg)}
