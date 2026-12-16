@@ -11,11 +11,13 @@ import { Archive } from './archive.js';
 import { Listen } from './listen.js';
 import { openBook, refreshBook } from './book.js';
 import { mountPad } from './pad.js';
+import { loadPlans } from './timetable.js';
 import { mountDflPanel } from './dflpanel.js';
 import { mountSupPanel, zoneText, logCsv } from './suppanel.js';
 import { VERSION, watchForUpdates, wantsAutostart } from './update.js';
 
 const $ = (s) => document.querySelector(s);
+const plansLoaded = loadPlans(); // køreplaner fra data/*.csv
 window.gsmrLoaded = true;
 const params = new URLSearchParams(location.search);
 const testTone = params.has('testtone');
@@ -96,6 +98,7 @@ $('#setup').addEventListener('submit', async (e) => {
   if (role === 'DFL') { // køreplansbogen er altid fremme for DFL, men tom når køreplaner er slået fra
     const ttOn = () => net.list().some((p) => p.role === 'SUP' && p.tt);
     openBook(ttOn(), true);
+    plansLoaded.then(() => refreshBook(ttOn()));
     net.addEventListener('peers', () => refreshBook(ttOn()));
     mountDflPanel({ net, me, put: (n, t) => archive.putText(n, t) });
   }
