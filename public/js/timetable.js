@@ -99,7 +99,7 @@ export function sheetHtml(train, p, rows, i, pages) {
     ? `<div class="tt-top"><b>Tjenestekøreplan Øst</b><span>K-${p.side}</span></div>
        <div class="tt-title">${esc(p.produkt)} ${esc(no)}</div><div class="tt-op">${esc(p.op)}</div><div class="tt-route">${esc(p.rute)}</div>
        <div class="tt-sec"><div class="tt-lab">Kører:</div><div class="tt-row"><span>${esc(seg)}</span><span>${esc(p.koerer)}</span></div></div>
-       ${p.type ? `<div class="tt-sec"><div class="tt-lab">Togart:</div><div class="tt-row"><span>${esc(seg)}</span><span>${esc(p.type)}</span></div></div>` : ''}
+       <div class="tt-sec"><div class="tt-lab">Togart:</div><div class="tt-row"><span>${esc(seg)}</span><span>${esc(p.type)}</span></div></div>
        <div class="tt-sec"><div class="tt-lab">Hast km/t:</div><div class="tt-row"><span>${esc(seg)}</span><span>${p.vmax}</span></div></div>`
     : `<div class="tt-top"><span></span><span>K-${p.side}</span></div>`;
   const foot = i < pages - 1 ? `<div class="tt-forts">(forts. ${i + 1} af ${pages})</div>` : '';
