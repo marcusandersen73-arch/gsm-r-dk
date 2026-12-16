@@ -23,7 +23,7 @@ export const PLANS = {
 
 // ---- Køreplaner fra CSV-filer i data/ (listen står i data/index.txt, ét filnavn pr. linje) ----
 // Kolonner: station, ank, afg, tog type, maks hast, køredage (vises ikke). Valgfrie kolonner: tog, produkt, kode, strækning, noter.
-// Tognummer: kolonnen "tog", ellers tallet i filnavnet (tidsplan_1.csv = tog 1). Station med "X " foran og ens ank/afg vises som gennemkørende.
+// Tognummer: kolonnen "tog nr" (fx "RE 2749"; flere tog kan stå i samme fil), ellers tallet i filnavnet. Station med "X " foran og ens ank/afg vises som gennemkørende.
 const tid = (s) => { const m = /(\d{1,2}):(\d\d)(?::(\d\d))?/.exec(String(s ?? '')); return m ? `${m[1].padStart(2, '0')}:${m[2]}${+m[3] >= 30 ? '½' : ''}` : null; };
 function parseCsv(txt) {
   const lines = txt.replace(/^\ufeff/, '').split(/\r?\n/).filter((l) => l.trim());
@@ -32,28 +32,32 @@ function parseCsv(txt) {
   const head = cells(lines[0]).map((h) => h.toLowerCase());
   return lines.slice(1).map((l) => { const c = cells(l), r = {}; head.forEach((h, i) => (r[h] = c[i] ?? '')); return r; });
 }
-export function planFromCsv(txt, fileName = '') {
-  const rows = parseCsv(txt).filter((r) => r.station); if (!rows.length) return null;
-  const train = clean(rows.find((r) => r.tog)?.tog ?? /(\d+)/.exec(fileName)?.[1] ?? '');
-  const stops = rows.map((r) => {
-    let a = tid(r.ank), g = tid(r.afg);
-    if (/^X\s/i.test(r.station) && a && a === g) a = null; // gennemkørende/teknisk station: kun afgang
-    return S(r.station, r.kode ?? '', a, g);
+export function plansFromCsv(txt, fileName = '') {
+  const rows = parseCsv(txt).filter((r) => r.station); if (!rows.length) return [];
+  const key = (r) => r['tog nr'] ?? r.tog ?? r.tognr ?? '';
+  const groups = new Map();
+  for (const r of rows) { const k = String(key(r)).trim() || /(\d+)/.exec(fileName)?.[1] || ''; (groups.get(k) ?? groups.set(k, []).get(k)).push(r); }
+  return [...groups].map(([k, rs]) => {
+    const m = /^\s*([A-Za-zÆØÅæøå]*)\s*0*(\d+)\s*$/.exec(k), train = clean(m ? m[2] : k), prod = m?.[1]?.toUpperCase() ?? '';
+    const stops = rs.map((r) => {
+      let a = tid(r.ank), g = tid(r.afg);
+      if (/^X\s/i.test(r.station) && a && a === g) a = null; // gennemkørende/teknisk station: kun afgang
+      return S(r.station, r.kode ?? '', a, g);
+    });
+    const vm = Math.max(0, ...rs.map((r) => parseInt(r['maks hast'], 10) || 0));
+    const pick = (c) => rs.find((r) => r[c])?.[c] ?? '';
+    return [train, {
+      produkt: pick('produkt') || prod, op: pick('operatør') || 'DSB', type: pick('tog type'), vmax: vm || '', side: 26, koerer: 'daglig.',
+      rute: pick('strækning') || `${stops[0][0]} - ${stops.at(-1)[0]}`,
+      stops, noter: pick('noter') ? pick('noter').split('|').map((x) => x.trim()) : [],
+    }];
   });
-  const vm = Math.max(0, ...rows.map((r) => parseInt(r['maks hast'], 10) || 0));
-  const pick = (k) => rows.find((r) => r[k])?.[k] ?? '';
-  return [train, {
-    produkt: pick('produkt'), op: pick('operatør') || 'DSB', type: pick('tog type'), vmax: vm || '', side: 26, koerer: 'daglig.',
-    rute: pick('strækning') || `${stops[0][0]} - ${stops.at(-1)[0]}`,
-    stops, noter: pick('noter') ? pick('noter').split('|').map((x) => x.trim()) : [],
-  }];
 }
 export async function loadPlans() {
   try {
     const idx = await (await fetch('data/index.txt', { cache: 'no-cache' })).text();
     for (const f of idx.split(/\r?\n/).map((x) => x.trim()).filter(Boolean)) {
-      const p = planFromCsv(await (await fetch('data/' + encodeURIComponent(f), { cache: 'no-cache' })).text(), f);
-      if (p?.[0]) PLANS[p[0]] = p[1];
+      for (const [tr, p] of plansFromCsv(await (await fetch('data/' + encodeURIComponent(f), { cache: 'no-cache' })).text(), f)) if (tr) PLANS[tr] = p;
     }
   } catch { /* uden filer bruges kun de indbyggede planer */ }
 }
