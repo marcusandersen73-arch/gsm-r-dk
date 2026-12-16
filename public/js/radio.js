@@ -387,7 +387,7 @@ export class CabRadio {
   }
 
   // Et tognummer kan kun bruges af ét tog ad gangen: er det optaget af en anden, afvises tilmeldingen.
-  ttOn() { return !!this.me.tt || this.net.list().some((p) => p.role === 'SUP' && p.tt); } // køreplaner slås til af en supervisor
+  ttOn() { return true; } // køreplaner er altid slået til
   takenBy() { return this.net.list().find((p) => p.role === 'LKF' && p.id !== this.me.id && p.registered && p.train && p.train === this.me.train); }
 
   busyTrain(taken) {

@@ -96,7 +96,7 @@ $('#setup').addEventListener('submit', async (e) => {
   // Full-screen app: the radio/phone fills the window; info behind the ☰ button.
   document.body.classList.add('running', role.toLowerCase());
   if (role === 'DFL') { // køreplansbogen er altid fremme for DFL, men tom når køreplaner er slået fra
-    const ttOn = () => net.list().some((p) => p.role === 'SUP' && p.tt);
+    const ttOn = () => true; // køreplaner er altid slået til
     openBook(ttOn(), true);
     plansLoaded.then(() => refreshBook(ttOn()));
     net.addEventListener('peers', () => refreshBook(ttOn()));
@@ -241,10 +241,9 @@ $('#setup').addEventListener('submit', async (e) => {
     };
     const draw = () => {
       const cur = listen.listening;
-      bar.innerHTML = `<button data-v="radio" class="${view === 'radio' ? 'on' : ''}">GSM-R</button><button data-v="phone" class="${view === 'phone' ? 'on' : ''}">Telefon</button><button data-v="tt" class="${me.tt ? 'on' : ''}" title="Køreplaner til alle LKF og DFL">Køreplaner: ${me.tt ? 'til' : 'fra'}</button><button data-v="log">Opkaldslog</button><button data-v="zones">Zoner</button><button data-v="nod" class="${listen.autoNod ? 'on' : ''}" title="Tag nødopkald automatisk">Auto nød: ${listen.autoNod ? 'til' : 'fra'}</button>`
+      bar.innerHTML = `<button data-v="radio" class="${view === 'radio' ? 'on' : ''}">GSM-R</button><button data-v="phone" class="${view === 'phone' ? 'on' : ''}">Telefon</button><button data-v="log">Opkaldslog</button><button data-v="zones">Zoner</button><button data-v="nod" class="${listen.autoNod ? 'on' : ''}" title="Tag nødopkald automatisk">Auto nød: ${listen.autoNod ? 'til' : 'fra'}</button>`
         + (cur ? `<span class="sup-chip ${cur.state === 'failed' ? 'bad' : ''}">🎧 ${cur.state === 'listening' ? 'Lytter med' : cur.state === 'failed' ? 'Kunne ikke forbinde' : 'Forbinder…'}: ${esc(cur.info.a)} → ${esc(cur.info.b)} ${cur.state === 'listening' && cur.mic ? `<button data-v="talk" class="${cur.talking ? 'on' : ''}">${cur.talking ? '🎤 Taler – stop' : '🎤 Bryd ind'}</button>` : ''}<button data-v="kill">✕ Afbryd opkald</button>${listen.pending() ? `<button data-v="next">▶ ${1 + (listen.pending().more ?? 0)} venter – tag næste</button>` : ''}<button data-v="stop">■ Stop</button></span>` : '');
       bar.querySelectorAll('button').forEach((b) => b.onclick = () => {
-        if (b.dataset.v === 'tt') { net.setMe({ tt: !me.tt }); try { localStorage.setItem('gsmr-tt', me.tt ? '1' : '0'); } catch {} return draw(); }
         if (b.dataset.v === 'log' || b.dataset.v === 'zones') return supPanel.open(b.dataset.v);
         if (b.dataset.v === 'next') return listen.accept();
         if (b.dataset.v === 'nod') return listen.setAutoNod(!listen.autoNod);
