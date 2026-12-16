@@ -99,7 +99,7 @@ export function sheetHtml(train, p, rows, i, pages) {
     ? `<div class="tt-top"><b>Tjenestekøreplan Øst</b><span>K-${p.side}</span></div>
        <div class="tt-title">${esc(p.produkt)} ${esc(no)}</div><div class="tt-op">${esc(p.op)}</div><div class="tt-route">${esc(p.rute)}</div>
        <div class="tt-sec"><div class="tt-lab">Kører:</div><div class="tt-row"><span>${esc(seg)}</span><span>${esc(p.koerer)}</span></div></div>
-       <div class="tt-sec"><div class="tt-lab">Togart:</div><div class="tt-row"><span>${esc(seg)}</span><span>${esc(p.type)}</span></div></div>
+       ${p.type ? `<div class="tt-sec"><div class="tt-lab">Togart:</div><div class="tt-row"><span>${esc(seg)}</span><span>${esc(p.type)}</span></div></div>` : ''}
        <div class="tt-sec"><div class="tt-lab">Hast km/t:</div><div class="tt-row"><span>${esc(seg)}</span><span>${p.vmax}</span></div></div>`
     : `<div class="tt-top"><span></span><span>K-${p.side}</span></div>`;
   const foot = i < pages - 1 ? `<div class="tt-forts">(forts. ${i + 1} af ${pages})</div>` : '';
@@ -126,7 +126,7 @@ export const CSS = `
 .tt-op{margin-top:2px}.tt-route{margin-bottom:8px}
 .tt-sec{border-top:1px solid #333;padding:5px 0}
 .tt-lab{margin-bottom:2px}
-.tt-row{display:grid;grid-template-columns:62px 1fr;gap:8px;font-size:13px}
+.tt-row{display:flex;gap:14px;font-size:13px}.tt-row span:first-child{white-space:nowrap;min-width:62px}
 .tt-sheet table{width:100%;border-collapse:collapse;border-top:1px solid #333;margin-top:2px;font-variant-numeric:tabular-nums}
 .tt-sheet th{font-size:12px;font-weight:400;border-bottom:1px solid #333;padding:4px 3px;text-align:right}
 .tt-sheet td{padding:2px 3px;text-align:right;white-space:nowrap}
@@ -150,8 +150,8 @@ body.tt-open main#app{left:404px}
 body.tt-open.tt-wideb main#app{left:780px}
 @media (max-width:1000px){.tt-side,.tt-side.tt-wide{left:0;right:0;top:auto;bottom:0;transform:none;width:auto;max-height:46vh;padding:0 8px}body.tt-open main#app,body.tt-open.tt-wideb main#app{left:0;bottom:46vh}}`;
 
-let el;
-export function closeTimetable() { el?.remove(); el = null; document.body.classList.remove('tt-open', 'tt-wideb'); dispatchEvent(new Event('notes-sync')); }
+let el, fitFn;
+export function closeTimetable() { el?.remove(); el = null; if (fitFn) removeEventListener('resize', fitFn); fitFn = null; document.body.classList.remove('tt-open', 'tt-wideb'); dispatchEvent(new Event('notes-sync')); }
 
 export function openTimetableTab(train, print = false) {
   const p = planFor(train); if (!p) return;
@@ -171,5 +171,8 @@ export function showTimetable(train) {
   el.addEventListener('input', (e) => { if (e.target.classList?.contains('tt-own')) setNotes(e.target.innerText); });
   el.addEventListener('keydown', (e) => { if (e.target.classList?.contains('tt-own')) e.stopPropagation(); });
   el.addEventListener('click', (e) => { const a = e.target.closest('button')?.dataset.a; if (a === 'tab') openTimetableTab(train); if (a === 'print') openTimetableTab(train, true); if (a === 'x') closeTimetable(); });
-  document.body.append(el); document.body.classList.add('tt-open'); document.body.classList.toggle('tt-wideb', wide); return true;
+  document.body.append(el); document.body.classList.add('tt-open'); document.body.classList.toggle('tt-wideb', wide);
+  // Papiret skal ikke scrolle: det skaleres, så hele arket er der
+  fitFn = () => { if (!el) return; if (innerWidth <= 1000) { el.style.cssText = ''; return; } el.style.maxHeight = 'none'; el.style.overflow = 'visible'; el.style.transformOrigin = 'left center'; el.style.transform = 'translateY(-50%)'; const h = el.offsetHeight; el.style.transform = `translateY(-50%) scale(${Math.min(1, (innerHeight - 16) / h)})`; };
+  addEventListener('resize', fitFn); fitFn(); setTimeout(fitFn, 50); return true;
 }
