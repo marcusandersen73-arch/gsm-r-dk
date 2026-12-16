@@ -5,7 +5,7 @@
 const S = (n, c, a, g) => [n, c, a, g];
 export const PLANS = {
   '42': {
-    produkt: 'IC', op: 'DSB', type: 'MF', vmax: 180, rute: 'København H - Odense', side: 26,
+    produkt: 'IC', op: 'DSB', type: 'MF', vmax: 180, rute: 'København H - Odense', side: 27,
     koerer: 'daglig.',
     stops: [
       S('København H', 'KH', null, '08:12'), S('Valby', 'VAL', null, '08:17'), S('Glostrup', 'GL', null, '08:21½'),
@@ -47,7 +47,7 @@ export function plansFromCsv(txt, fileName = '') {
     const vm = Math.max(0, ...rs.map((r) => parseInt(r['maks hast'], 10) || 0));
     const pick = (c) => rs.find((r) => r[c])?.[c] ?? '';
     return [train, {
-      produkt: pick('produkt') || prod, op: pick('operatør') || 'DSB', type: pick('tog type'), vmax: vm || '', side: 26, koerer: 'daglig.',
+      produkt: pick('produkt') || prod, op: pick('operatør') || 'DSB', type: pick('tog type'), vmax: vm || '', side: 27, koerer: 'daglig.',
       rute: pick('strækning') || `${stops[0][0]} - ${stops.at(-1)[0]}`,
       stops, noter: pick('noter') ? pick('noter').split('|').map((x) => x.trim()) : [],
     }];
