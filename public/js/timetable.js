@@ -3,23 +3,7 @@
 // Stationsrække: [navn, kode, ankomst, afgang]. Ankomst null = gennemkørende/teknisk station (kun afgang vises).
 // Tider skrives 'tt:mm' eller 'tt:mm½' (halve minutter).
 const S = (n, c, a, g) => [n, c, a, g];
-export const PLANS = {
-  '42': {
-    produkt: 'IC', op: 'DSB', type: 'MF', vmax: 180, rute: 'København H - Odense', side: 27,
-    koerer: 'daglig.',
-    stops: [
-      S('København H', 'KH', null, '08:12'), S('Valby', 'VAL', null, '08:17'), S('Glostrup', 'GL', null, '08:21½'),
-      S('Høje Taastrup', 'HTÅ', '08:25', '08:26'), S('Hedehusene', 'HH', null, '08:29'), S('Trekroner', 'TRK', null, '08:32'),
-      S('Roskilde', 'RO', '08:35', '08:37'), S('Viby Sj', 'VY', null, '08:42½'), S('Borup', 'BO', null, '08:45'),
-      S('Kværkeby', 'KY', null, '08:48'), S('Ringsted', 'RG', '08:51', '08:52½'), S('Fjenneslev', 'FJ', null, '08:56'),
-      S('Sorø', 'SO', '08:59', '09:00'), S('Slagelse', 'SG', '09:07', '09:09'), S('Forlev', 'FO', null, '09:13'),
-      S('Korsør', 'KØ', '09:17', '09:19'), S('Sprogø', 'SPR', null, '09:25'), S('Nyborg', 'NG', '09:31½', '09:33'),
-      S('Hjulby', 'JU', null, '09:38'), S('Ullerslev', 'UV', null, '09:41½'), S('Langeskov', 'LV', null, '09:44'),
-      S('Marslev', 'MV', null, '09:46½'), S('Odense', 'OD', '09:50', null),
-    ],
-    noter: ['Hastighedsnedsættelse 80 km/t ved Valby (sporarbejde)'],
-  },
-};
+export const PLANS = {}; // køreplaner kommer fra data/*.csv (se data/index.txt)
 
 // ---- Køreplaner fra CSV-filer i data/ (listen står i data/index.txt, ét filnavn pr. linje) ----
 // Kolonner: station, ank, afg, tog type, maks hast, køredage (vises ikke). Valgfrie kolonner: tog, produkt, kode, strækning, noter.
